@@ -154,6 +154,12 @@ Dans tous les cas : un test sur le rejeu (`ScriptedChatModel` ou `ReplayChatMode
 `AgentToolsExtensionTest`), une fixture de rejeu pour les E2E
 (`e2e/fixtures/llm/README.md`), puis l'évaluation réelle, puisque l'empreinte change.
 
+Exemple (025) : l'exploration des documents est une opération à part (`explore-document`, port
+`ExplorationLlm`, AI Service `ExplorationAi`) dont la sortie n'est jamais transmise telle quelle :
+`PassageCheck` la vérifie contre la source. Son empreinte (`ExplorationFingerprint` : consigne,
+`SCHEMA_VERSION`, seuils) rend les qualifications livrées « à requalifier » ; incrémentez
+`SCHEMA_VERSION` si le schéma ou la vérification change, puis relancez `ci/qualify-exploration.sh`.
+
 ### Visite guidée (018)
 
 Les arrêts sont déclarés dans `frontend/src/app/core/tour/tour-stops.ts`, dans l'ordre d'usage :

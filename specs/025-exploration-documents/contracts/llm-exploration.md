@@ -21,7 +21,9 @@
 ```
 
 Le contenu de la demande et du document est échappé selon le XML. Les sections suivent l'ordinal
-de `Sections.ofText`.
+de `Sections.ofText`, à partir de 0, en sautant les sections vides (`DocumentSections`). Les
+bornes de longueur et de nombre sont vérifiées par `LlmOutputs.exploration`, pas dans le schéma
+strict, déjà à sa limite.
 
 ### Sortie structurée (schéma strict)
 
@@ -37,7 +39,7 @@ de `Sections.ofText`.
         "type": "object", "additionalProperties": false,
         "required": ["section", "texte"],
         "properties": {
-          "section": { "type": "integer", "minimum": 1 },
+          "section": { "type": "integer", "minimum": 0 },
           "texte": { "type": "string", "minLength": 20, "maxLength": 3000 }
         }
       }
@@ -70,8 +72,12 @@ connu que par ses passages. Ce qui n'y figure pas n'est pas « tronqué » : c'e
 - Réponse : des sources numérotées, à la suite des recherches du tour.
 
   ```xml
-  <source n="7" ref="docs:…#2" titre="…" lecture="extraction-ciblee">passage</source>
+  <source n="7" sorte="DOC_SECTION" ref="docs:…#2" titre="…">passage</source>
   ```
+
+  Les passages reprennent le format des sources d'une recherche, sans attribut de plus.
+- Documents acceptés : ceux d'un dossier synchronisé et les pages recomposées. Un document joint à
+  la conversation n'est pas exploré par l'outil (refus « document introuvable »).
 
 - Refus : `<exploration-refusee>document introuvable</exploration-refusee>`, ou bien
   `illisible`, `étapes épuisées`, `exploration impossible : <motif>`.

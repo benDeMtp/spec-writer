@@ -28,9 +28,12 @@
   périmètre de la 013. Les états `PARTIAL` et `NO_ROOM` de `MentionQueries` découlent des mêmes
   règles : la page des mentions affiche alors « sera lu par extraction ciblée » au lieu de « en
   partie » ou « sans place ».
+- **Mise en œuvre** : un décorateur `ExploringKnowledge` de `SessionKnowledge`, qualifié
+  `@Drafting`, injecté seulement dans les quatre producteurs. `PushToJira` et les questions
+  reçoivent la sélection simple. Le décorateur vérifie l'accord Copilot avant d'explorer.
 - **Alternatives considered** :
-  - un décorateur de `SessionKnowledge` qui explorerait dans `forSpecification` et `forEdit` :
-    il déclencherait aussi `PushToJira`, avec un coût sans valeur, écarté ;
+  - un décorateur appliqué à toutes les opérations : il déclencherait aussi `PushToJira`, avec
+    un coût sans valeur, écarté ;
   - explorer tous les documents désignés, même ceux qui tiennent : contraire à FR-002 et coûteux,
     écarté.
 
@@ -100,6 +103,10 @@
   - **Spike T001** : vérifier que `CopilotSdkChatModel` accepte des appels simultanés (une session
     du SDK par appel). Sinon, les explorations sont faites l'une après l'autre. SC-003 se mesure
     alors sur le cache et non sur le parallélisme, et l'écart est noté.
+- **Résultat de T001** : le spike n'a pas appelé le vrai Copilot, réservé au mainteneur. D'après
+  le code, `CopilotSdkGateway.call` ouvre une session neuve par appel, et seul l'accès au client
+  partagé est `synchronized` : les appels simultanés sont prévus par l'adaptateur. Le parallélisme
+  est retenu, à confirmer lors de la prochaine évaluation réelle.
 - **Rationale** : SC-003. La structured concurrency est encore en préversion dans Java 25, donc
   hors des options du projet.
 - **Alternatives considered** : `CompletableFuture` sur le pool commun (bloque des threads de
