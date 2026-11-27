@@ -1,0 +1,23 @@
+{
+  "operation": "generate-specification",
+  "userContains": ["agenda partagé des commerciaux", "lecture=\"extraction-ciblee\"", "la tâche planifiée reste prioritaire"],
+  "response": {
+    "title": "Conflits d'agenda des commerciaux",
+    "summary": "Le commercial est prévenu quand un rendez-vous déplacé chevauche une tâche planifiée.",
+    "useCases": [
+      {"title": "Être alerté d'un conflit d'agenda", "actor": "commercial", "goal": "Éviter un rendez-vous qui chevauche une tâche planifiée",
+       "preconditions": ["Une tâche est planifiée dans l'agenda partagé"], "nominalFlow": ["Déplacer un rendez-vous", "Recevoir l'alerte de conflit"],
+       "alternatives": ["Aucun chevauchement : aucune alerte"],
+       "source": {"kind": "DOC_PAGE", "questionId": "", "excerpt": "le commercial est alerté et la tâche planifiée reste prioritaire", "ref": "joint:Regles rendez-vous.html"}}
+    ],
+    "scenarios": [
+      {"useCaseIndex": 0, "title": "Rendez-vous déplacé sur une tâche planifiée", "kind": "NOMINAL", "asA": "commercial",
+       "given": ["une tâche planifiée mardi à 10 h"], "when": ["je déplace un rendez-vous client mardi à 10 h"],
+       "then": ["je suis alerté du conflit", "la tâche planifiée reste prioritaire"], "assumption": false}
+    ],
+    "assumptions": [],
+    "requirements": [
+      {"category": "FUNCTIONAL", "statement": "Un chevauchement entre un rendez-vous et une tâche planifiée alerte le commercial."}
+    ]
+  }
+}

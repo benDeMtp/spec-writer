@@ -1,0 +1,10 @@
+{
+  "operation": "explore-document",
+  "userContains": ["agenda partagé des commerciaux", "Conflits d'agenda"],
+  "response": {
+    "passages": [
+      {"section": 10, "texte": "Lorsqu'une modification de rendez-vous crée un chevauchement avec une tâche planifiée, le commercial est alerté et la tâche planifiée reste prioritaire."}
+    ],
+    "rienDePertinent": false
+  }
+}
