@@ -55,7 +55,40 @@ def fail(message):
     sys.exit(1)
 
 
+QUALIFICATIONS = "backend/src/main/resources/exploration/qualifications.json"
+CORPUS = "backend/src/test/resources/eval/exploration"
+
+
+def exploration_fingerprint():
+    """Même calcul que ExplorationFingerprint.of(consigne, QualificationThresholds.DEFAULT) (025, R12)."""
+    prompt = read("backend/src/main/resources/prompts/explore-document.txt").decode("utf-8")
+    return sha256(("schema=1\nrecall=0.95\nfidelity=1.0\ninventions=0\nprompt=" + prompt).encode("utf-8"))
+
+
+def corpus_fingerprint():
+    files = sorted(os.path.join(r, n).replace(os.sep, "/") for r, _, ns in os.walk(CORPUS) for n in ns)
+    return sha256("".join(f"{sha256(read(f))}  {f}\n" for f in files).encode("utf-8"))
+
+
+def check_qualifications():
+    """Qualifications livrées à refaire si la consigne, le schéma, les seuils ou le corpus ont changé."""
+    shipped = json.loads(read(QUALIFICATIONS)) if os.path.exists(QUALIFICATIONS) else []
+    stale = [q["model"] for q in shipped
+             if q.get("fingerprint") != exploration_fingerprint() or q.get("corpus") != corpus_fingerprint()]
+    if stale:
+        print("Qualifications à refaire (ci/qualify-exploration.sh <modèle>) : " + ", ".join(stale))
+    elif shipped:
+        print(f"Qualifications de l'exploration à jour : {', '.join(q['model'] for q in shipped)}")
+
+
 current = fingerprint()
+if sys.argv[1:] == ["--exploration-fingerprint"]:
+    print(exploration_fingerprint())
+    sys.exit(0)
+if sys.argv[1:] == ["--corpus-fingerprint"]:
+    print(corpus_fingerprint())
+    sys.exit(0)
+check_qualifications()
 if sys.argv[1:] == ["--fingerprint"]:
     print(current)
     sys.exit(0)
