@@ -1,0 +1,67 @@
+# Contrat REST : exploration des documents (025)
+
+Toutes les routes exigent le cookie de session. Les écritures (PUT, POST) vérifient `Origin`,
+comme le reste de l'API.
+
+## `GET /api/settings`, champ `copilot.exploration`
+
+```json
+{
+  "chosen": "claude-haiku-5.5",
+  "effective": "claude-haiku-5.5",
+  "fallback": null,
+  "fingerprint": "9f2c…",
+  "models": [
+    { "id": "claude-haiku-5.5", "name": "Claude Haiku 5.5", "verdict": "QUALIFIED",
+      "origin": "SHIPPED", "recall": 0.97, "date": "2026-11-28", "requests": 10 },
+    { "id": "kimi-k3", "name": "Kimi K3", "verdict": "NONE", "origin": null,
+      "recall": null, "date": null, "requests": 10 }
+  ]
+}
+```
+
+- `models` liste les modèles disponibles sur le compte (`available_models`), sauf `auto`.
+- `verdict` vaut `QUALIFIED`, `NOT_RELIABLE`, `STALE` ou `NONE`.
+- `fallback` vaut `null`, `NOT_SET`, `UNAVAILABLE` ou `NOT_QUALIFIED`. Avec un repli, `effective`
+  est le modèle de la génération.
+- `requests` est le nombre de requêtes qu'une qualification locale consommerait (R14).
+
+## `PUT /api/settings/copilot/exploration-model`
+
+- Corps : `{"model": "claude-haiku-5.5"}`, ou `{"model": null}` pour revenir au modèle de la
+  génération.
+- 200 : la vue `copilot.exploration` ci-dessus.
+- 422 `MODEL_NOT_QUALIFIED` : le modèle n'est pas qualifié sur l'empreinte en vigueur.
+- 422 `MODEL_UNAVAILABLE` : le modèle n'est pas dans les modèles disponibles.
+
+## `POST /api/settings/exploration/qualifications`
+
+- Corps : `{"model": "kimi-k3", "confirmed": true}`.
+- 202 : `{"model": "kimi-k3", "requests": 10, "done": 0}`. La qualification démarre.
+- 409 `QUALIFICATION_RUNNING` : une qualification est déjà en cours.
+- 422 `CONFIRMATION_REQUIRED` : `confirmed` est absent ou faux. Le corps rend `requests`, pour que
+  l'écran l'annonce.
+- 422 `MODEL_UNAVAILABLE`.
+
+## `GET /api/settings/exploration/qualifications/current`
+
+- 200 :
+  - pendant la qualification : `{"model", "requests", "done", "state": "RUNNING"}` ;
+  - à la fin : `{"state": "DONE", "result": {verdict, recall, fidelity, anchors, inventions,
+    missed}}` ;
+  - en cas d'échec : `{"state": "FAILED", "reason"}`.
+- 204 : aucune qualification depuis le démarrage.
+
+## Flux `GET /api/events` (017)
+
+- Événement `qualification` : `{"model", "done", "requests", "state"}`, à chaque cas terminé.
+
+## Vue d'une version de spécification (`SessionDetail.versions[]`)
+
+- Champ ajouté : `explorations`, au format de `KnowledgeSelection.explorations` (data-model).
+  C'est une liste vide quand aucun document n'a été exploré.
+
+## Mentions (`MentionState`)
+
+- État ajouté : `EXPLORED`, « sera lu par extraction ciblée ». Il remplace `PARTIAL` et
+  `NO_ROOM` pour les opérations qui rédigent. `betterModel` n'est plus proposé dans ce cas.
