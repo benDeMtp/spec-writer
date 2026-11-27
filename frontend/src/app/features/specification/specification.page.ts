@@ -1,3 +1,4 @@
+import { ExplorationsComponent } from './explorations.component';
 import { SwDatePipe } from '../../shared/ui/sw-date.pipe';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
@@ -128,6 +129,7 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
   selector: 'sw-specification-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ExplorationsComponent,
     ElapsedComponent,
     ProposalReviewComponent,
     DiscussionPanelComponent,
@@ -592,6 +594,7 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
                   </section>
                 }
               }
+              <sw-explorations [explorations]="v.explorations ?? []" />
               @if (perimeter(v.markdown); as p) {
                 <section aria-labelledby="perimeter">
                   <h2 id="perimeter">{{ p.title }}</h2>

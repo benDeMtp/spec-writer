@@ -76,6 +76,10 @@ describe('SettingsPage', () => {
     );
     // la carte du navigateur liste les navigateurs installés ; elle est testée à part
     ctrl.match('/api/settings/browser').forEach((r) => r.flush({ selected: null, missing: false, installed: [] }));
+    // la carte de l'exploration (025) lit le modèle d'exploration ; elle est testée à part
+    ctrl.match('/api/settings/exploration').forEach((r) =>
+      r.flush({ chosen: null, effective: null, fallback: 'NOT_SET', fingerprint: 'f', models: [] }),
+    );
     // la carte des notifications (017) lit son réglage ; elle est testée à part
     ctrl.match('/api/settings/notifications').forEach((r) => r.flush({ sourceUpdates: false }));
     // la carte Confluence (016) lit le serveur déclaré ; elle est testée à part
@@ -266,6 +270,7 @@ describe('SettingsPage', () => {
     expect(Array.from(sections[0].querySelectorAll('h3')).map((h) => h.textContent)).toEqual(['GitHub Copilot', 'Jira', 'Confluence']);
     expect(Array.from(sections[1].querySelectorAll('h3')).map((h) => h.textContent)).toEqual([
       'Modèle de recherche',
+      'Exploration des documents',
       'Accès des agents',
       'Navigateur',
       'Notifications',
