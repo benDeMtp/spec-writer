@@ -85,12 +85,16 @@ test.describe.serial('025 exploration des documents', () => {
     await page.goto('/configuration');
     const card = page.getByRole('region', { name: 'Exploration des documents' });
     await expect(card).toContainText('Le modèle de la génération lit les documents trop longs.');
-    const group = card.getByRole('group', { name: 'Modèle d’exploration' });
-    await expect(group.getByRole('radio', { name: 'Modèle de la génération' })).toBeChecked();
+    const select = card.getByRole('combobox', { name: 'Modèle d’exploration' });
+    await expect(select).toContainText('Modèle de la génération');
     // aucun modèle n'est qualifié dans les E2E : aucun ne se choisit, chacun peut être qualifié sur ce poste
-    await expect(group.getByRole('radio', { name: 'Grand modèle' })).toBeDisabled();
-    await expect(card.getByText('non qualifié').first()).toBeVisible();
-    await card.getByRole('button', { name: 'Qualifier ce modèle pour l’exploration' }).first().click();
+    await select.click();
+    await expect(page.getByRole('option', { name: /Grand modèle/ })).toBeDisabled();
+    await expect(page.getByRole('option', { name: /Grand modèle/ })).toContainText('non qualifié');
+    await page.keyboard.press('Escape');
+    await card.getByRole('combobox', { name: 'Modèle à qualifier' }).click();
+    await page.getByRole('option', { name: /Grand modèle/ }).click();
+    await card.getByRole('button', { name: 'Qualifier ce modèle pour l’exploration' }).click();
     await expect(card).toContainText('requêtes GitHub Copilot');
     await card.getByRole('button', { name: 'Annuler' }).click();
     await expectNoA11yViolations(page);

@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import {
   ExplorationApi,
   ExplorationModelState,
@@ -49,58 +51,80 @@ export function effectiveLabel(s: ExplorationSettings): string {
  */
 @Component({
   selector: 'sw-exploration-card',
-  imports: [MatButtonModule],
+  imports: [MatButtonModule, MatFormFieldModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sheet" aria-labelledby="exploration-title" data-testid="exploration-card">
       <h3 id="exploration-title">Exploration des documents</h3>
       <p class="scope">
-        Un document trop long pour la génération est lu en entier par un modèle d’exploration, qui n’en transmet que des
-        passages recopiés mot pour mot. Un modèle moins coûteux peut s’en charger s’il est qualifié.
+        Un document trop long pour la génération est lu en entier par un modèle d’exploration, qui
+        n’en transmet que des passages recopiés mot pour mot. Un modèle moins coûteux peut s’en
+        charger s’il est qualifié.
       </p>
       @if (settings(); as s) {
         <p class="effective">{{ effective(s) }}</p>
-        <fieldset>
-          <legend>Modèle d’exploration</legend>
-          <label class="option">
-            <input type="radio" name="exploration-model" [checked]="!s.chosen" [disabled]="busy()" (change)="choose(null)" />
-            Modèle de la génération
-          </label>
-          @for (m of s.models; track m.id) {
-            <div class="model">
-              <label class="option" [class.disabled]="m.verdict !== 'QUALIFIED'">
-                <input
-                  type="radio"
-                  name="exploration-model"
-                  [checked]="s.chosen === m.id"
-                  [disabled]="busy() || m.verdict !== 'QUALIFIED'"
-                  [attr.aria-describedby]="'verdict-' + m.id"
-                  (change)="choose(m.id)"
-                />
-                {{ m.name }}
-              </label>
-              <span class="verdict" [id]="'verdict-' + m.id">{{ verdict(m) }}</span>
-              @if (m.verdict !== 'QUALIFIED' && !running()) {
-                <button mat-button type="button" (click)="ask(m)">Qualifier ce modèle pour l’exploration</button>
-              }
+        <mat-form-field appearance="outline" class="model">
+          <mat-label>Modèle d’exploration</mat-label>
+          <mat-select
+            [value]="s.chosen ?? GENERATION"
+            [disabled]="busy()"
+            (selectionChange)="choose($event.value)"
+          >
+            <mat-select-trigger>{{ chosenName(s) }}</mat-select-trigger>
+            <mat-option [value]="GENERATION">Modèle de la génération</mat-option>
+            @for (m of s.models; track m.id) {
+              <mat-option [value]="m.id" [disabled]="m.verdict !== 'QUALIFIED'">
+                {{ m.name }} <span class="verdict">{{ verdict(m) }}</span>
+              </mat-option>
+            }
+          </mat-select>
+          <mat-hint>Seuls les modèles qualifiés pour l’exploration se choisissent.</mat-hint>
+        </mat-form-field>
+        @if (unqualified(s); as candidates) {
+          @if (candidates.length && !running()) {
+            <div class="qualify">
+              <mat-form-field appearance="outline" class="model">
+                <mat-label>Modèle à qualifier</mat-label>
+                <mat-select [value]="candidate()?.id" (selectionChange)="pick(s, $event.value)">
+                  @for (m of candidates; track m.id) {
+                    <mat-option [value]="m.id"
+                      >{{ m.name }} <span class="verdict">{{ verdict(m) }}</span></mat-option
+                    >
+                  }
+                </mat-select>
+              </mat-form-field>
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="!candidate()"
+                (click)="ask(candidate()!)"
+              >
+                Qualifier ce modèle pour l’exploration
+              </button>
             </div>
           }
-        </fieldset>
+        }
       }
       @if (confirming(); as m) {
         <div class="confirm" role="group" aria-labelledby="confirm-text">
           <p id="confirm-text">
-            La qualification de {{ m.name }} consomme environ {{ m.requests }} requêtes GitHub Copilot, sur un corpus
-            fabriqué : aucun document de vos projets n’est envoyé.
+            La qualification de {{ m.name }} consomme environ {{ m.requests }} requêtes GitHub
+            Copilot, sur un corpus fabriqué : aucun document de vos projets n’est envoyé.
           </p>
-          <button mat-flat-button type="button" (click)="qualify(m)">Lancer la qualification</button>
+          <button mat-flat-button type="button" (click)="qualify(m)">
+            Lancer la qualification
+          </button>
           <button mat-button type="button" (click)="confirming.set(null)">Annuler</button>
         </div>
       }
       @if (progress(); as p) {
         <div class="progress">
           @if (p.state === 'RUNNING') {
-            <progress [value]="p.done" [max]="p.requests" [attr.aria-label]="'Qualification de ' + p.model"></progress>
+            <progress
+              [value]="p.done"
+              [max]="p.requests"
+              [attr.aria-label]="'Qualification de ' + p.model"
+            ></progress>
           }
         </div>
       }
@@ -109,28 +133,21 @@ export function effectiveLabel(s: ExplorationSettings): string {
   `,
   styleUrl: './settings-card.scss',
   styles: `
-    fieldset {
-      border: 0;
-      padding: 0;
-      margin: 0.5rem 0;
-    }
-    legend {
-      font-weight: 600;
-    }
-    .option {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      min-height: 2rem;
-    }
     .model {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.25rem 0.75rem;
+      width: 100%;
+      max-width: 36rem;
     }
     .verdict {
-      color: var(--mat-sys-on-surface-variant);
+      margin-left: 0.25rem;
+      font-size: 0.8125rem;
+      opacity: 0.8;
+    }
+    .qualify {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 1rem;
+      margin-top: 0.5rem;
     }
     progress {
       width: 100%;
@@ -147,6 +164,9 @@ export class ExplorationCardComponent implements OnDestroy {
   protected readonly confirming = signal<ExplorationModelState | null>(null);
   protected readonly progress = signal<QualificationProgress | null>(null);
   protected readonly message = signal('');
+  protected readonly candidate = signal<ExplorationModelState | null>(null);
+  /** Valeur de l'option « Modèle de la génération » (pas de modèle choisi). */
+  protected readonly GENERATION = '';
 
   constructor() {
     void this.load();
@@ -164,6 +184,18 @@ export class ExplorationCardComponent implements OnDestroy {
     return effectiveLabel(s);
   }
 
+  protected chosenName(s: ExplorationSettings): string {
+    return s.models.find((m) => m.id === s.chosen)?.name ?? 'Modèle de la génération';
+  }
+
+  protected unqualified(s: ExplorationSettings): ExplorationModelState[] {
+    return s.models.filter((m) => m.verdict !== 'QUALIFIED');
+  }
+
+  protected pick(s: ExplorationSettings, id: string): void {
+    this.candidate.set(s.models.find((m) => m.id === id) ?? null);
+  }
+
   private async load(): Promise<void> {
     try {
       this.settings.set(await this.api.get());
@@ -172,13 +204,20 @@ export class ExplorationCardComponent implements OnDestroy {
     }
   }
 
-  protected async choose(model: string | null): Promise<void> {
+  protected async choose(value: string | null): Promise<void> {
+    const model = value || null;
     this.busy.set(true);
     try {
       this.settings.set(await this.api.choose(model));
-      this.message.set(model ? `Modèle d’exploration : ${model}.` : 'Le modèle de la génération lit les documents.');
+      this.message.set(
+        model
+          ? `Modèle d’exploration : ${model}.`
+          : 'Le modèle de la génération lit les documents.',
+      );
     } catch {
-      this.message.set('Ce modèle ne peut pas être choisi : il n’est pas qualifié ou plus disponible.');
+      this.message.set(
+        'Ce modèle ne peut pas être choisi : il n’est pas qualifié ou plus disponible.',
+      );
       await this.load();
     } finally {
       this.busy.set(false);
@@ -212,12 +251,16 @@ export class ExplorationCardComponent implements OnDestroy {
       this.running.set(false);
       if (p?.state === 'DONE' && p.result) {
         const verdict = p.result.verdict === 'QUALIFIED' ? 'qualifié' : 'pas assez fiable';
-        const missed = p.result.missed.length ? `, faits manqués : ${p.result.missed.join(', ')}` : '';
+        const missed = p.result.missed.length
+          ? `, faits manqués : ${p.result.missed.join(', ')}`
+          : '';
         this.message.set(
           `${p.model} : ${verdict}, qualifié sur ce poste (rappel ${PERCENT.format(p.result.recall)}${missed}).`,
         );
       } else if (p?.state === 'FAILED') {
-        this.message.set(`La qualification de ${p.model} a été interrompue : ${p.reason ?? 'erreur'}. Relancez-la.`);
+        this.message.set(
+          `La qualification de ${p.model} a été interrompue : ${p.reason ?? 'erreur'}. Relancez-la.`,
+        );
       }
       await this.load();
     }, POLL_MS);
