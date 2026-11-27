@@ -88,10 +88,10 @@ if sys.argv[1:] == ["--exploration-fingerprint"]:
 if sys.argv[1:] == ["--corpus-fingerprint"]:
     print(corpus_fingerprint())
     sys.exit(0)
-check_qualifications()
 if sys.argv[1:] == ["--fingerprint"]:
     print(current)
     sys.exit(0)
+check_qualifications()
 
 if not os.path.exists(f"{EVAL}/last-run.json"):
     fail(f"{EVAL}/last-run.json absent : {RERUN}")

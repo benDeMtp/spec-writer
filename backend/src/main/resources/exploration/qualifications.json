@@ -1,1 +1,68 @@
-[]
+[
+  {
+    "model": "claude-haiku-4.5",
+    "recall": 0.9,
+    "fidelity": 1.0,
+    "anchors": 1.0,
+    "inventions": 0,
+    "cases": 8,
+    "date": "2026-11-27T15:34:06.815094Z",
+    "fingerprint": "70709845f4b38d252a0585e8dfca517907114b97abce42e92e83a51e605bfd72",
+    "corpus": "b191dbe5744caa1a99ad3dd9a3ac3babf70aba381d79fc97974ee5292542c38c"
+  },
+  {
+    "model": "claude-haiku-5.5",
+    "recall": 1.0,
+    "fidelity": 1.0,
+    "anchors": 1.0,
+    "inventions": 0,
+    "cases": 8,
+    "date": "2026-11-27T15:31:54.704206Z",
+    "fingerprint": "70709845f4b38d252a0585e8dfca517907114b97abce42e92e83a51e605bfd72",
+    "corpus": "b191dbe5744caa1a99ad3dd9a3ac3babf70aba381d79fc97974ee5292542c38c"
+  },
+  {
+    "model": "gpt-5.6-luna",
+    "recall": 0.9,
+    "fidelity": 1.0,
+    "anchors": 1.0,
+    "inventions": 0,
+    "cases": 8,
+    "date": "2026-11-27T15:36:08.386957Z",
+    "fingerprint": "70709845f4b38d252a0585e8dfca517907114b97abce42e92e83a51e605bfd72",
+    "corpus": "b191dbe5744caa1a99ad3dd9a3ac3babf70aba381d79fc97974ee5292542c38c"
+  },
+  {
+    "model": "gpt-6-luna",
+    "recall": 1.0,
+    "fidelity": 1.0,
+    "anchors": 1.0,
+    "inventions": 0,
+    "cases": 8,
+    "date": "2026-11-27T15:35:07.271627Z",
+    "fingerprint": "70709845f4b38d252a0585e8dfca517907114b97abce42e92e83a51e605bfd72",
+    "corpus": "b191dbe5744caa1a99ad3dd9a3ac3babf70aba381d79fc97974ee5292542c38c"
+  },
+  {
+    "model": "kimi-k3",
+    "recall": 1.0,
+    "fidelity": 1.0,
+    "anchors": 1.0,
+    "inventions": 0,
+    "cases": 8,
+    "date": "2026-11-27T15:39:03.162507Z",
+    "fingerprint": "70709845f4b38d252a0585e8dfca517907114b97abce42e92e83a51e605bfd72",
+    "corpus": "b191dbe5744caa1a99ad3dd9a3ac3babf70aba381d79fc97974ee5292542c38c"
+  },
+  {
+    "model": "mai-code-1.1-flash",
+    "recall": 0.9,
+    "fidelity": 1.0,
+    "anchors": 1.0,
+    "inventions": 0,
+    "cases": 8,
+    "date": "2026-11-27T15:37:38.437518Z",
+    "fingerprint": "70709845f4b38d252a0585e8dfca517907114b97abce42e92e83a51e605bfd72",
+    "corpus": "b191dbe5744caa1a99ad3dd9a3ac3babf70aba381d79fc97974ee5292542c38c"
+  }
+]

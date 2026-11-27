@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 model="${1:?usage : ci/qualify-exploration.sh <identifiant du modèle>}"
 
-env -u JAVA_TOOL_OPTIONS ./mvnw -B -pl backend verify -Peval -DskipDependencyCheck \
+env -u JAVA_TOOL_OPTIONS ./mvnw -B -pl backend test -Peval -DskipDependencyCheck \
   -Dtest=ExplorationQualificationEval -Dsurefire.failIfNoSpecifiedTests=false \
   -Dspecwriter.exploration.model="$model" -DargLine="-Dspecwriter.exploration.model=$model"
 

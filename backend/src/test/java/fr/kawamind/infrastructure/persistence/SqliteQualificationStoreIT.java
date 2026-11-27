@@ -42,7 +42,11 @@ class SqliteQualificationStoreIT {
             assertThat(q.origin()).isEqualTo(Qualification.Origin.LOCAL);
             assertThat(q.missed()).isEmpty();
         });
-        // le fichier livré est vide tant que le mainteneur n'a qualifié aucun modèle
-        assertThat(store.all()).noneMatch(q -> q.origin() == Qualification.Origin.SHIPPED);
+        // les qualifications du mainteneur (qualifications.json) sont lues à côté des locales
+        assertThat(store.all()).anySatisfy(q -> {
+            assertThat(q.model()).isEqualTo("claude-haiku-5.5");
+            assertThat(q.origin()).isEqualTo(Qualification.Origin.SHIPPED);
+            assertThat(q.cases()).isEqualTo(8);
+        });
     }
 }
