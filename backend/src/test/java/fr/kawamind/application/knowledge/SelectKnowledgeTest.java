@@ -951,6 +951,51 @@ class SelectKnowledgeTest {
         assertThat(e.text()).startsWith("# Contexte").doesNotContain("# Annexes").endsWith("[document tronqué]");
     }
 
+    /** T014 (025, research.md R1) : un document coupé ou sans place devient une demande d'exploration. */
+    @Test
+    void unDocumentJointCoupeEstAExplorerEnEntier() {
+        String text = "# Contexte\n\n" + text("Contexte : l'avoir.", 5_000) + "\n\n# Règles\n\n"
+                + text("Règles : la facture.", 5_000) + "\n\n# Annexes\n\n" + text("Annexes : conflit d'agenda.", 5_000);
+        Attachment a = join(session, 1, "Long.docx", text);
+
+        ProjectKnowledge k = withAttachments().forSpecification(session, List.of());
+
+        // la transmission ne change pas : coupé à une section, comme repli
+        assertThat(designated(k).getFirst().text()).endsWith("[document tronqué]");
+        assertThat(k.toExplore()).singleElement().satisfies(r -> {
+            assertThat(r.ref()).isEqualTo(a.ref());
+            assertThat(r.kind()).isEqualTo(fr.kawamind.domain.exploration.ExplorationRequest.Kind.ATTACHED);
+            assertThat(r.text()).isEqualTo(text).contains("conflit d'agenda");
+            assertThat(r.cut()).isTrue();
+            assertThat(r.part()).isEqualTo(SelectKnowledge.MAX_MENTIONED_PART);
+            assertThat(r.provenance()).isNotNull();
+        });
+        // la modification aussi ; un document court n'est pas exploré
+        assertThat(withAttachments().forEdit(session, List.of(), "Ajoute un cas.", "").toExplore()).hasSize(1);
+    }
+
+    @Test
+    void unDocumentSansPlaceEstAExplorerEtUnDocumentQuiTientNeLEstPas() {
+        Session s = sessionWith(NEED);
+        join(s, 1, "Court.pdf", "Le délai est de 14 jours.");
+        join(s, 2, "Grand1.docx", "# A\n\n" + text("Premier grand document.", 7_000));
+        join(s, 3, "Grand2.docx", "# B\n\n" + text("Second grand document.", 7_000));
+
+        ProjectKnowledge k = withAttachments().forSpecification(s, List.of());
+
+        assertThat(designated(k)).extracting(ProjectKnowledge.Entry::title).contains("Court").doesNotContain("Grand2");
+        assertThat(k.toExplore()).extracting(r -> r.title()).contains("Grand2").doesNotContain("Court");
+        assertThat(k.toExplore()).filteredOn(r -> r.title().equals("Grand2")).singleElement()
+                .satisfies(r -> assertThat(r.cut()).isFalse());
+    }
+
+    @Test
+    void sansDocumentLongRienAExplorer() {
+        join(session, 1, "CR.pdf", "Le délai de rétractation est de 14 jours.");
+        assertThat(withAttachments().forSpecification(session, List.of()).toExplore()).isEmpty();
+        assertThat(select.forSpecification(session, List.of()).toExplore()).isEmpty();
+    }
+
     @Test
     void lEmpreinteSuitLeTexteDuDocumentJoint() {
         Attachment a = join(session, 1, "CR.pdf", "Version 1 du compte rendu.");

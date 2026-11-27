@@ -62,18 +62,28 @@ public class MentionQueries {
     /**
      * État d'une mention (research.md R8) ; {@code transmittedShare} est une estimation sur l'index.
      * Pour une mention coupée, {@code betterModel} est le modèle le moins coûteux qui la transmettrait
-     * en entier, s'il y en a un (008).
+     * en entier, s'il y en a un (008). {@code explored} : coupée ou sans place, elle sera lue par
+     * extraction ciblée à la rédaction (025).
      */
     public record MentionState(String text, MentionField field, State state, Document document,
-            List<Document> candidates, int transmittedShare, BetterModel betterModel) {
+            List<Document> candidates, int transmittedShare, BetterModel betterModel, boolean explored) {
 
         public MentionState(String text, MentionField field, State state, Document document, List<Document> candidates,
                 int transmittedShare) {
-            this(text, field, state, document, candidates, transmittedShare, null);
+            this(text, field, state, document, candidates, transmittedShare, null, false);
+        }
+
+        public MentionState(String text, MentionField field, State state, Document document, List<Document> candidates,
+                int transmittedShare, BetterModel betterModel) {
+            this(text, field, state, document, candidates, transmittedShare, betterModel, false);
         }
 
         MentionState withBetterModel(BetterModel better) {
-            return new MentionState(text, field, state, document, candidates, transmittedShare, better);
+            return new MentionState(text, field, state, document, candidates, transmittedShare, better, explored);
+        }
+
+        MentionState asExplored() {
+            return new MentionState(text, field, state, document, candidates, transmittedShare, betterModel, true);
         }
     }
 
@@ -194,8 +204,9 @@ public class MentionQueries {
         Map<String, Integer> owners = owners(catalogue);
         List<Mentionable> designated = SelectKnowledge.designatedOrder(need, answers, instruction, catalogue, joined);
         KnowledgeBudget budget = select.budget();
-        Map<String, MentionState> planned = better(project, designated, owners, budget,
+        Map<String, MentionState> bettered = better(project, designated, owners, budget,
                 plan(project, designated, owners, budget));
+        Map<String, MentionState> planned = conversationId == null ? explored(designated, bettered) : bettered;
         List<MentionState> out = new ArrayList<>();
         for (FieldText f : fields.stream().filter(f -> f.field() == MentionField.NEED).toList()) {
             Mentions.find(f.text(), f.field(), catalogue).forEach(m -> out.add(state(m, planned, owners)));
@@ -203,10 +214,27 @@ public class MentionQueries {
         for (Mentionable j : joined) {
             MentionState p = planned.get(j.ref());
             out.add(new MentionState(j.title(), MentionField.ATTACHMENT, p.state(), p.document(), List.of(),
-                    p.transmittedShare(), p.betterModel()));
+                    p.transmittedShare(), p.betterModel(), p.explored()));
         }
         for (FieldText f : fields.stream().filter(f -> f.field() != MentionField.NEED).toList()) {
             Mentions.find(f.text(), f.field(), catalogue).forEach(m -> out.add(state(m, planned, owners)));
+        }
+        return out;
+    }
+
+    /**
+     * À la rédaction, un document (pas un ADR) coupé ou sans place, parmi les
+     * {@link SelectKnowledge#MAX_MENTIONED} premiers désignés, est lu par extraction ciblée (025) ; un
+     * modèle qui le transmettrait en entier reste proposé. La conversation garde la coupe.
+     */
+    private static Map<String, MentionState> explored(List<Mentionable> designated, Map<String, MentionState> planned) {
+        Map<String, MentionState> out = new HashMap<>(planned);
+        for (int i = 0; i < designated.size() && i < SelectKnowledge.MAX_MENTIONED; i++) {
+            Mentionable d = designated.get(i);
+            MentionState p = out.get(d.ref());
+            if (d.kind() != MentionKind.ADR && p != null && (p.state() == State.PARTIAL || p.state() == State.NO_ROOM)) {
+                out.put(d.ref(), p.asExplored());
+            }
         }
         return out;
     }
@@ -235,7 +263,7 @@ public class MentionQueries {
         }
         MentionState p = planned.get(m.matches().getFirst().ref());
         return new MentionState(m.text(), m.field(), p.state(), p.document(), List.of(), p.transmittedShare(),
-                p.betterModel());
+                p.betterModel(), p.explored());
     }
 
     /**

@@ -32,6 +32,16 @@ final class FakeTurn implements TurnTools {
         return new Found(found, List.of("Page trop longue"));
     }
 
+    final List<String> explored = new ArrayList<>();
+    String refusal;
+
+    @Override
+    public Explored explore(String ref, String question) {
+        explored.add(ref + " | " + question);
+        steps++;
+        return refusal != null ? Explored.refused(refusal) : new Explored("Règles", found, null);
+    }
+
     @Override
     public PerimeterOutcome perimeter(List<String> wanted) {
         terms.add(wanted);

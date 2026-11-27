@@ -257,6 +257,16 @@ class MentionQueriesTest {
         assertThat(states(queries, "@Aurora_Matrice_Regles_Gestion_Activites_1").getFirst().betterModel()).isNull();
     }
 
+    /** T020 (025) : à la rédaction, un document coupé ou sans place sera lu par extraction ciblée. */
+    @Test
+    void unDocumentCoupeSeraLuParExtractionCiblee() {
+        doc("Lot/Immense.docx", "Immense", 150_000);
+        MentionState immense = states(with(models(32_000)), "@Immense").getFirst();
+        assertThat(immense.state()).isEqualTo(State.PARTIAL);
+        assertThat(immense.explored()).isTrue();
+        assertThat(states(with(models(32_000)), "@FAQ_Aurora_Features").getFirst().explored()).isFalse();
+    }
+
     @Test
     void plusDePlaceAvecUnGrandModele() {
         w.projects.save(w.projects.find(P).orElseThrow().withContext(ProjectContext.edited("x".repeat(20_000), T)));

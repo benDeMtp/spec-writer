@@ -63,6 +63,11 @@ public enum ErrorCode {
     LLM_INVALID_OUTPUT(502, "La génération n'a pas produit une spécification valide. Réessayez.", ErrorAction.RETRY),
     MODEL_UNAVAILABLE(422, "Le modèle choisi n'est plus disponible pour votre compte. Choisissez-en un autre.",
             ErrorAction.OPEN_SETTINGS),
+    MODEL_NOT_QUALIFIED(422, "Ce modèle n'est pas qualifié pour l'exploration des documents. "
+            + "Qualifiez-le ou choisissez-en un autre.", ErrorAction.EDIT_INPUT),
+    QUALIFICATION_RUNNING(409, "Une qualification est déjà en cours. Attendez qu'elle se termine.", ErrorAction.NONE),
+    CONFIRMATION_REQUIRED(422, "Confirmez le nombre de requêtes avant de lancer la qualification.",
+            ErrorAction.EDIT_INPUT),
     QUOTA_EXHAUSTED(429, "Le quota GitHub Copilot de votre compte est épuisé.", ErrorAction.NONE),
 
     // Projets (feature 002)

@@ -176,6 +176,38 @@ public final class LlmOutputs {
         return new ProposedTasks(tasks);
     }
 
+    record ExplorationDto(List<PassageDto> passages, Boolean rienDePertinent) {
+    }
+
+    record PassageDto(Integer section, String texte) {
+    }
+
+    /**
+     * Passages d'une exploration (025) : la forme seulement, 40 au plus ; le texte est vérifié
+     * ensuite contre la source, jamais transmis tel quel.
+     */
+    public static fr.kawamind.domain.port.ExplorationLlm.Rendered exploration(String json) {
+        ExplorationDto dto = JSON.readValue(json, ExplorationDto.class);
+        if (dto == null || dto.passages() == null) {
+            throw new IllegalArgumentException("passages absents");
+        }
+        if (dto.passages().size() > 40) {
+            throw new IllegalArgumentException("trop de passages");
+        }
+        List<fr.kawamind.domain.exploration.RenderedPassage> out = new ArrayList<>();
+        for (PassageDto p : dto.passages()) {
+            if (p == null || p.section() == null || p.section() < 0 || blank(p.texte())) {
+                throw new IllegalArgumentException("passage incomplet");
+            }
+            // le document est envoyé échappé (UserMessages.data) : le passage est comparé à la source
+            String text = p.texte().replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
+                    .replace("&amp;", "&");
+            out.add(new fr.kawamind.domain.exploration.RenderedPassage(p.section(),
+                    text.length() > 3_000 ? text.substring(0, 3_000) : text));
+        }
+        return new fr.kawamind.domain.port.ExplorationLlm.Rendered(out, Boolean.TRUE.equals(dto.rienDePertinent()));
+    }
+
     public static ImpactResult impact(String json) {
         ImpactResult impact = JSON.readValue(json, ImpactResult.class);
         if (impact == null || impact.exchanges().stream().anyMatch(e -> blank(e.from()) || blank(e.to()))) {

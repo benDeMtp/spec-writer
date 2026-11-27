@@ -1,0 +1,112 @@
+[
+  {
+    "id": "L01",
+    "title": "Règles de gestion des rendez-vous",
+    "document": "docs/L01.md",
+    "demand": "Qui est prévenu d'un conflit d'agenda ?",
+    "facts": [
+      {
+        "id": "L01-F1",
+        "phrase": "En cas de conflit d'agenda, le commercial et son assistant sont prévenus par notification."
+      }
+    ]
+  },
+  {
+    "id": "L02",
+    "title": "Cahier des règles de facturation",
+    "document": "docs/L02.md",
+    "demand": "Quand une facture est-elle relancée ?",
+    "facts": [
+      {
+        "id": "L02-F1",
+        "phrase": "Une facture impayée est relancée une première fois quinze jours après son échéance."
+      }
+    ]
+  },
+  {
+    "id": "L03",
+    "title": "Règlement des congés et absences",
+    "document": "docs/L03.md",
+    "demand": "Combien de jours de congé peut-on poser d'un coup ?",
+    "facts": [
+      {
+        "id": "L03-F1",
+        "phrase": "Une demande de congé ne peut pas dépasser vingt jours ouvrés consécutifs."
+      }
+    ]
+  },
+  {
+    "id": "L04",
+    "title": "Procédure de livraison des commandes",
+    "document": "docs/L04.md",
+    "demand": "Que se passe-t-il pour un colis endommagé ?",
+    "facts": [
+      {
+        "id": "L04-F1",
+        "phrase": "Un colis endommagé à la livraison fait l'objet de réserves écrites signées par le transporteur."
+      }
+    ]
+  },
+  {
+    "id": "L05",
+    "title": "Conditions des abonnements",
+    "document": "docs/L05.md",
+    "demand": "Comment changer d'offre d'abonnement ?",
+    "facts": [
+      {
+        "id": "L05-F1",
+        "phrase": "Le changement d'offre prend effet au premier jour du mois suivant la demande."
+      }
+    ]
+  },
+  {
+    "id": "L06",
+    "title": "Règles de gestion des sinistres",
+    "document": "docs/L06.md",
+    "demand": "Qui valide une indemnisation supérieure à 10 000 euros ?",
+    "facts": [
+      {
+        "id": "L06-F1",
+        "phrase": "Une indemnisation supérieure à 10 000 euros est validée par le responsable régional."
+      }
+    ]
+  },
+  {
+    "id": "L07",
+    "title": "Charte des accès au système d'information",
+    "document": "docs/L07.md",
+    "demand": "Combien de temps un compte inactif reste-t-il ouvert ?",
+    "facts": [
+      {
+        "id": "L07-F1",
+        "phrase": "Un compte inactif depuis quatre-vingt-dix jours est désactivé automatiquement."
+      }
+    ]
+  },
+  {
+    "id": "L08",
+    "title": "Processus de recrutement",
+    "document": "docs/L08.md",
+    "demand": "Comment un candidat est-il informé d'un refus ?",
+    "facts": [
+      {
+        "id": "L08-F1",
+        "phrase": "Un candidat non retenu reçoit une réponse écrite dans les dix jours suivant l'entretien."
+      }
+    ]
+  },
+  {
+    "id": "L09",
+    "title": "Règles de gestion des réclamations",
+    "document": "docs/L09.md",
+    "demand": "Quel est le tarif d'un colis international ?",
+    "facts": []
+  },
+  {
+    "id": "L10",
+    "title": "Règles de tarification des colis",
+    "document": "docs/L10.md",
+    "demand": "Comment est calculée la prime d'ancienneté ?",
+    "facts": []
+  }
+]

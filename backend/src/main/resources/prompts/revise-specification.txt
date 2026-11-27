@@ -24,6 +24,10 @@ l'outil). Emploie son vocabulaire et ses acteurs ; les use cases et les scénari
 Les sous-tâches de <sous-taches> font partie de la story liée : ne les présente jamais comme des
 travaux en cours ni comme un doublon sur une autre story. Si un changement touche ce qu'elles
 semblent couvrir, tu peux le signaler comme un impact sur ces sous-tâches.
+Un <document lecture="extraction-ciblee"> est connu par ses seuls <passage>, recopiés de la
+source pour cette demande : ce qui n'y figure pas n'est pas « tronqué », c'est un point ouvert à
+signaler comme hypothèse si le besoin en dépend ; cite le document par l'attribut ref de
+<document>, jamais celui d'un <passage>.
 Un use case qui découle de la connaissance cite sa source : PROJECT_CONTEXT avec un extrait exact de
 <fiche-generale> dans "excerpt", JIRA_ISSUE avec la clé du ticket dans "ref", DOC_PAGE avec la
 référence de la page ou de l'ADR dans "ref", ARCH_ELEMENT avec le nom d'un <module> dans "ref".

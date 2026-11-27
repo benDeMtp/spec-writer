@@ -1,5 +1,7 @@
 package fr.kawamind.domain.knowledge;
 
+import fr.kawamind.domain.exploration.Exploration;
+import fr.kawamind.domain.exploration.ExplorationRequest;
 import fr.kawamind.domain.knowledge.ArchitectureModel.DeploymentFact;
 import fr.kawamind.domain.knowledge.ArchitectureModel.Exchange;
 import fr.kawamind.domain.knowledge.KnowledgeSelection.ImpactedModule;
@@ -19,7 +21,7 @@ import java.util.Set;
  */
 public record ProjectKnowledge(String generalSheet, Instant sheetUpdatedAt, List<Entry> entries,
         List<ImpactedModule> modules, List<Exchange> exchanges, List<DeploymentFact> deploymentFacts,
-        Subtasks subtasks, int budget) {
+        Subtasks subtasks, int budget, List<ExplorationRequest> toExplore, List<Exploration> explorations) {
 
     public static final ProjectKnowledge EMPTY = new ProjectKnowledge("", null, List.of(), List.of(), List.of(),
             List.of());
@@ -101,6 +103,15 @@ public record ProjectKnowledge(String generalSheet, Instant sheetUpdatedAt, List
         deploymentFacts = deploymentFacts == null ? List.of() : List.copyOf(deploymentFacts);
         subtasks = subtasks == null ? Subtasks.NONE : subtasks;
         budget = budget <= 0 ? MAX_TOTAL : budget;
+        toExplore = toExplore == null ? List.of() : List.copyOf(toExplore);
+        explorations = explorations == null ? List.of() : List.copyOf(explorations);
+    }
+
+    public ProjectKnowledge(String generalSheet, Instant sheetUpdatedAt, List<Entry> entries,
+            List<ImpactedModule> modules, List<Exchange> exchanges, List<DeploymentFact> deploymentFacts,
+            Subtasks subtasks, int budget) {
+        this(generalSheet, sheetUpdatedAt, entries, modules, exchanges, deploymentFacts, subtasks, budget, List.of(),
+                List.of());
     }
 
     public ProjectKnowledge(String generalSheet, Instant sheetUpdatedAt, List<Entry> entries,
@@ -128,19 +139,69 @@ public record ProjectKnowledge(String generalSheet, Instant sheetUpdatedAt, List
     public ProjectKnowledge withArchitecture(List<ImpactedModule> newModules, List<Exchange> newExchanges,
             List<DeploymentFact> facts) {
         return new ProjectKnowledge(generalSheet, sheetUpdatedAt, entries, newModules, newExchanges, facts, subtasks,
-                budget);
+                budget, toExplore, explorations);
     }
 
     /** La même connaissance, avec les sous-tâches de la story. */
     public ProjectKnowledge withSubtasks(Subtasks newSubtasks) {
         return new ProjectKnowledge(generalSheet, sheetUpdatedAt, entries, modules, exchanges, deploymentFacts,
-                newSubtasks, budget);
+                newSubtasks, budget, toExplore, explorations);
     }
 
     /** La même connaissance, sélectionnée avec le budget total donné (008, selon le modèle choisi). */
     public ProjectKnowledge withBudget(int newBudget) {
         return new ProjectKnowledge(generalSheet, sheetUpdatedAt, entries, modules, exchanges, deploymentFacts,
-                subtasks, newBudget);
+                subtasks, newBudget, toExplore, explorations);
+    }
+
+    /** La même connaissance, avec les documents coupés ou sans place à explorer (025, research.md R1). */
+    public ProjectKnowledge withToExplore(List<ExplorationRequest> requests) {
+        return new ProjectKnowledge(generalSheet, sheetUpdatedAt, entries, modules, exchanges, deploymentFacts,
+                subtasks, budget, requests, explorations);
+    }
+
+    /**
+     * Les explorations faites (025) : un document exploré est transmis par ses passages, qui
+     * remplacent son texte coupé ou lui donnent une place ; un document en échec reste coupé, ou
+     * absent s'il n'avait pas de place. Il n'y a plus rien à explorer.
+     */
+    public ProjectKnowledge withExplorations(List<Exploration> done) {
+        java.util.Map<String, Exploration> byRef = new java.util.LinkedHashMap<>();
+        done.forEach(e -> byRef.put(e.ref(), e));
+        List<Entry> out = new java.util.ArrayList<>();
+        Set<String> placed = new java.util.HashSet<>();
+        for (Entry e : entries) {
+            Exploration x = byRef.get(e.ref());
+            if (x != null && x.explored()) {
+                out.add(explored(e, x));
+            } else if (x != null && x.outcome() == Exploration.Outcome.NOTHING) {
+                continue;
+            } else {
+                out.add(e);
+            }
+            placed.add(e.ref());
+        }
+        for (ExplorationRequest r : toExplore) {
+            Exploration x = byRef.get(r.ref());
+            if (!placed.contains(r.ref()) && x != null && x.explored()) {
+                Entry fresh = new Entry(KnowledgeKind.DOC_SECTION, null, r.ref(), 0, r.title(), null, false, "",
+                        r.contentHash(), null, r.kind() != ExplorationRequest.Kind.FOUND, r.provenance());
+                out.add(explored(fresh, x));
+            }
+        }
+        return new ProjectKnowledge(generalSheet, sheetUpdatedAt, out, modules, exchanges, deploymentFacts, subtasks,
+                budget, List.of(), done);
+    }
+
+    private static Entry explored(Entry e, Exploration x) {
+        String text = String.join("\n\n", x.passages().stream().map(p -> p.text()).toList());
+        return new Entry(e.kind(), e.role(), e.ref(), e.chunk(), e.title(), e.status(), e.closed(), text,
+                e.contentHash(), e.link(), e.designated(), e.provenance());
+    }
+
+    /** L'exploration d'un document transmis par ses passages, s'il l'a été. */
+    public java.util.Optional<Exploration> explorationOf(String ref) {
+        return explorations.stream().filter(e -> e.ref().equals(ref) && e.explored()).findFirst();
     }
 
     public boolean hasArchitecture() {
@@ -165,13 +226,18 @@ public record ProjectKnowledge(String generalSheet, Instant sheetUpdatedAt, List
 
     /** Ce qui est enregistré avec la version : références et empreintes, faits calculés, sans contenu. */
     public KnowledgeSelection selection() {
-        if (isEmpty()) {
+        if (isEmpty() && explorations.isEmpty()) {
             return KnowledgeSelection.EMPTY;
         }
+        List<KnowledgeSelection.ExploredDocument> explored = explorations.stream()
+                .map(x -> new KnowledgeSelection.ExploredDocument(x.ref(), x.title(), x.model(), x.fallback(),
+                        x.outcome().name(), x.passages().size(), x.discarded(), x.overflow(), x.reused(), x.reusedAt(),
+                        x.failure()))
+                .toList();
         List<KnowledgeSelection.Selected> items = entries.stream()
                 .map(e -> new KnowledgeSelection.Selected(e.kind(), e.ref(), e.chunk(), e.contentHash())).toList();
         return new KnowledgeSelection(generalSheet.isBlank() ? null : sheetHash(), items, modules, exchanges,
-                deploymentFacts);
+                deploymentFacts, explored);
     }
 
     /**
