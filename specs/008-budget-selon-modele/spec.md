@@ -145,7 +145,7 @@ modèle assez grand, rien n'est proposé.
   des minimums : un modèle plus petit, sans limite connue, ou aucun modèle choisi garde exactement
   le comportement d'aujourd'hui.
 - **FR-005**: Avec un modèle plus grand, chaque plafond MUST grandir dans la même proportion que
-  le total, et le total MUST rester plafonné à 200 000 caractères.
+  le total, et le total MUST rester plafonné à 200 000 caractères (relevé à 600 000 le 2026-11-26 : des documents désignés étaient coupés avec un modèle d'un million de tokens).
 - **FR-006**: Le nombre d'éléments par catégorie (4 documents désignés, 4 ADR, 2 documents trouvés,
   3 tickets, 15 sous-tâches) MUST rester celui d'aujourd'hui : seule la taille grandit.
 - **FR-007**: La fiche générale MUST garder la priorité sur toute la connaissance (FR-017 de la

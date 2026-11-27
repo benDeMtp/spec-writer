@@ -242,7 +242,7 @@ class MentionQueriesTest {
     @Test
     void aucunModeleProposeSiRienNeSuffitOuSiToutPasse() {
         ModelCapacities capacities = models(32_000, GRAND, ENORME);
-        doc("Lot/Immense.docx", "Immense", 60_000);
+        doc("Lot/Immense.docx", "Immense", 150_000);
         assertThat(states(with(capacities), "@Immense").getFirst().state()).isEqualTo(State.PARTIAL);
         assertThat(states(with(capacities), "@Immense").getFirst().betterModel()).isNull();
         assertThat(states(with(capacities), "@FAQ_Aurora_Features").getFirst().betterModel()).isNull();

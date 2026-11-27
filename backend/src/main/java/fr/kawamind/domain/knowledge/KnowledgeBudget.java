@@ -17,7 +17,7 @@ public record KnowledgeBudget(int total, int roles, int adrText, int adrPart, in
     /** Extrait d'un résultat de recherche transmis à l'agent (010, research.md R3). */
     public static final int SOURCE_EXCERPT = 1_500;
     /** Plafond du total, pour ne pas noyer le besoin (FR-005). */
-    public static final int MAX_TOTAL = 200_000;
+    public static final int MAX_TOTAL = 600_000;
     /** Conversion prudente pour le français. */
     static final int CHARS_PER_TOKEN = 3;
     /** Spécification discutée pour le budget standard (011). */
