@@ -5,10 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
-import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.logging.Handler;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
@@ -25,7 +25,7 @@ class AgentEndpointFileTest {
 
     @TempDir
     Path dir;
-    final List<String> logs = new ArrayList<>();
+    final List<String> logs = new CopyOnWriteArrayList<>();
     final Handler capture = new Handler() {
         @Override
         public void publish(LogRecord r) {
