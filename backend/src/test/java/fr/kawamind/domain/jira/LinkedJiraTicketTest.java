@@ -51,4 +51,27 @@ class LinkedJiraTicketTest {
         assertThat(ConflictDetector.changedSince(t, T0, "description modifiée")).isTrue();
         assertThat(ConflictDetector.hash(null)).isEqualTo(ConflictDetector.hash("")).hasSize(64);
     }
+
+    @Test
+    void texteDuTicketGardeEtRepris() {
+        LinkedJiraTicket t = ticket();
+        assertThat(t.importedText()).isNull();
+        assertThat(t.localAhead().importedText()).isNull();
+        LinkedJiraTicket asIs = LinkedJiraTicket.asIs(UUID.randomUUID(), "PROJ-12", "u", "Story", T0, "h", "texte", T0);
+        assertThat(asIs.linkedVersionNumber()).isZero();
+        assertThat(asIs.syncState()).isEqualTo(LinkedJiraTicket.SyncState.IN_SYNC);
+        assertThat(asIs.importedText()).isEqualTo("texte");
+        assertThat(asIs.localAhead().importedText()).isEqualTo("texte");
+        LinkedJiraTicket refreshed = asIs.textRefreshed(T0.plusSeconds(60), "h2", "nouveau");
+        assertThat(refreshed.importedText()).isEqualTo("nouveau");
+        assertThat(refreshed.lastKnownUpdated()).isEqualTo(T0.plusSeconds(60));
+        assertThat(refreshed.lastKnownDescriptionHash()).isEqualTo("h2");
+        assertThat(refreshed.syncState()).isEqualTo(LinkedJiraTicket.SyncState.IN_SYNC);
+        assertThatThrownBy(() -> asIs.textRefreshed(T0, "h", "a".repeat(100_001)))
+                .isInstanceOf(DomainException.class);
+        // la v1 rédigée est en avance sur le ticket ; aucune version n'est celle de Jira
+        LinkedJiraTicket written = asIs.localAhead();
+        assertThat(written.linkedVersionNumber()).isZero();
+        assertThat(written.syncState()).isEqualTo(LinkedJiraTicket.SyncState.LOCAL_AHEAD);
+    }
 }

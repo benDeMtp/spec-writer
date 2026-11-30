@@ -42,6 +42,17 @@ public record Session(
     }
 
     /**
+     * Story reprise telle quelle d'un ticket Jira (026, R1) : sans questionnaire ni version, prête à
+     * être rédigée ; même état qu'une session dont toutes les versions ont été supprimées.
+     */
+    public static Session importedAsIs(UUID id, UUID projectId, Need need, String name, Instant now) {
+        String chosen = name == null || name.isBlank() ? need.defaultName() : name.strip();
+        return new Session(id, projectId, chosen.length() > MAX_NAME ? chosen.substring(0, MAX_NAME) : chosen, need,
+                LanguageDetector.detect(need.text()), SessionOrigin.JIRA_IMPORT, SessionState.READY_TO_GENERATE, now,
+                now);
+    }
+
+    /**
      * Nom tiré du besoin remplacé par le titre proposé à la première génération ; un nom choisi par
      * l'utilisateur est gardé.
      */
@@ -51,6 +62,12 @@ public record Session(
         }
         String proposed = title.strip();
         return rename(proposed.length() > MAX_NAME ? proposed.substring(0, MAX_NAME) : proposed, now);
+    }
+
+    /** 026 (R7) : besoin remplacé par le texte repris du ticket, pour une story encore sans version. */
+    public Session withNeed(Need newNeed, Instant now) {
+        return new Session(id, projectId, name, newNeed, LanguageDetector.detect(newNeed.text()), origin, state,
+                createdAt, now);
     }
 
     public Session rename(String newName, Instant now) {
@@ -80,6 +97,11 @@ public record Session(
 
     /** Une réponse ajoutée ou modifiée : la session est sauvegardée et repasse en questionnaire. */
     public Session answerChanged(Instant now) {
+        return withState(SessionState.QUESTIONING, now);
+    }
+
+    /** 026 (R5) : questionnaire lancé sur une story reprise telle quelle. */
+    public Session questioning(Instant now) {
         return withState(SessionState.QUESTIONING, now);
     }
 

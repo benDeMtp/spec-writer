@@ -121,6 +121,23 @@ class ResolveRelatedIssueTest {
         assertThat(store.find(session.id())).isEmpty();
     }
 
+    /** 026 : le ticket est une story reprise telle quelle, pas encore rédigée : on y mène, le besoin est gardé. */
+    @Test
+    void laMemeStoryNonRedigeeYMeneSansPerdreLeBesoin() {
+        w.tracker.issues.put("PROJ-9", new JiraIssue("PROJ-9", "Annuler une facture",
+                "Il faut réserver une salle pour annuler une facture.", JiraWorld.JIRA_T0));
+        ImportJiraIssue asIs = new ImportJiraIssue(w.tracker, w.jira, w.markup, w.llm, w.policy, w.sessions,
+                w.projects, w.versions, w.tickets, w.clock, w.ids);
+        UUID story = asIs.asIs("PROJ-9").session().id();
+
+        ResolveRelatedIssue.Outcome outcome = resolve.run(session.id(), Decision.SAME, "PROJ-9");
+
+        assertThat(outcome.sessionId()).isEqualTo(story);
+        assertThat(outcome.proposal()).isNull();
+        assertThat(w.llm.calls()).isZero();
+        assertThat(w.sessions.find(session.id())).isPresent();
+    }
+
     @Test
     void echecDeLaPropositionGardeLaSessionDuBesoin() {
         w.tracker.issues.put("PROJ-9", new JiraIssue("PROJ-9", "Annuler", "Il faut réserver une salle.",

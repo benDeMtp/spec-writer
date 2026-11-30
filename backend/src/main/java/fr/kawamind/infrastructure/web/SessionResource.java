@@ -81,6 +81,10 @@ public class SessionResource {
     EvolveSpecification evolveSpecification;
     @Inject
     fr.kawamind.application.interview.PrepareInterview prepareInterview;
+    @Inject
+    fr.kawamind.application.jira.RefreshImportedText refreshImportedText;
+    @Inject
+    fr.kawamind.application.session.StartQuestioning startQuestioning;
 
     @GET
     public List<SessionViews.SessionSummary> list() {
@@ -141,9 +145,12 @@ public class SessionResource {
     public SessionViews.SessionDetail get(@PathParam("id") String id) {
         UUID sessionId = Ids.parse(id);
         Session session = sessions.find(sessionId).orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND));
+        LinkedJiraTicket ticket = ticket(sessionId);
+        int latest = versions.lastNumber(sessionId);
+        // 026 (R7) : ticket d'une story non rédigée modifié dans Jira depuis l'import
+        boolean changed = latest == 0 && refreshImportedText.changed(sessionId, ticket);
         return SessionViews.detail(new SessionSnapshot(session, sessions.questionnaire(sessionId).orElseThrow(), List.of()),
-                versions.lastNumber(sessionId), ticket(sessionId), implementation(sessionId),
-                lostLinks.find(sessionId).orElse(null));
+                latest, ticket, implementation(sessionId), lostLinks.find(sessionId).orElse(null), changed);
     }
 
     @PUT
@@ -199,6 +206,24 @@ public class SessionResource {
             throw new DomainException(ErrorCode.PROJECT_NOT_FOUND);
         }
         moveSession.run(Ids.parse(id), projectId);
+    }
+
+    @POST
+    @Path("/{id}/ticket-text")
+    public SessionViews.SessionDetail refreshTicketText(@PathParam("id") String id) {
+        UUID sessionId = Ids.parse(id);
+        fr.kawamind.application.jira.RefreshImportedText.Refreshed r = refreshImportedText.run(sessionId);
+        return SessionViews.detail(new SessionSnapshot(r.session(), sessions.questionnaire(sessionId).orElseThrow(),
+                List.of()), 0, r.ticket(), implementation(sessionId));
+    }
+
+    /** 026 (US3) : premier lot de questions d'une story reprise telle quelle. */
+    @POST
+    @Path("/{id}/questioning")
+    public SessionViews.SessionDetail startQuestioning(@PathParam("id") String id) {
+        UUID sessionId = Ids.parse(id);
+        return SessionViews.detail(startQuestioning.run(sessionId), versions.lastNumber(sessionId), ticket(sessionId),
+                implementation(sessionId));
     }
 
     @POST

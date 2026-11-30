@@ -20,7 +20,11 @@ public record LinkedJiraTicket(
         String lastKnownDescriptionHash,
         Instant createdOrImportedAt,
         Instant lastPushedAt,
-        SyncState syncState) {
+        SyncState syncState,
+        String importedText) {
+
+    /** Longueur maximale du texte gardé d'un ticket repris tel quel (V38). */
+    public static final int MAX_IMPORTED_TEXT = 100_000;
 
     public static final Pattern KEY = Pattern.compile("[A-Z][A-Z0-9_]+-\\d+");
 
@@ -34,6 +38,30 @@ public record LinkedJiraTicket(
         if (issueKey == null || !KEY.matcher(issueKey).matches()) {
             throw new DomainException(ErrorCode.VALIDATION_FAILED, "Clé de ticket Jira invalide.");
         }
+        if (importedText != null && importedText.length() > MAX_IMPORTED_TEXT) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "Le texte du ticket est trop long.");
+        }
+    }
+
+    /** Lien sans texte gardé (avant la 026, ou import avec rédaction). */
+    public LinkedJiraTicket(UUID sessionId, String issueKey, String issueUrl, String issueType, int linkedVersionNumber,
+            Instant lastKnownUpdated, String lastKnownDescriptionHash, Instant createdOrImportedAt, Instant lastPushedAt,
+            SyncState syncState) {
+        this(sessionId, issueKey, issueUrl, issueType, linkedVersionNumber, lastKnownUpdated, lastKnownDescriptionHash,
+                createdOrImportedAt, lastPushedAt, syncState, null);
+    }
+
+    /** Ticket repris tel quel (026) : aucune version liée, texte complet gardé. */
+    public static LinkedJiraTicket asIs(UUID sessionId, String issueKey, String issueUrl, String issueType,
+            Instant updated, String descriptionHash, String text, Instant now) {
+        return new LinkedJiraTicket(sessionId, issueKey, issueUrl, issueType, 0, updated, descriptionHash, now, null,
+                SyncState.IN_SYNC, text);
+    }
+
+    /** Texte du ticket repris à nouveau dans une story encore sans version (026, R7). */
+    public LinkedJiraTicket textRefreshed(Instant updated, String descriptionHash, String text) {
+        return new LinkedJiraTicket(sessionId, issueKey, issueUrl, issueType, linkedVersionNumber, updated,
+                descriptionHash, createdOrImportedAt, lastPushedAt, SyncState.IN_SYNC, text);
     }
 
     public static boolean isKey(String value) {
@@ -84,6 +112,6 @@ public record LinkedJiraTicket(
 
     private LinkedJiraTicket with(int version, Instant updated, String hash, Instant pushedAt, SyncState state) {
         return new LinkedJiraTicket(sessionId, issueKey, issueUrl, issueType, version, updated, hash,
-                createdOrImportedAt, pushedAt, state);
+                createdOrImportedAt, pushedAt, state, importedText);
     }
 }

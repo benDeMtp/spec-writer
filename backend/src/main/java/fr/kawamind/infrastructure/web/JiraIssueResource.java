@@ -31,17 +31,22 @@ public class JiraIssueResource {
         return getJiraIssue.run(key);
     }
 
-    /** Crée la session liée ; Jira n'est pas modifié. */
+    /**
+     * Reprend le ticket tel quel (026) : story liée sans version, sans appel au modèle ; Jira n'est
+     * modifié que par le label de reconnaissance (024).
+     */
     @POST
     @Path("/import")
     public Response importIssue(@PathParam("key") String key) {
-        ImportJiraIssue.Imported imported = importJiraIssue.run(key);
+        ImportJiraIssue.Imported imported = importJiraIssue.asIs(key);
         List<String> warnings = new java.util.ArrayList<>(imported.truncated() ? List.of(TRUNCATED) : List.of());
         if (imported.labelWarning() != null) {
             warnings.add(imported.labelWarning());
         }
         SessionSnapshot snapshot = new SessionSnapshot(imported.session(), Questionnaire.empty(), List.copyOf(warnings));
         return Response.status(imported.existing() ? Response.Status.OK : Response.Status.CREATED)
-                .entity(SessionViews.detail(snapshot, imported.version().number(), imported.ticket())).build();
+                .entity(SessionViews.detail(snapshot, imported.version() == null ? 0 : imported.version().number(),
+                        imported.ticket()))
+                .build();
     }
 }

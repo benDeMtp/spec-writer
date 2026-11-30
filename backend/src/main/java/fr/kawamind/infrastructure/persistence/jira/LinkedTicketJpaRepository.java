@@ -30,6 +30,7 @@ public class LinkedTicketJpaRepository implements LinkedTicketRepository {
         e.createdOrImportedAt = t.createdOrImportedAt();
         e.lastPushedAt = t.lastPushedAt();
         e.syncState = t.syncState().name();
+        e.importedText = t.importedText();
         em.merge(e);
     }
 
@@ -66,6 +67,6 @@ public class LinkedTicketJpaRepository implements LinkedTicketRepository {
     private static LinkedJiraTicket toDomain(LinkedTicketEntity e) {
         return new LinkedJiraTicket(UUID.fromString(e.sessionId), e.issueKey, e.issueUrl, e.issueType,
                 e.linkedVersionNumber, e.lastKnownUpdated, e.lastKnownDescriptionHash, e.createdOrImportedAt,
-                e.lastPushedAt, LinkedJiraTicket.SyncState.valueOf(e.syncState));
+                e.lastPushedAt, LinkedJiraTicket.SyncState.valueOf(e.syncState), e.importedText);
     }
 }
