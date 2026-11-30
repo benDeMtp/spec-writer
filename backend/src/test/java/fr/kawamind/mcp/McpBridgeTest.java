@@ -201,6 +201,9 @@ class McpBridgeTest {
         // 022 : le parent d'une sous-tâche et la consigne de branche
         assertThat(init.path("instructions").asString()).contains("se fait sur la branche de son ticket parent")
                 .contains("jamais une branche par sous-tâche");
+        // une feature sans tâches se travaille sur la story elle-même
+        assertThat(init.path("instructions").asString()).contains("NO_TASKS").contains("set_feature_status")
+                .contains("sans créer de sous-tâche");
         for (JsonNode t : tools) {
             String name = t.path("name").asString();
             String text = t.path("description").asString();
@@ -222,7 +225,10 @@ class McpBridgeTest {
                 assertThat(text).contains("label Jira").contains("NOT_IN_JIRA_SCOPE");
             }
             if (name.equals("next_task")) {
-                assertThat(text).contains("inScope");
+                assertThat(text).contains("inScope").contains("NO_TASKS").contains("set_feature_status");
+            }
+            if (name.equals("set_feature_status")) {
+                assertThat(text).contains("NO_TASKS").contains("sans créer de sous-tâche");
             }
             if (name.equals("start_task") || name.equals("complete_task")) {
                 assertThat(text).as(name).contains("affectés au propriétaire du jeton Jira");

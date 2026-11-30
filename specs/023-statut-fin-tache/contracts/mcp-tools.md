@@ -37,7 +37,10 @@ est nul si la story était déjà en cours ou plus loin.
 ## `set_feature_status` (feature sans tâches)
 
 Vers `IMPLEMENTED`, sur un projet réglé et avec un ticket lié, la réponse gagne le même champ
-`story`.
+`story`. Vers `IN_PROGRESS`, avec un ticket lié, la story « à faire » passe en cours comme à la
+première prise d'une tâche (`story` nul si elle était déjà en cours ou plus loin). C'est le
+chemin d'une feature sans tâches, que `next_task` désigne par `NO_TASKS` et que les
+`instructions` du serveur MCP décrivent : la story elle-même porte le travail, sans sous-tâche.
 
 ## Descriptions des outils
 
