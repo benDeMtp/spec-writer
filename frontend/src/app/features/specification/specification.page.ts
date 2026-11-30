@@ -325,7 +325,7 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
                 @if (session() && moveTargets().length) {
                   <button mat-menu-item type="button" (click)="move()">Déplacer vers…</button>
                 }
-                @if (session()?.origin !== 'JIRA_IMPORT') {
+                @if (hasQuestionnaire()) {
                   <a mat-menu-item [routerLink]="['/sessions', id()]">Retour au questionnaire</a>
                 }
                 @if (session()) {
@@ -1112,6 +1112,11 @@ export class SpecificationPage {
 
   protected readonly spec = signal<Specification | null>(null);
   protected readonly session = signal<SessionDetail | null>(null);
+  /** 026 : un ticket importé n'a de questionnaire que si sa rédaction est passée par les questions. */
+  protected readonly hasQuestionnaire = computed(() => {
+    const s = this.session();
+    return !!s && (s.origin !== 'JIRA_IMPORT' || s.progress.total > 0);
+  });
   protected readonly versions = signal<VersionSummary[]>([]);
   /** Jira configuré : serveur et jeton (FR-036). */
   protected readonly jiraConnected = computed(() => {

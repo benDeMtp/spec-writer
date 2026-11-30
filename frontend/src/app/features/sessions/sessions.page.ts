@@ -287,7 +287,9 @@ export class SessionsPage {
   }
 
   protected meta(s: SessionSummary): string {
-    const state = STATES[s.state] ?? '';
+    // 026 : story reprise telle quelle, ni questionnée ni rédigée
+    const notWritten = s.written === false && !!s.jiraKey && s.state === 'READY_TO_GENERATE';
+    const state = notWritten ? 'Pas encore rédigée' : (STATES[s.state] ?? '');
     const base = s.latestVersion ? `${state}, version ${s.latestVersion}` : state;
     // le statut d'implémentation n'est dit qu'au-delà du brouillon (FR-026 de 002)
     return s.implementationStatus && s.implementationStatus !== 'DRAFT'
