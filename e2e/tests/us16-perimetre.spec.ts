@@ -292,7 +292,8 @@ test.describe.serial('013 périmètre des modules touchés', () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(specUrl);
     await page.getByRole('button', { name: "Discuter avec l'IA" }).click();
-    const splitter = page.getByRole('separator', { name: 'Largeur de la discussion' });
+    // 028 : la discussion est dans le panneau de l'agent, réglable comme lui
+    const splitter = page.getByRole('separator', { name: 'Largeur du panneau de l’agent' });
     const before = Number(await splitter.getAttribute('aria-valuenow'));
     const box = (await splitter.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + 200);
@@ -302,7 +303,7 @@ test.describe.serial('013 périmètre des modules touchés', () => {
     const after = Number(await splitter.getAttribute('aria-valuenow'));
     expect(after).toBeGreaterThan(before + 200);
     await page.reload();
-    await expect(page.getByRole('separator', { name: 'Largeur de la discussion' })).toHaveAttribute(
+    await expect(page.getByRole('separator', { name: 'Largeur du panneau de l’agent' })).toHaveAttribute(
       'aria-valuenow',
       String(after),
     );

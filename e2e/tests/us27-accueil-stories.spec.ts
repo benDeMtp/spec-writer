@@ -156,15 +156,16 @@ test.describe.serial('027 accueil et stories', () => {
     await expect(page.locator('ul.sessions > li')).toHaveCount(1);
   });
 
-  test('P3 : une question posée depuis l’accueil ouvre une conversation et part aussitôt', async () => {
+  test('P3 : une question posée depuis l’accueil part dans le panneau de l’agent, l’accueil reste (028)', async () => {
     await page.goto('/');
-    await page.getByLabel("Demander à l'agent…").fill('E2E-ACCUEIL Où en est la story ACC-2 ?');
-    await page.getByRole('button', { name: 'Envoyer' }).click();
-    await expect(page).toHaveURL(/\/conversations\/[0-9a-f-]{36}$/);
-    await expect(page.locator('.question').first()).toContainText('E2E-ACCUEIL Où en est la story ACC-2 ?');
-    await expect(page.locator('li.answer').first()).toContainText("sa spécification n'est pas encore rédigée");
-    await expect(page.getByRole('navigation', { name: 'Navigation principale' }).locator('[aria-current="page"]')).toHaveText(
-      'Conversation',
-    );
+    const ask = page.getByRole('search', { name: "Demander à l'agent" });
+    await ask.getByLabel("Demander à l'agent…").fill('E2E-ACCUEIL Où en est la story ACC-2 ?');
+    await ask.getByRole('button', { name: 'Envoyer' }).click();
+    const panel = page.locator('#agent-panel');
+    await expect(panel.locator('.question').first()).toContainText('E2E-ACCUEIL Où en est la story ACC-2 ?');
+    await expect(panel.locator('li.answer').first()).toContainText("sa spécification n'est pas encore rédigée");
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Accueil');
+    await expect(page.getByRole('button', { name: 'Fermer l’agent' })).toHaveAttribute('aria-expanded', 'true');
   });
 });

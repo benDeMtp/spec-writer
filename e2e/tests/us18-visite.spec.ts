@@ -6,7 +6,7 @@ import { baseURL } from './support/env';
 
 const TITLES = [
   'Où vous en êtes',
-  'Converser avec l’agent',
+  'L’agent, sur chaque écran',
   'Rédiger depuis la discussion',
   'Vos stories',
   'Une spécification',
@@ -23,7 +23,7 @@ const TITLES = [
 /** Cibles présentes quel que soit l'état du projet : la visite doit les désigner. */
 const ALWAYS = new Map([
   [0, 'home-stories'],
-  [1, 'composer'],
+  [1, 'agent-toggle'],
   [3, 'sessions-list'],
   [9, 'knowledge-state'],
   [10, 'doc-sources'],

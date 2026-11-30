@@ -44,7 +44,7 @@ test.describe.serial('011 discussion d’une spécification', () => {
   test.afterAll(async () => {
     await page.request.delete(`/api/sessions/${sessionId}`, { headers });
     for (const c of await (await page.request.get(`/api/projects/${DEFAULT_PROJECT}/conversations`)).json()) {
-      if ((c.name as string).startsWith('Discussion : ')) {
+      if ((c.name as string).startsWith('Discussion : ') || (c.name as string).startsWith('Story : ')) {
         await page.request.delete(`/api/conversations/${c.id}`, { headers });
       }
     }
@@ -69,8 +69,9 @@ test.describe.serial('011 discussion d’une spécification', () => {
     await expect(discuss).toHaveAttribute('aria-expanded', 'false');
     await discuss.click();
     await expect(discuss).toHaveAttribute('aria-expanded', 'true');
-    await expect(panel().getByRole('heading', { name: 'Discussion avec l’IA' })).toBeVisible();
-    await expect(panel()).toContainText(/Contexte : .+, version 1/);
+    // 028 : la discussion se fait dans le panneau de l'agent, qui voit la version affichée
+    await expect(page.getByRole('complementary', { name: 'Conversation de la story' })).toBeVisible();
+    await expect(page.getByTestId('agent-context')).toContainText(/L’agent voit : .+, v1/);
     await expect(composer()).toBeFocused();
     await expect(panel().getByRole('button', { name: 'Proposer une nouvelle version' })).toBeDisabled();
     await expectNoA11yViolations(page);
@@ -113,7 +114,7 @@ test.describe.serial('011 discussion d’une spécification', () => {
 
     await review.getByRole('button', { name: 'Appliquer' }).click();
     await expect(page).toHaveURL(new RegExp(`/sessions/${sessionId}/versions/2\\?discussion=1$`));
-    await expect(panel()).toContainText(/Contexte : .+, version 2/);
+    await expect(page.getByTestId('agent-context')).toContainText(/L’agent voit : .+, v2/);
     const origin = page.getByRole('link', { name: 'Discussion d’origine' });
     await expect(origin).toHaveAttribute('href', /^\/conversations\/[0-9a-f-]{36}$/);
     firstConversation = (await origin.getAttribute('href'))!.split('/').pop()!;
@@ -146,7 +147,7 @@ test.describe.serial('011 discussion d’une spécification', () => {
   });
 
   test('D5 : nouvelle discussion, proposition abandonnée', async () => {
-    await panel().getByRole('button', { name: 'Nouvelle discussion' }).click();
+    await panel().getByRole('button', { name: 'Nouvelle conversation de la story' }).click();
     await expect(answers()).toHaveCount(0);
     await say("E2E-DISCUSSION E2E-ANNULATION Ajoutons l'annulation jusqu'à la veille.", 1);
     await panel().getByRole('button', { name: 'Proposer une nouvelle version' }).click();
@@ -155,7 +156,7 @@ test.describe.serial('011 discussion d’une spécification', () => {
     await expect(review).toContainText('elle deviendra la version 3');
     await expect(page).toHaveURL(/\?discussion=1$/);
     // quitter l'écran perdrait la proposition : confirmation d'abord
-    await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Conversation' }).click();
+    await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Stories' }).click();
     const leave = page.getByRole('dialog', { name: 'Quitter sans appliquer la proposition ?' });
     await expect(leave).toBeVisible();
     await leave.getByRole('button', { name: 'Annuler' }).click();
@@ -170,11 +171,11 @@ test.describe.serial('011 discussion d’une spécification', () => {
   test('D6 : une version plus ancienne affichée, la discussion porte sur la dernière', async () => {
     await page.goto(`/sessions/${sessionId}/versions/1?discussion=1`);
     await expect(panel().locator('.older')).toHaveText(
-      'Vous consultez la version 1. La discussion porte sur la version 2, la plus récente.',
+      'Vos questions portent sur la version 1 affichée. Une nouvelle version proposée part de la version 2, la plus récente.',
     );
-    await page.getByRole('button', { name: 'Fermer' }).click();
+    await page.locator('#agent-panel').getByRole('button', { name: 'Fermer', exact: true }).click();
     await expect(panel()).toHaveCount(0);
-    await expect(page.getByRole('button', { name: "Discuter avec l'IA" })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Agent', exact: true })).toBeFocused();
   });
 
   test('D7 : les deux discussions dans la liste, gardées quand la spécification est supprimée', async () => {
@@ -194,7 +195,7 @@ test.describe.serial('011 discussion d’une spécification', () => {
 
     await page.goto(`/conversations/${firstConversation}`);
     const threads = page.getByRole('list', { name: 'Conversations' });
-    await expect(threads.locator('.about').filter({ hasText: '(spécification supprimée)' })).toHaveCount(2);
+    await expect(threads.locator('.about').filter({ hasText: '(story supprimée)' })).toHaveCount(2);
     await expect(page.locator('.discussed')).toContainText('spécification supprimée');
     await expectNoA11yViolations(page);
   });
