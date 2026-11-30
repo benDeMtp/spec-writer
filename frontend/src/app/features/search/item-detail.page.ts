@@ -36,7 +36,7 @@ import { ProjectsStore } from '../../core/projects/projects.store';
         }
         <div class="actions">
           <button mat-flat-button type="button" [disabled]="importing()" (click)="importIssue()">Importer</button>
-          <a mat-button routerLink="/sessions">Retour aux spécifications</a>
+          <a mat-button routerLink="/stories/tickets">Retour aux tickets Jira</a>
         </div>
         <p role="status" aria-live="polite" class="announce">{{ status() }}</p>
         <sw-elapsed class="hint" [running]="importing()" />
@@ -49,7 +49,7 @@ import { ProjectsStore } from '../../core/projects/projects.store';
         }
       </article>
     } @else if (failed()) {
-      <p>Ce ticket n'a pas pu être lu. <a routerLink="/sessions">Retour aux spécifications</a></p>
+      <p>Ce ticket n'a pas pu être lu. <a routerLink="/stories/tickets">Retour aux tickets Jira</a></p>
     } @else {
       <p role="status" aria-live="polite">Chargement du ticket…</p>
     }

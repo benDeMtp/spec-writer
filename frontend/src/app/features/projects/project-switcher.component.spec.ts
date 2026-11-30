@@ -105,7 +105,7 @@ describe('ProjectSwitcherComponent', () => {
     const navigate = vi.spyOn(router, 'navigateByUrl');
     select().valueChange.emit('b');
     await settle();
-    expect(navigate).toHaveBeenCalledWith('/sessions');
+    expect(navigate).toHaveBeenCalledWith('/stories');
     ctrl.expectOne('/api/projects/current').flush(null);
     await settle();
     answerLoad(RECETTE);

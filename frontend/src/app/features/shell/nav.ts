@@ -1,8 +1,8 @@
 /** Entrées du menu (012, data-model.md). */
 export type NavEntry =
+  | 'home'
+  | 'stories'
   | 'conversation'
-  | 'specifications'
-  | 'jira'
   | 'knowledge'
   | 'project-settings'
   | 'projects'
@@ -11,10 +11,13 @@ export type NavEntry =
 
 /** Préfixes de chaque entrée : la page elle-même et ses pages filles (research.md R2). */
 const PREFIXES: readonly (readonly [string, NavEntry])[] = [
+  ['/conversation', 'conversation'],
   ['/conversations/', 'conversation'],
-  ['/sessions', 'specifications'],
-  ['/nouveau', 'specifications'],
-  ['/jira', 'jira'],
+  // 027 : une seule liste des stories ; une story, sa spécification et un ticket Jira en relèvent
+  ['/stories', 'stories'],
+  ['/sessions', 'stories'],
+  ['/nouveau', 'stories'],
+  ['/jira', 'stories'],
   ['/projet/connaissance', 'knowledge'],
   ['/projet/reglages', 'project-settings'],
   ['/projets', 'projects'],
@@ -26,7 +29,7 @@ const PREFIXES: readonly (readonly [string, NavEntry])[] = [
 export function activeEntry(url: string): NavEntry | null {
   const path = url.split(/[?#]/)[0];
   if (path === '/') {
-    return 'conversation';
+    return 'home';
   }
   for (const [prefix, entry] of PREFIXES) {
     if (

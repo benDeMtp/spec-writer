@@ -63,9 +63,9 @@ describe('MainNavComponent', () => {
     const [project, app] = groups();
     expect(project.getAttribute('aria-label')).toBe('Projet Aurora');
     expect(labels(project)).toEqual([
+      'Accueil',
+      'Stories',
       'Conversation',
-      'Spécifications',
-      'Tickets Jira, projet FACT',
       'Connaissance du projet',
       'Réglages du projet',
     ]);
@@ -77,21 +77,17 @@ describe('MainNavComponent', () => {
     expect(Array.from(app.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual(['Visite guidée', 'Quitter spec-writer']);
   });
 
-  it('n’affiche pas de clé Jira sans clé effective', () => {
-    store.current.set({ ...AURORA, jiraProjectKey: null, effectiveJiraProjectKey: null });
-    fixture.detectChanges();
-    expect(labels(groups()[0])[2]).toBe('Tickets Jira');
-  });
-
   it('marque l’entrée de la page, y compris sur ses pages filles', async () => {
     await go('/jira/FACT-1');
-    expect(current()[0]).toContain('Tickets Jira');
+    expect(current()).toEqual(['Stories']);
     await go('/sessions/s1/versions/2');
-    expect(current()).toEqual(['Spécifications']);
+    expect(current()).toEqual(['Stories']);
     await go('/projet/reglages');
     expect(current()).toEqual(['Réglages du projet']);
-    await go('/');
+    await go('/conversations/c1');
     expect(current()).toEqual(['Conversation']);
+    await go('/');
+    expect(current()).toEqual(['Accueil']);
   });
 
   it('ouvre et referme le menu par son bouton, Échap ou le choix d’une page', async () => {

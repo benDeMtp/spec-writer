@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { Router, provideRouter } from '@angular/router';
 import { SessionSummary } from '../../core/sessions/sessions.model';
-import { SessionsPage } from './sessions.page';
+import { StoriesListPage } from './stories-list.page';
 
 const LIST: SessionSummary[] = [
   { id: 's1', name: 'Réservation de salles', state: 'GENERATED', updatedAt: '2026-10-30T10:00:00Z', latestVersion: 2, jiraKey: null, readable: true },
@@ -22,9 +22,9 @@ function button(root: Element | Document, label: string): HTMLElement | undefine
   return Array.from(root.querySelectorAll<HTMLElement>('button, a')).find((b) => b.textContent?.trim() === label);
 }
 
-describe('SessionsPage', () => {
+describe('StoriesListPage', () => {
   let ctrl: HttpTestingController;
-  let fixture: ComponentFixture<SessionsPage>;
+  let fixture: ComponentFixture<StoriesListPage>;
   let el: HTMLElement;
 
   /** La liste et les séances préparées, relues ensemble. */
@@ -43,7 +43,7 @@ describe('SessionsPage', () => {
       ],
     });
     ctrl = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(SessionsPage);
+    fixture = TestBed.createComponent(StoriesListPage);
     el = fixture.nativeElement;
     fixture.detectChanges();
     list(LIST);
@@ -61,11 +61,11 @@ describe('SessionsPage', () => {
   });
 
   it('026 : une story reprise telle quelle est « Pas encore rédigée » et s’ouvre sur sa page', async () => {
-    const other = TestBed.createComponent(SessionsPage);
+    const other = TestBed.createComponent(StoriesListPage);
     other.detectChanges();
     list([
       { id: 's9', name: 'Conflits', state: 'READY_TO_GENERATE', updatedAt: '2026-11-30T10:00:00Z', latestVersion: null,
-        jiraKey: 'AUR-7', readable: true, written: false },
+        jiraKey: 'AUR-7', readable: true, written: false, stage: 'NOT_WRITTEN', nextAction: 'WRITE' },
     ]);
     await settle(other);
     const item = (other.nativeElement as HTMLElement).querySelector('li')!;
@@ -97,7 +97,7 @@ describe('SessionsPage', () => {
     await settle(fixture);
     list([LIST[0], { ...LIST[1], name: 'Paiement en ligne' }]);
     await settle(fixture);
-    expect(el.querySelector('.sheet .announce')?.textContent).toContain('Spécification renommée en « Paiement en ligne »');
+    expect(el.querySelector('.sheet .announce')?.textContent).toContain('Story renommée en « Paiement en ligne »');
   });
 
   it('supprime après confirmation dans un dialogue', async () => {
@@ -124,12 +124,37 @@ describe('SessionsPage', () => {
     expect(el.querySelectorAll('li')).toHaveLength(2);
   });
 
-  it('« Spécifications » : nouvelle spécification et recherche dans le même écran', async () => {
-    expect(el.querySelector('h1')?.textContent).toContain('Spécifications');
-    expect(el.querySelector('a[href="/nouveau"]')?.textContent).toContain('Nouvelle spécification');
+  it('onglet « Stories » : recherche et liste dans le même écran, sans titre de page (027)', async () => {
+    expect(el.querySelector('h1')).toBeNull();
     expect(el.querySelector('form[role="search"]')).toBeTruthy();
     expect(el.querySelector('#search-title')?.tagName).toBe('H2');
-    expect(el.querySelector('#list-title')?.textContent).toContain('Vos spécifications');
+    expect(el.querySelector('#list-title')?.textContent).toContain('Vos stories');
+  });
+
+  it('027 : filtre par étape, avec l’étape, la clé Jira et la version de chaque story', async () => {
+    const other = TestBed.createComponent(StoriesListPage);
+    const root = other.nativeElement as HTMLElement;
+    other.detectChanges();
+    list([
+      { id: 'a', name: 'Conflits', state: 'READY_TO_GENERATE', updatedAt: 'x', latestVersion: null, jiraKey: 'AUR-7',
+        readable: true, stage: 'NOT_WRITTEN', nextAction: 'WRITE' },
+      { id: 'b', name: 'Avoirs', state: 'GENERATED', updatedAt: 'x', latestVersion: 2, jiraKey: 'AUR-8',
+        readable: true, stage: 'CHANGES_TO_SEND', nextAction: 'SEND_TO_JIRA' },
+      { id: 'c', name: 'Lettrage', state: 'GENERATED', updatedAt: 'x', latestVersion: 1, jiraKey: null,
+        readable: true, stage: 'DONE', nextAction: 'OPEN' },
+    ]);
+    await settle(other);
+    expect(root.querySelectorAll('li')[1].textContent).toContain('Modifications à envoyer, AUR-8, version 2');
+    const select = root.querySelector('select')!;
+    select.value = 'not-written';
+    select.dispatchEvent(new Event('change'));
+    await settle(other);
+    expect(Array.from(root.querySelectorAll('li a.name')).map((a) => a.textContent)).toEqual(['Conflits']);
+    expect(root.querySelector('.sheet .announce')?.textContent).toContain('1 story listée.');
+    select.value = 'progress';
+    select.dispatchEvent(new Event('change'));
+    await settle(other);
+    expect(Array.from(root.querySelectorAll('li a.name')).map((a) => a.textContent)).toEqual(['Conflits', 'Avoirs']);
   });
 
   describe('séances (021, US5)', () => {
@@ -140,7 +165,7 @@ describe('SessionsPage', () => {
     ];
 
     async function reopen(prepared: unknown[] = []): Promise<void> {
-      fixture = TestBed.createComponent(SessionsPage);
+      fixture = TestBed.createComponent(StoriesListPage);
       el = fixture.nativeElement;
       document.body.appendChild(el);
       fixture.detectChanges();
@@ -168,7 +193,7 @@ describe('SessionsPage', () => {
       filter.querySelector('input')!.click();
       await settle(fixture);
       expect(el.querySelectorAll('.sessions li')).toHaveLength(1);
-      expect(el.querySelector('.sheet .announce')?.textContent).toBe('1 spécification affichée.');
+      expect(el.querySelector('.sheet .announce')?.textContent).toBe('1 story affichée.');
     });
 
     it('cocher fait apparaître « Préparer une séance (n) », qui prépare puis ouvre la préparation', async () => {

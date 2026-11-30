@@ -97,7 +97,7 @@ describe('InterviewPreparationPage (021, US5)', () => {
     });
     put.flush({ id: 'i1' });
     await settle(fixture);
-    expect(navigate).toHaveBeenCalledWith(['/sessions']);
+    expect(navigate).toHaveBeenCalledWith(['/stories']);
   });
 
   it('« Démarrer maintenant » enregistre, démarre et ouvre la séance', async () => {

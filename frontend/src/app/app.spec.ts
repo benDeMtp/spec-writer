@@ -23,9 +23,9 @@ describe('App (shell)', () => {
     expect(el.querySelector('nav')?.getAttribute('aria-label')).toBe('Navigation principale');
     const links = Array.from(el.querySelectorAll('nav a')).map((a) => a.textContent?.trim());
     expect(links).toEqual([
+      'Accueil',
+      'Stories',
       'Conversation',
-      'Spécifications',
-      'Tickets Jira',
       'Connaissance du projet',
       'Réglages du projet',
       'Projets',

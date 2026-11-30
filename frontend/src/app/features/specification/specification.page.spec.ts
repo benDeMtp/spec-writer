@@ -756,7 +756,7 @@ describe('SpecificationPage, connaissance du projet (T116)', () => {
     await settle();
     ctrl.expectOne({ method: 'DELETE', url: '/api/sessions/s1?discussions=keep' }).flush(null);
     await settle();
-    expect(navigate).toHaveBeenCalledWith(['/sessions']);
+    expect(navigate).toHaveBeenCalledWith(['/stories']);
   });
 
   const implemented = {

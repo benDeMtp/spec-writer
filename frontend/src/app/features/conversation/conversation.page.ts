@@ -288,8 +288,8 @@ export class ConversationPage {
     this.thread().reset();
     this.detail.set(null);
     this.messages.set([]);
-    this.location.replaceState('/');
-    await this.router.navigateByUrl('/');
+    this.location.replaceState('/conversation');
+    await this.router.navigateByUrl('/conversation');
     this.thread().focus();
   }
 
@@ -336,10 +336,14 @@ export class ConversationPage {
     if (!cid) {
       this.detail.set(null);
       this.messages.set([]);
-      // 026 (R6) : conversation ouverte depuis une story, message prérempli une seule fois
-      const prefill = (history.state as { prefill?: string } | null)?.prefill;
-      if (prefill) {
-        this.thread().prefill(prefill);
+      // 026 (R6) : conversation ouverte depuis une story, message prérempli une seule fois ;
+      // 027 : question posée depuis l'accueil, envoyée une seule fois
+      const state = history.state as { prefill?: string; ask?: string } | null;
+      if (state?.ask?.trim()) {
+        history.replaceState({ ...history.state, ask: undefined }, '');
+        await this.thread().ask(state.ask.trim());
+      } else if (state?.prefill) {
+        this.thread().prefill(state.prefill);
         history.replaceState({ ...history.state, prefill: undefined }, '');
       }
       return;

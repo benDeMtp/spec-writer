@@ -715,6 +715,12 @@ export class ConversationThreadComponent implements OnDestroy {
     this.composer()?.nativeElement.focus();
   }
 
+  /** 027 : question posée depuis l'accueil, envoyée aussitôt (consentement Copilot comme au clavier). */
+  ask(text: string): Promise<void> {
+    this.text.set(text);
+    return this.send();
+  }
+
   /** Annonce aux lecteurs d'écran. */
   say(text: string): void {
     this.announce.set(text);

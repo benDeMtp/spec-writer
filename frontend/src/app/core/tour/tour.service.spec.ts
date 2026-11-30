@@ -7,9 +7,11 @@ import { Router, RouterOutlet, provideRouter } from '@angular/router';
 import { TOUR_STOPS } from './tour-stops';
 import { TourService } from './tour.service';
 
-/** Écran factice : chaque route expose une cible de la visite, sauf `/sessions`, encore vide. */
-@Component({ template: '<div data-tour="composer"></div><div data-tour="draft-spec"></div>' })
+/** Écran factice : chaque route expose une cible de la visite, sauf `/stories`, encore vide. */
+@Component({ template: '<section data-tour="home-stories"></section>' })
 class Home {}
+@Component({ template: '<div data-tour="composer"></div><div data-tour="draft-spec"></div>' })
+class Conversation {}
 @Component({ template: '<p>Aucune spécification.</p>' })
 class Empty {}
 @Component({ template: '<div data-tour="jira-table"></div>' })
@@ -43,9 +45,10 @@ describe('TourService', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([
-          { path: '', component: Home },
-          { path: 'sessions', component: Empty },
-          { path: 'jira', component: Jira },
+          { path: '', pathMatch: 'full', component: Home },
+          { path: 'conversation', component: Conversation },
+          { path: 'stories', pathMatch: 'full', component: Empty },
+          { path: 'stories/tickets', component: Jira },
           { path: 'journal', component: Empty },
           { path: '**', component: Empty },
         ]),
@@ -76,6 +79,7 @@ describe('TourService', () => {
 
   it('parcourt les arrêts dans l’ordre d’usage, avec la position et la cible mise en valeur', async () => {
     expect(TOUR_STOPS.map((s) => s.id)).toEqual([
+      'home',
       'conversation',
       'draft',
       'sessions',
@@ -92,17 +96,23 @@ describe('TourService', () => {
     await tour.start();
     await settle();
     expect(router.url).toBe('/');
-    expect(bubble()?.textContent).toContain('Arrêt 1 sur 12');
-    expect(bubble()?.textContent).toContain('Converser avec l’agent');
-    expect(document.querySelector('[data-tour="composer"]')?.classList).toContain('sw-tour-target');
-    expect(announced).toContain('Arrêt 1 sur 12 : Converser avec l’agent');
+    expect(bubble()?.textContent).toContain('Arrêt 1 sur 13');
+    expect(bubble()?.textContent).toContain('Où vous en êtes');
+    expect(document.querySelector('[data-tour="home-stories"]')?.classList).toContain('sw-tour-target');
+    expect(announced).toContain('Arrêt 1 sur 13 : Où vous en êtes');
     click('Suivant');
     await settle();
-    expect(bubble()?.textContent).toContain('Arrêt 2 sur 12');
+    expect(router.url).toBe('/conversation');
+    expect(bubble()?.textContent).toContain('Arrêt 2 sur 13');
+    expect(bubble()?.textContent).toContain('Converser avec l’agent');
+    expect(document.querySelector('[data-tour="composer"]')?.classList).toContain('sw-tour-target');
+    click('Suivant');
+    await settle();
+    expect(bubble()?.textContent).toContain('Arrêt 3 sur 13');
     expect(document.querySelector('[data-tour="composer"]')?.classList).not.toContain('sw-tour-target');
     click('Précédent');
     await settle();
-    expect(bubble()?.textContent).toContain('Arrêt 1 sur 12');
+    expect(bubble()?.textContent).toContain('Arrêt 2 sur 13');
   });
 
   it("sans spécification, les arrêts de la spécification restent sur la liste avec leur texte de remplacement", async () => {
@@ -111,10 +121,12 @@ describe('TourService', () => {
     click('Suivant');
     await settle();
     click('Suivant');
+    await settle();
+    click('Suivant');
     await new Promise((resolve) => setTimeout(resolve, 2100));
     await settle();
-    expect(router.url).toBe('/sessions');
-    expect(bubble()?.textContent).toContain('Vos spécifications apparaîtront ici');
+    expect(router.url).toBe('/stories');
+    expect(bubble()?.textContent).toContain('Vos stories apparaîtront ici');
     click('Suivant');
     await settle();
     // lecture seule de la liste des spécifications : aucune écriture pendant la visite (FR-017)
@@ -123,8 +135,8 @@ describe('TourService', () => {
     list.flush([]);
     await new Promise((resolve) => setTimeout(resolve, 2100));
     await settle();
-    expect(router.url).toBe('/sessions');
-    expect(bubble()?.textContent).toContain('Une spécification s’ouvre depuis cette liste');
+    expect(router.url).toBe('/stories');
+    expect(bubble()?.textContent).toContain('La spécification d’une story s’ouvre depuis cette liste');
   }, 10_000);
 
   it("Quitter ramène à l'écran de départ et ferme la bulle", async () => {

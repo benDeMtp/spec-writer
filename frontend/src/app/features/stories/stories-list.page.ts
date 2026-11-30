@@ -13,10 +13,25 @@ import { ConfirmData, ConfirmDialogComponent } from '../../shared/ui/confirm-dia
 import { reason } from '../conversation/conversation-thread.component';
 import { ProjectsStore } from '../../core/projects/projects.store';
 import { SessionsApi } from '../../core/sessions/sessions.api';
-import { IMPLEMENTATION_LABELS, PendingPoints, SessionState, SessionSummary } from '../../core/sessions/sessions.model';
+import { PendingPoints, SessionState, SessionSummary } from '../../core/sessions/sessions.model';
+import { inProgress, stageLabel } from '../../core/sessions/story-progress';
 import { confirmDeleteSpecification } from '../../shared/ui/confirm-delete-specification';
 import { SearchPage } from '../search/search.page';
-import { ProjectHeadingComponent } from '../../shared/ui/project-heading.component';
+
+type StageFilterId = 'all' | 'progress' | 'not-written' | 'to-send' | 'to-implement' | 'done';
+
+const STAGE_FILTERS: readonly { id: StageFilterId; label: string; keep: (s: SessionSummary) => boolean }[] = [
+  { id: 'all', label: 'Toutes', keep: () => true },
+  { id: 'progress', label: 'En cours', keep: (s) => inProgress(s) },
+  { id: 'not-written', label: 'Pas encore rédigées', keep: (s) => s.stage === 'NOT_WRITTEN' },
+  { id: 'to-send', label: 'Modifications à envoyer', keep: (s) => s.stage === 'CHANGES_TO_SEND' },
+  {
+    id: 'to-implement',
+    label: 'À implémenter',
+    keep: (s) => s.stage === 'READY_TO_IMPLEMENT' || s.stage === 'IN_PROGRESS',
+  },
+  { id: 'done', label: 'Terminées', keep: (s) => s.stage === 'DONE' },
+];
 
 const STATES: Record<SessionState, string> = {
   QUESTIONING: 'Questionnaire en cours',
@@ -25,18 +40,14 @@ const STATES: Record<SessionState, string> = {
 };
 
 /**
- * Spécifications du projet courant (010, US5) : nouvelle spécification, recherche (déplacée depuis le
- * menu), puis la liste à reprendre, renommer, supprimer (FR-017, FR-005 de 002).
+ * Onglet « Stories » (027, US3, ex-page Spécifications de la 010) : séances préparées, recherche,
+ * puis la liste des stories à reprendre, filtrer par étape, renommer, supprimer (FR-017 de 001).
  */
 @Component({
-  selector: 'sw-sessions-page',
+  selector: 'sw-stories-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SwDatePipe, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, RouterLink, SearchPage, ProjectHeadingComponent],
+  imports: [SwDatePipe, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, RouterLink, SearchPage],
   template: `
-    <header class="head">
-      <sw-project-heading label="Spécifications" />
-      <a mat-flat-button routerLink="/nouveau">Nouvelle spécification</a>
-    </header>
     @if (prepared().length) {
       <section class="prepared" aria-labelledby="prepared-title">
         <h2 id="prepared-title">Séances préparées</h2>
@@ -58,7 +69,7 @@ const STATES: Record<SessionState, string> = {
     <section class="search" aria-labelledby="search-title">
       <sw-search-page [q]="q()" [embedded]="true" />
     </section>
-    <h2 id="list-title">Vos spécifications</h2>
+    <h2 id="list-title">Vos stories</h2>
     <div class="sheet" role="region" aria-labelledby="list-title" data-tour="sessions-list">
       <p role="status" aria-live="polite" class="announce">{{ announce() }}</p>
       @if (problem()) {
@@ -67,6 +78,14 @@ const STATES: Record<SessionState, string> = {
       @if (sessions(); as all) {
         @if (all.length) {
           <div class="tools">
+            <label class="filter">
+              Étape
+              <select [value]="stageFilter()" (change)="setStage($any($event.target).value)">
+                @for (f of stageFilters; track f.id) {
+                  <option [value]="f.id">{{ f.label }}</option>
+                }
+              </select>
+            </label>
             <label class="filter">
               <input type="checkbox" [checked]="onlyPending()" (change)="toggleFilter($event)" />
               Avec des points à traiter
@@ -95,7 +114,7 @@ const STATES: Record<SessionState, string> = {
                 @if (editing() === s.id) {
                   <form class="rename" (ngSubmit)="saveName(s)">
                     <mat-form-field appearance="outline">
-                      <mat-label>Nom de la spécification</mat-label>
+                      <mat-label>Nom de la story</mat-label>
                       <input matInput name="name" maxlength="120" [(ngModel)]="draftName" required />
                     </mat-form-field>
                     <button mat-flat-button type="submit" [disabled]="!draftName().trim()">Enregistrer</button>
@@ -127,7 +146,7 @@ const STATES: Record<SessionState, string> = {
                       <a mat-stroked-button [routerLink]="openLink(s)">Reprendre</a>
                       <button mat-button type="button" (click)="startRename(s)">Renommer</button>
                     }
-                    <button mat-button type="button" (click)="remove(s)" [attr.aria-label]="'Supprimer la spécification ' + s.name">
+                    <button mat-button type="button" (click)="remove(s)" [attr.aria-label]="'Supprimer la story ' + s.name">
                       Supprimer
                     </button>
                   </div>
@@ -136,13 +155,13 @@ const STATES: Record<SessionState, string> = {
             }
           </ul>
           } @else if (all.length) {
-            <p>Aucune spécification n'a de point à traiter.</p>
+            <p>Aucune story ne correspond aux filtres.</p>
           } @else {
-            <p>Aucune spécification pour l'instant. Rédigez-en une, ou partez d'une conversation avec l'agent.</p>
+            <p>Aucune story pour l'instant. Commencez-en une, importez un ticket Jira, ou partez d'une conversation avec l'agent.</p>
           }
         }
       } @else {
-        <p role="status">Chargement des spécifications…</p>
+        <p role="status">Chargement des stories…</p>
       }
     </div>
   `,
@@ -248,7 +267,7 @@ const STATES: Record<SessionState, string> = {
     }
   `,
 })
-export class SessionsPage {
+export class StoriesListPage {
   /** Mots-clés de la recherche, dans l'adresse (`/sessions?q=…`). */
   readonly q = input<string>('');
 
@@ -264,9 +283,13 @@ export class SessionsPage {
   protected readonly selected = signal<ReadonlySet<string>>(new Set());
   protected readonly preparing = signal(false);
   protected readonly problem = signal('');
+  /** 027 : filtre par étape, combiné au filtre des points à traiter. */
+  protected readonly stageFilters = STAGE_FILTERS;
+  protected readonly stageFilter = signal<StageFilterId>('all');
   protected readonly shown = computed(() => {
     const all = this.sessions() ?? [];
-    return this.onlyPending() ? all.filter((s) => s.readable && total(s.pending) > 0) : all;
+    const keep = STAGE_FILTERS.find((f) => f.id === this.stageFilter())!.keep;
+    return all.filter((s) => keep(s) && (!this.onlyPending() || (s.readable && total(s.pending) > 0)));
   });
   protected readonly editing = signal<string | null>(null);
   protected readonly draftName = signal('');
@@ -286,15 +309,21 @@ export class SessionsPage {
     return s.latestVersion ? ['/sessions', s.id, 'versions', s.latestVersion] : ['/sessions', s.id];
   }
 
+  /** 027 : l'étape vient du serveur (`stage`), avec la clé Jira et le numéro de version. */
   protected meta(s: SessionSummary): string {
-    // 026 : story reprise telle quelle, ni questionnée ni rédigée
-    const notWritten = s.written === false && !!s.jiraKey && s.state === 'READY_TO_GENERATE';
-    const state = notWritten ? 'Pas encore rédigée' : (STATES[s.state] ?? '');
-    const base = s.latestVersion ? `${state}, version ${s.latestVersion}` : state;
-    // le statut d'implémentation n'est dit qu'au-delà du brouillon (FR-026 de 002)
-    return s.implementationStatus && s.implementationStatus !== 'DRAFT'
-      ? `${base}, ${IMPLEMENTATION_LABELS[s.implementationStatus].toLowerCase()}`
-      : base;
+    const parts = [s.stage ? stageLabel(s) : (STATES[s.state] ?? '')];
+    if (s.jiraKey) {
+      parts.push(s.jiraKey);
+    }
+    if (s.latestVersion) {
+      parts.push(`version ${s.latestVersion}`);
+    }
+    return parts.join(', ');
+  }
+
+  protected setStage(id: StageFilterId): void {
+    this.stageFilter.set(id);
+    this.announce.set(`${this.shown().length} ${this.shown().length > 1 ? 'stories listées' : 'story listée'}.`);
   }
 
   /** « 3 hypothèses · 2 points ouverts · 1 écart entre sources », ou « Aucun point à traiter ». */
@@ -310,7 +339,7 @@ export class SessionsPage {
   protected toggleFilter(event: Event): void {
     this.onlyPending.set((event.target as HTMLInputElement).checked);
     const n = this.shown().length;
-    this.announce.set(`${n} spécification${n > 1 ? 's' : ''} affichée${n > 1 ? 's' : ''}.`);
+    this.announce.set(`${n} ${n > 1 ? 'stories affichées' : 'story affichée'}.`);
   }
 
   protected toggle(id: string): void {
@@ -387,7 +416,7 @@ export class SessionsPage {
     try {
       await this.api.rename(s.id, name);
       this.editing.set(null);
-      this.announce.set(`Spécification renommée en « ${name} ».`);
+      this.announce.set(`Story renommée en « ${name} ».`);
       await this.reload();
     } catch {
       // Le bandeau affiche la cause.
@@ -396,7 +425,7 @@ export class SessionsPage {
 
   protected async remove(s: SessionSummary): Promise<void> {
     const confirmed = await confirmDeleteSpecification(this.dialog, this.api, s.id, {
-      title: 'Supprimer cette spécification ?',
+      title: 'Supprimer cette story ?',
       message:
         `« ${s.name} » et toutes ses versions seront supprimées définitivement.` +
         (s.jiraKey ? ` Elle est liée au ticket ${s.jiraKey} : Jira n'est pas modifié.` : ''),
@@ -406,7 +435,7 @@ export class SessionsPage {
       return;
     }
     await this.api.delete(s.id, confirmed.keepDiscussions);
-    this.announce.set(`Spécification « ${s.name} » supprimée.`);
+    this.announce.set(`Story « ${s.name} » supprimée.`);
     await this.reload();
   }
 

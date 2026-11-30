@@ -27,9 +27,10 @@ interface Link {
 }
 
 const PROJECT_LINKS: Link[] = [
-  { entry: 'conversation', path: '/', label: 'Conversation' },
-  { entry: 'specifications', path: '/sessions', label: 'Spécifications' },
-  { entry: 'jira', path: '/jira', label: 'Tickets Jira' },
+  // 027 : l'accueil dit où en est le travail ; les stories et les tickets Jira forment une seule page
+  { entry: 'home', path: '/', label: 'Accueil' },
+  { entry: 'stories', path: '/stories', label: 'Stories' },
+  { entry: 'conversation', path: '/conversation', label: 'Conversation' },
   { entry: 'knowledge', path: '/projet/connaissance', label: 'Connaissance du projet' },
   { entry: 'project-settings', path: '/projet/reglages', label: 'Réglages du projet' },
 ];
@@ -73,10 +74,7 @@ const APP_LINKS: Link[] = [
                 [routerLink]="l.path"
                 [class.active]="active() === l.entry"
                 [attr.aria-current]="active() === l.entry ? 'page' : null"
-                >{{ l.label
-                }}@if (l.entry === 'jira' && jiraKey(); as key) {<span class="key" translate="no"
-                    ><span class="sw-visually-hidden">, projet </span>{{ key }}</span
-                  >}</a
+                >{{ l.label }}</a
               >
             </li>
           }
@@ -191,11 +189,6 @@ const APP_LINKS: Link[] = [
       border-color: var(--sw-pencil);
       background: var(--sw-pencil);
     }
-    .key {
-      font-size: var(--sw-step--1);
-      font-weight: 500;
-      color: var(--sw-ink-soft);
-    }
     @media (max-width: 48rem) {
       .toggle {
         display: inline-flex;
@@ -240,9 +233,6 @@ export class MainNavComponent {
     { initialValue: this.router.url },
   );
   protected readonly active = computed(() => activeEntry(this.url()));
-  protected readonly jiraKey = computed(
-    () => this.store.current()?.effectiveJiraProjectKey ?? null,
-  );
   protected readonly copilotOn = computed(() => this.settings.copilotConnected());
   protected readonly jiraOn = computed(() => {
     const j = this.settings.jira();

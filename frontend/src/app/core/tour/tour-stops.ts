@@ -17,9 +17,18 @@ export interface TourStop {
 export const SPECIFICATION = 'SPECIFICATION';
 
 export const TOUR_STOPS: TourStop[] = [
+  // 027 : l'outil s'ouvre sur l'accueil « où j'en suis »
+  {
+    id: 'home',
+    route: '/',
+    target: 'home-stories',
+    title: 'Où vous en êtes',
+    text: 'Vos stories en cours, la dernière travaillée en tête, avec ce qu’il reste à faire ; plus bas, les tickets Jira arrivés à reprendre.',
+    fallback: 'L’accueil montre vos stories en cours, ce qu’il reste à faire sur chacune, et les tickets Jira arrivés.',
+  },
   {
     id: 'conversation',
-    route: '/',
+    route: '/conversation',
     target: 'composer',
     title: 'Converser avec l’agent',
     text: 'Posez ici une question sur le projet. L’agent cherche dans la connaissance du projet et cite ses sources.',
@@ -27,7 +36,7 @@ export const TOUR_STOPS: TourStop[] = [
   },
   {
     id: 'draft',
-    route: '/',
+    route: '/conversation',
     target: 'draft-spec',
     title: 'Rédiger depuis la discussion',
     text: 'Quand la discussion décrit un besoin, ce bouton en fait une spécification.',
@@ -35,11 +44,11 @@ export const TOUR_STOPS: TourStop[] = [
   },
   {
     id: 'sessions',
-    route: '/sessions',
+    route: '/stories',
     target: 'sessions-list',
-    title: 'Vos spécifications',
-    text: 'Retrouvez, cherchez et rouvrez vos spécifications.',
-    fallback: 'Vos spécifications apparaîtront ici, avec la recherche.',
+    title: 'Vos stories',
+    text: 'Toutes les stories du projet, nées dans spec-writer ou reprises de Jira : cherchez, filtrez par étape, rouvrez.',
+    fallback: 'Vos stories apparaîtront ici, avec la recherche et le filtre par étape.',
   },
   {
     id: 'specification',
@@ -47,7 +56,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: 'spec-document',
     title: 'Une spécification',
     text: 'Le document, ses versions et le ticket Jira lié.',
-    fallback: 'Une spécification s’ouvre depuis cette liste : document, versions et ticket Jira lié.',
+    fallback: 'La spécification d’une story s’ouvre depuis cette liste : document, versions et ticket Jira lié.',
   },
   {
     id: 'discussion',
@@ -75,10 +84,10 @@ export const TOUR_STOPS: TourStop[] = [
   },
   {
     id: 'jira',
-    route: '/jira',
+    route: '/stories/tickets',
     target: 'jira-table',
     title: 'Tickets Jira',
-    text: 'Les tickets du projet, triés par date, statut ou état de synchronisation avec leur spécification ; les sous-tâches se déplient sous leur ticket parent.',
+    text: 'Un onglet de la page Stories : les tickets du projet, triés par date, statut ou état de synchronisation avec leur spécification ; les sous-tâches se déplient sous leur ticket parent.',
     fallback: 'Les tickets du projet Jira s’afficheront ici une fois Jira connecté et synchronisé.',
   },
   {
