@@ -169,6 +169,18 @@ phrases au plus par bulle, sans donnée de l'utilisateur. Ajouter un arrêt : le
 sa cible, puis l'ajouter à la liste attendue de `e2e/tests/us18-visite.spec.ts`. La visite ne
 fait que des lectures : `us18-visite` (V4) échoue si une requête d'écriture part pendant la visite.
 
+### Contexte de l'agent (028)
+
+Un écran qui montre un seul objet le déclare au panneau de l'agent : dans un effet de la page,
+`AgentContext.declare(ref)` puis `onCleanup(() => AgentContext.clear(ref))`, avec une référence
+`ScreenRef` (`STORY`, `VERSION`, `JIRA_ISSUE`). Le navigateur n'envoie que la référence : le
+serveur relit l'objet (`ResolveScreenContext`), vérifie le projet et le périmètre Jira, et le met
+en tête des sources du tour. Un nouveau type d'objet : l'ajouter à `ScreenKind` (et au `CHECK` de
+`conversation_message.context_kind`, par une migration), le résoudre dans `ResolveScreenContext`,
+puis le déclarer dans la page. Le bouton et le panneau sont chargés à part par la coquille
+(`features/agent/agent-shell.ts`) : rien du panneau ne doit être importé statiquement par `app.ts`,
+le bundle initial est au seuil de 500 ko.
+
 ### Sécurité
 
 - Aucun jeton dans le code, les journaux, la base ou les fixtures : les jetons vivent dans le

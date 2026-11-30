@@ -220,7 +220,8 @@ par exemple) n'affiche plus que « Relancez spec-writer depuis son raccourci ».
 Le menu a deux blocs :
 
 - **Projet**, titré par le choix du projet courant : Accueil, Stories (avec l'onglet Tickets Jira),
-  Conversation, Connaissance du projet et Réglages du projet. Ces pages portent sur le projet
+  Connaissance du projet et Réglages du projet. Le bouton **Agent**, au-dessus du menu, ouvre
+  l'agent sur chaque écran du projet (voir plus bas). Ces pages portent sur le projet
   courant et le nomment dans leur titre.
 - **Application** : Projets, Configuration et Journal, qui valent pour tous les projets. Sous
   Configuration, l'état de Copilot et de Jira reste visible. **Visite guidée** relance la visite
@@ -251,7 +252,8 @@ Jira (**Importer** un ticket) ; sa **spécification** est son contenu rédigé, 
 
 L'outil s'ouvre sur l'**accueil** du projet courant :
 
-- **Demander à l'agent…** : la question part aussitôt dans une nouvelle conversation ;
+- **Demander à l'agent…** : la question part aussitôt dans le panneau de l'agent, dans une
+  nouvelle conversation, et l'accueil reste affiché ;
 - **Stories en cours**, la dernière travaillée en tête (10 au plus, puis **Toutes les stories**) :
   chacune dit son étape (« Pas encore rédigée », « En questionnaire », « Modifications à envoyer »,
   « Prête à implémenter »…) et propose l'action qui la fait avancer (« Rédiger la spécification »,
@@ -270,7 +272,32 @@ adresses `/sessions` et `/jira` y mènent.
 
 ## Converser avec l'agent
 
-La conversation (menu **Conversation**) porte sur le projet courant. Posez une question : l'agent fait jusqu'à 5
+### L'agent sur chaque écran
+
+Le bouton **Agent** ouvre un panneau à droite de l'écran, sur toutes les pages du projet (pas sur
+l'assistant de premier lancement ni sur l'écran projeté d'une séance). L'écran reste visible et
+utilisable ; le panneau reste ouvert d'une page à l'autre, et l'outil se souvient de son état et de
+sa largeur (poignée, ou flèches au clavier). Sur une fenêtre étroite, il passe par-dessus l'écran ;
+Échap le ferme.
+
+L'agent **voit ce que vous regardez** : une story, la version de spécification affichée, un ticket
+Jira. La ligne « L'agent voit : … », au-dessus de la saisie, dit ce qui partira avec la question ;
+**Retirer** l'écarte pour une question qui n'a rien à voir. L'outil relit lui-même l'objet et le
+place en tête des sources de l'agent : « cette version », « ce ticket » suffisent. Un ticket hors du
+périmètre Jira du projet n'est pas transmis, et la ligne le dit. Chaque question garde dans le fil
+le contexte avec lequel elle est partie. Ailleurs, l'agent ne voit que le projet.
+
+**Une conversation par story** : sur une story ou l'une de ses versions, le panneau ouvre la
+conversation de cette story (créée à la première question) ; ailleurs, il garde la conversation
+affichée, sinon la dernière conversation libre. **Nouvelle conversation** en commence une libre,
+**Historique** liste toutes les conversations du projet avec leur story, pour les rouvrir, les
+renommer ou les supprimer. **Agrandir** ouvre la vue plein écran de la conversation (historique à
+gauche) ; **Réduire** revient à l'écran précédent, panneau ouvert. Une story implémentée accepte
+encore des questions.
+
+### La conversation
+
+La conversation porte sur le projet courant. Posez une question : l'agent fait jusqu'à 5
 recherches dans la connaissance du projet (tickets, pages, ADR, documents, architecture) et dans la
 dernière version de ses spécifications, chacune affichée comme une étape, puis rédige sa réponse au
 fil de l'eau. Il cite ses sources par numéro, `[1]`, listées sous la réponse ; une spécification
@@ -314,12 +341,13 @@ l'outil et n'apparaissent jamais dans les journaux.
 
 ## Discuter d'une spécification
 
-Sur une spécification, **Discuter avec l'IA** ouvre une discussion à côté du document (sous le
-document sur un petit écran). L'agent reçoit la dernière version entière, en tête de ses sources,
+Sur une spécification, **Discuter avec l'IA** ouvre le panneau de l'agent sur la conversation de
+la story, à côté du document. L'agent reçoit la version affichée entière, en tête de ses sources,
 découpée par section : il la cite par section (`[n]` mène à la section du document affiché), la
 compare au reste du projet et signale les incohérences, avec les mêmes recherches, mentions @,
 documents joints, mémoire et réflexion que la conversation. Si vous affichez une version plus
-ancienne, le panneau le dit : la discussion porte toujours sur la dernière.
+ancienne, le panneau le dit : vos questions portent sur elle, mais une nouvelle version proposée
+part de la dernière.
 
 **Proposer une nouvelle version** ne demande rien : l'agent réécrit la spécification d'après ce
 que la discussion a établi (ce que vous avez dit ou confirmé), garde le reste à l'identique, et
@@ -330,9 +358,9 @@ et sa réflexion s'affichent pendant la rédaction. La proposition se relit à c
 version (repère « Contexte : version N » dans le fil). Si la discussion n'a rien établi, l'agent le
 dit au lieu de proposer.
 
-La discussion est reprise à chaque retour sur la spécification ; **Nouvelle discussion** repart de
-zéro, l'ancienne reste dans la liste des conversations, avec la mention « Spécification : <nom> ».
-Une spécification implémentée ne se discute plus. La fusion d'un conflit avec Jira reste une
+La conversation de la story est reprise à chaque retour ; **Nouvelle conversation de la story**
+repart de zéro, l'ancienne reste dans l'historique, avec la mention « Story : <nom> ». Sur une
+story implémentée, on peut encore poser des questions, mais plus proposer de nouvelle version. La fusion d'un conflit avec Jira reste une
 proposition directe.
 
 Depuis un ticket Jira, **Importer** reprend le ticket tel quel, en story liée : son texte entier,
@@ -340,8 +368,8 @@ son lien, son état, sans appel à GitHub Copilot ni consentement Copilot (seul 
 reconnaissance est posé dans Jira). Un ticket déjà importé ouvre sa story. La story s'affiche
 « Pas encore rédigée » dans les listes ; sur sa page, **Rédiger la spécification** lance le
 questionnaire, avec des questions déduites du texte du ticket (**Terminer le questionnaire** passe
-les questions restantes en hypothèses), et **Discuter avec l'IA** ouvre une conversation de l'agent
-à propos de la story. Si le ticket change dans Jira avant la rédaction, la story le signale et
+les questions restantes en hypothèses), et **Discuter avec l'IA** ouvre le panneau de l'agent sur la
+conversation de la story, qui reçoit le texte du ticket. Si le ticket change dans Jira avant la rédaction, la story le signale et
 **Reprendre le texte du ticket** le met à jour.
 
 Supprimer une spécification qui a des discussions propose la case **Supprimer aussi ses

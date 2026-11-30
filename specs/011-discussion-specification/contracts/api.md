@@ -12,12 +12,14 @@ de message, de spécification ni de proposition n'apparaît dans les erreurs.
   - Sans `fresh`, la discussion suivie est rendue, ou créée si elle manque.
   - Avec `fresh: true`, une nouvelle discussion devient la discussion suivie, et l'ancienne reste
     dans la liste.
-  - `409 SPECIFICATION_LOCKED` : spécification implémentée.
-  - `422` : spécification sans version (« Générez d'abord une spécification. »).
+  - `409 SPECIFICATION_LOCKED` : spécification implémentée. **Levé par la 028** : la conversation
+    d'une story implémentée s'ouvre.
+  - `422` : spécification sans version (« Générez d'abord une spécification. »). **Levé par la
+    028** : une story pas encore rédigée a sa conversation, `version` nulle.
 - Messages, nouvel essai, arrêt, flux SSE, documents joints et mentions passent par les routes de
   la 010 (`/api/conversations/{cid}/…`).
   - Pour une discussion, l'envoi renvoie `409 SPECIFICATION_LOCKED` si la spécification est
-    verrouillée.
+    verrouillée. **Levé par la 028** : seule la proposition de version reste refusée.
   - Chaque message de l'agent porte `specificationVersion`.
 - `GET /api/sessions/{id}/discussions/count` → `200 { count }`, toutes les discussions rattachées,
   pour la confirmation de suppression.

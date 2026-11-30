@@ -9,7 +9,7 @@
 
 - `context` facultatif ; `kind` ∈ `STORY` (`sessionId`), `VERSION` (`sessionId`, `version`),
   `JIRA_ISSUE` (`key`).
-- 400 `VALIDATION_FAILED` : référence mal formée.
+- 422 `VALIDATION_FAILED` : référence mal formée.
 - 404 `NOT_FOUND` : objet absent ou d'un autre projet que la conversation.
 - Ticket hors périmètre (024) : 202 comme d'habitude, message gardé avec son contexte ;
   l'agent ne reçoit pas le ticket ; `context.label` finit par « (hors périmètre) ».
@@ -29,13 +29,13 @@ Chaque message gagne `context` :
 
 `null` sans contexte et pour les réponses de l'agent.
 
-## `GET /api/screen-context` (nouveau)
+## `GET /api/projects/{id}/screen-context` (nouveau)
 
 `?kind=VERSION&sessionId=…&version=3` | `?kind=STORY&sessionId=…` | `?kind=JIRA_ISSUE&key=AUR-9`
 
 Rend `{ "kind", "ref", "label", "outOfScope": false }`. C'est le libellé que le panneau affiche
 avant l'envoi (FR-007), calculé comme pour le message. Lecture locale seule, ni LLM ni Jira.
-Mêmes erreurs 400 / 404.
+Mêmes erreurs 422 / 404.
 
 ## `GET /api/sessions/{id}/discussion` (modifié)
 
