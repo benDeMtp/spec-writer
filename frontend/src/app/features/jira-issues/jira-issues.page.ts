@@ -152,10 +152,10 @@ function failure(error: unknown): string {
                     </td>
                     <td>{{ i.updatedAt | swDate: 'd MMM y, HH:mm' }}</td>
                     <td>{{ i.status ?? '—' }}</td>
-                    <td><span class="sync" [attr.data-sync]="i.sync">{{ syncLabels[i.sync] }}</span></td>
+                    <td><span class="sync" [attr.data-sync]="i.sync">{{ syncLabel(i) }}</span></td>
                     <td>
                       @if (i.sessionId) {
-                        <a [routerLink]="['/sessions', i.sessionId]">Ouvrir la session liée</a>
+                        <a [routerLink]="['/sessions', i.sessionId]">Ouvrir la story</a>
                       } @else {
                         <a [routerLink]="['/jira', i.key]">Voir et importer</a>
                       }
@@ -171,10 +171,10 @@ function failure(error: unknown): string {
                         <td>{{ c.title }}</td>
                         <td>{{ c.updatedAt | swDate: 'd MMM y, HH:mm' }}</td>
                         <td>{{ c.status ?? '—' }}</td>
-                        <td><span class="sync" [attr.data-sync]="c.sync">{{ syncLabels[c.sync] }}</span></td>
+                        <td><span class="sync" [attr.data-sync]="c.sync">{{ syncLabel(c) }}</span></td>
                         <td>
                           @if (c.sessionId) {
-                            <a [routerLink]="['/sessions', c.sessionId]">Ouvrir la session liée</a>
+                            <a [routerLink]="['/sessions', c.sessionId]">Ouvrir la story</a>
                           } @else {
                             <a [routerLink]="['/jira', c.key]">Voir et importer</a>
                           }
@@ -344,6 +344,11 @@ export class JiraIssuesPage {
   protected readonly fields = FIELDS;
   protected readonly labels = LABELS;
   protected readonly syncLabels = SYNC_LABELS;
+
+  /** 026 : une story liée mais pas encore rédigée n'a pas d'état de synchronisation qui vaille. */
+  protected syncLabel(i: ProjectIssue): string {
+    return i.written === false ? 'Pas encore rédigée' : SYNC_LABELS[i.sync];
+  }
   protected readonly size = ISSUES_PAGE_SIZE;
   protected readonly projectId = computed(() => this.projects.current()?.id ?? null);
   protected readonly projectKey = computed(() => this.projects.current()?.effectiveJiraProjectKey ?? null);

@@ -40,7 +40,10 @@ import java.util.Optional;
  */
 public class ImportJiraIssue {
 
-    /** {@code existing} : le ticket était déjà lié ; c'est sa spécification, rien n'est importé (011, US4). */
+    /**
+     * {@code existing} : le ticket était déjà lié ; c'est sa spécification, rien n'est importé (011, US4).
+     * {@code version} est nul pour une story reprise telle quelle et pas encore rédigée (026).
+     */
     public record Imported(Session session, SpecificationVersion version, LinkedJiraTicket ticket, boolean truncated,
             boolean existing, String labelWarning) {
 
@@ -101,6 +104,34 @@ public class ImportJiraIssue {
         this.ids = ids;
     }
 
+    /**
+     * 026 (US1, R4) : reprend le ticket tel quel, en story liée sans version, sans consentement
+     * Copilot ni appel au modèle. Le texte entier est gardé sur le lien ; le besoin en reçoit le
+     * début. Un ticket déjà lié rend sa story.
+     */
+    public Imported asIs(String issueKey) {
+        JiraAccess.Target target = jira.require();
+        Optional<Imported> linked = tickets.findByIssueKey(issueKey).flatMap(this::existing);
+        if (linked.isPresent()) {
+            return linked.get();
+        }
+        JiraIssue issue = GetJiraIssue.read(tracker, target, issueKey);
+        String text = markup.toMarkdown(issue.description(), target.issueUrl(issue.key())).strip();
+        boolean truncated = text.length() > Need.MAX_LENGTH;
+        Need need = need(truncated ? text.substring(0, Need.MAX_LENGTH) : text, issue.summary());
+        Project project = CurrentProject.resolve(projects);
+        Session session = Session.importedAsIs(ids.next(), project.id(), need, issue.summary(), clock.now());
+        String kept = text.length() > LinkedJiraTicket.MAX_IMPORTED_TEXT
+                ? text.substring(0, LinkedJiraTicket.MAX_IMPORTED_TEXT) : text;
+        LinkedJiraTicket ticket = LinkedJiraTicket.asIs(session.id(), issue.key(), target.issueUrl(issue.key()), null,
+                issue.updated(), ConflictDetector.hash(issue.description()), kept, clock.now());
+        sessions.save(session, Questionnaire.empty());
+        tickets.save(ticket);
+        String labelWarning = labelling == null ? null
+                : labelling.tag(project.id(), target.endpoint(), issue.key(), null);
+        return new Imported(session, null, ticket, truncated, false, labelWarning);
+    }
+
     public Imported run(String issueKey) {
         JiraAccess.Target target = jira.require();
         Optional<Imported> linked = tickets.findByIssueKey(issueKey).flatMap(this::existing);
@@ -134,14 +165,15 @@ public class ImportJiraIssue {
     }
 
     /** Ticket déjà lié : sa spécification et sa dernière version, pour en discuter (011, US4). */
+    /** Story déjà liée au ticket, avec sa dernière version ; sans version (026), {@code version} est nul. */
     private Optional<Imported> existing(LinkedJiraTicket ticket) {
-        return sessions.find(ticket.sessionId()).flatMap(s -> versions.list(s.id()).stream()
-                .max(java.util.Comparator.comparingInt(SpecificationVersion::number))
-                .map(v -> new Imported(s, v, ticket, false, true)));
+        return sessions.find(ticket.sessionId()).map(s -> new Imported(s, versions.list(s.id()).stream()
+                .max(java.util.Comparator.comparingInt(SpecificationVersion::number)).orElse(null), ticket, false,
+                true));
     }
 
     /** La description ; trop courte pour un besoin, elle est précédée du titre du ticket. */
-    private static Need need(String description, String summary) {
+    static Need need(String description, String summary) {
         try {
             return Need.of(description);
         } catch (DomainException tooShort) {

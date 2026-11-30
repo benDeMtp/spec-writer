@@ -30,6 +30,7 @@ import fr.kawamind.application.conversation.TurnEvents;
 import fr.kawamind.application.jira.CreateJiraTicket;
 import fr.kawamind.application.jira.GetJiraIssue;
 import fr.kawamind.application.jira.ImportJiraIssue;
+import fr.kawamind.application.jira.RefreshImportedText;
 import fr.kawamind.application.jira.JiraAccess;
 import fr.kawamind.application.jira.ListProjectIssues;
 import fr.kawamind.application.jira.PreviewJiraTicket;
@@ -490,6 +491,16 @@ public class UseCaseProducer {
                 attachments);
     }
 
+    /** 026 (R5) : rédaction d'une story reprise telle quelle, par le questionnaire. */
+    @Produces
+    @ApplicationScoped
+    fr.kawamind.application.session.StartQuestioning startQuestioning(SessionRepository sessions,
+            SpecificationRepository versions, LlmClient llm, ConsentPolicy consent, ClockPort clock, IdGenerator ids,
+            SessionKnowledge knowledge) {
+        return new fr.kawamind.application.session.StartQuestioning(sessions, versions, llm, consent, clock, ids,
+                knowledge);
+    }
+
     @Produces
     @ApplicationScoped
     AnalyzeArchitecture analyzeArchitecture(KnowledgeIndex index, LlmClient llm, ConsentPolicy consent) {
@@ -639,9 +650,9 @@ public class UseCaseProducer {
     @ApplicationScoped
     GenerateSpecification generateSpecification(SessionRepository sessions, SpecificationRepository versions,
             LlmClient llm, ConsentPolicy consent, ClockPort clock, IdGenerator ids, @Drafting SessionKnowledge knowledge,
-            OperationRegistry operations, PerimeterRepository perimeters) {
+            OperationRegistry operations, PerimeterRepository perimeters, LinkedTicketRepository tickets) {
         return new GenerateSpecification(sessions, versions, llm, consent, clock, ids, toolVersion, knowledge, operations,
-                perimeters);
+                perimeters, tickets);
     }
 
     @Produces
@@ -861,6 +872,15 @@ public class UseCaseProducer {
             JiraLabelling labelling) {
         return new ImportJiraIssue(tracker, jira, markup, llm, consent, sessions, projects, versions, tickets, clock,
                 ids, knowledge, labelling);
+    }
+
+    /** 026 (R7) : ticket modifié depuis l'import d'une story non rédigée, et reprise de son texte. */
+    @Produces
+    @ApplicationScoped
+    RefreshImportedText refreshImportedText(IssueTracker tracker, JiraAccess jira, WikiMarkup markup,
+            SessionRepository sessions, SpecificationRepository versions, LinkedTicketRepository tickets,
+            KnowledgeIndex index, ClockPort clock) {
+        return new RefreshImportedText(tracker, jira, markup, sessions, versions, tickets, index, clock);
     }
 
     @Produces

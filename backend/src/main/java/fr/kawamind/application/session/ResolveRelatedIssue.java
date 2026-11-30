@@ -128,6 +128,10 @@ public class ResolveRelatedIssue {
      */
     private Outcome replaceByIssue(Session session, String key) {
         ImportJiraIssue.Imported imported = importIssue.run(key);
+        if (imported.version() == null) {
+            // 026 : story reprise telle quelle, pas encore rédigée ; on y mène, le besoin reste à part
+            return new Outcome(imported.session().id(), null, null);
+        }
         String need = session.need().text();
         String instruction = need.length() <= MAX_INSTRUCTION ? need : need.substring(0, MAX_INSTRUCTION);
         ProposalStore.Proposal proposal = proposeEdit.run(imported.session().id(), instruction);

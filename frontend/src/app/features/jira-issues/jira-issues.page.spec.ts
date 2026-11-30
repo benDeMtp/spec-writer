@@ -98,7 +98,7 @@ describe('JiraIssuesPage', () => {
     expect(el.querySelector('sw-pager .position')?.textContent?.trim()).toBe('1 à 50 sur 120');
     const first = el.querySelector('tbody tr')!;
     expect(first.querySelector('a')?.getAttribute('href')).toBe('/jira/FACT-120');
-    expect(first.textContent).toContain('Ouvrir la session liée');
+    expect(first.textContent).toContain('Ouvrir la story');
     expect(first.textContent).toContain('Conflit');
     expect(first.textContent).toContain('En cours');
     expect(el.querySelectorAll('tbody tr')[1].textContent).toContain('Non liée');
@@ -110,6 +110,18 @@ describe('JiraIssuesPage', () => {
     expectPage(50).flush(issues(50, 50, 120));
     await settle(fixture);
     expect(el.querySelector('sw-pager .position')?.textContent?.trim()).toBe('51 à 100 sur 120');
+  });
+
+  it('026 : une story liée pas encore rédigée est dite telle, sans état de synchro', async () => {
+    fixture.detectChanges();
+    const page = issues(0, 2, 2);
+    page.issues[0] = { ...page.issues[0], sync: 'IN_SYNC', sessionId: 's9', written: false };
+    expectPage(0).flush(page);
+    await settle(fixture);
+    const first = el.querySelector('tbody tr')!;
+    expect(first.textContent).toContain('Pas encore rédigée');
+    expect(first.textContent).not.toContain('À jour');
+    expect(first.textContent).toContain('Ouvrir la story');
   });
 
   it('tri par en-tête : URL, retour à la page 1, aria-sort et annonce', async () => {

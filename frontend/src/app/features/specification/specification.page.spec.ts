@@ -450,6 +450,31 @@ describe('SpecificationPage, connaissance du projet (T116)', () => {
     expect(button('Supprimer cette version').classList).toContain('danger');
   });
 
+  it('026 : « Retour au questionnaire » pour un ticket importé dont la rédaction est passée par les questions', async () => {
+    const back = () =>
+      Array.from(document.querySelectorAll('a')).find((a) => a.textContent?.trim() === 'Retour au questionnaire');
+    const menu = () => {
+      Array.from(document.querySelectorAll<HTMLButtonElement>('button'))
+        .find((b) => b.textContent?.trim().startsWith('Autres actions'))!
+        .click();
+      fixture.detectChanges();
+    };
+    await open({ ...SESSION, origin: 'JIRA_IMPORT', progress: { answered: 0, skipped: 0, total: 0 } }, []);
+    menu();
+    expect(back()).toBeUndefined();
+  });
+
+  it('026 : un ticket importé puis questionné garde son questionnaire', async () => {
+    await open({ ...SESSION, origin: 'JIRA_IMPORT', progress: { answered: 1, skipped: 1, total: 2 } }, []);
+    Array.from(document.querySelectorAll<HTMLButtonElement>('button'))
+      .find((b) => b.textContent?.trim().startsWith('Autres actions'))!
+      .click();
+    fixture.detectChanges();
+    expect(
+      Array.from(document.querySelectorAll('a')).some((a) => a.textContent?.trim() === 'Retour au questionnaire'),
+    ).toBe(true);
+  });
+
   it('renomme la spécification depuis son écran', async () => {
     await open(SESSION, []);
     button('Renommer').click();

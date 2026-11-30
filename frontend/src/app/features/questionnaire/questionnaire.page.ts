@@ -25,6 +25,8 @@ import { count } from '../../shared/text';
 import { AttachmentsComponent } from '../../shared/ui/attachments.component';
 import { ElapsedComponent } from '../../shared/ui/elapsed.component';
 import { ProjectFollower } from '../../core/projects/project-follower';
+import { MarkdownComponent } from 'ngx-markdown';
+import { ConsentGate } from '../../shared/ui/consent-gate.service';
 
 /** Questionnaire : lots de questions, conclusion à tout moment, génération (US2). */
 @Component({
@@ -40,6 +42,7 @@ import { ProjectFollower } from '../../core/projects/project-follower';
     QuestionCardComponent,
     RelatedIssuesComponent,
     AttachmentsComponent,
+    MarkdownComponent,
     RouterLink,
   ],
   template: `
@@ -50,6 +53,45 @@ import { ProjectFollower } from '../../core/projects/project-follower';
           Issue de la conversation <a [routerLink]="['/conversations', o.id]">{{ o.name }}</a>
         </p>
       }
+      @if (story()) {
+        <section class="sheet story" aria-labelledby="story-title">
+          <h2 id="story-title" tabindex="-1">Pas encore de spécification rédigée</h2>
+          @if (s.linkedTicket; as t) {
+            <p class="ticket">
+              Story reprise telle quelle du ticket
+              <a [href]="t.issueUrl" target="_blank" rel="noopener noreferrer"
+                >{{ t.issueKey }}<span class="sw-visually-hidden"> (nouvel onglet)</span></a
+              >.
+            </p>
+          }
+          @for (w of s.warnings; track w) {
+            <p class="status warn" role="alert">{{ w }}</p>
+          }
+          @if (s.ticketChanged) {
+            <div class="status changed" role="status">
+              <p>Le ticket a changé dans Jira depuis son import.</p>
+              <button mat-stroked-button type="button" [disabled]="busy()" (click)="refreshTicket()">
+                Reprendre le texte du ticket
+              </button>
+            </div>
+          }
+          <div class="actions">
+            <button mat-flat-button type="button" [disabled]="busy() || locked()" (click)="startWriting()">
+              Rédiger la spécification
+            </button>
+            <button mat-button type="button" (click)="discuss(s)">Discuter avec l'IA</button>
+          </div>
+          @if (busy()) {
+            <p class="hint">
+              <span role="status" aria-live="polite">{{ busyMessage() }}</span>
+              <sw-elapsed [running]="busy()" />
+            </p>
+          }
+          <article class="document" aria-label="Texte du ticket">
+            <markdown [data]="s.ticketText ?? s.need" />
+          </article>
+        </section>
+      } @else {
       <div class="sheet">
         <details class="need">
           <summary>Besoin initial</summary>
@@ -191,6 +233,7 @@ import { ProjectFollower } from '../../core/projects/project-follower';
           </section>
         }
       </div>
+      }
     } @else {
       <p role="status" aria-live="polite">Chargement de la session…</p>
     }
@@ -215,6 +258,27 @@ import { ProjectFollower } from '../../core/projects/project-follower';
     }
     .need {
       margin-bottom: 1.25rem;
+    }
+    .story h2 {
+      margin: 0 0 0.5rem;
+      font-size: var(--sw-step-1);
+      outline: none;
+    }
+    .story .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 1rem 0;
+    }
+    .story .changed p {
+      margin: 0 0 0.5rem;
+    }
+    .document {
+      padding-top: 1rem;
+      border-top: 1px solid var(--sw-rule);
+      font-family: var(--sw-font-doc);
+      line-height: 1.65;
+      overflow-wrap: anywhere;
     }
     .need summary,
     .answered summary {
@@ -297,6 +361,7 @@ export class QuestionnairePage implements OnInit {
   private readonly injector = inject(Injector);
   private readonly conversations = inject(ConversationsApi);
   private readonly follower = inject(ProjectFollower);
+  private readonly consent = inject(ConsentGate);
 
   /** Identifiant de session, lu dans l'URL. */
   readonly id = input.required<string>();
@@ -313,6 +378,17 @@ export class QuestionnairePage implements OnInit {
   protected readonly editing = signal<string | null>(null);
   protected readonly draft = signal('');
   protected readonly revisionMessage = signal('');
+  /** 026 : story reprise telle quelle, pas encore rédigée ni questionnée. */
+  protected readonly story = computed(() => {
+    const s = this.session();
+    return (
+      !!s &&
+      s.origin === 'JIRA_IMPORT' &&
+      s.written === false &&
+      !s.currentBatch.length &&
+      !s.answeredQuestions.length
+    );
+  });
   /** Tickets proches qui attendent un choix avant les questions (FR-034 de 002). */
   protected readonly awaiting = signal<RelatedIssues | null>(null);
   private readonly cards = viewChildren(QuestionCardComponent);
@@ -349,11 +425,12 @@ export class QuestionnairePage implements OnInit {
   protected async onDecided(choice: RelatedChoice): Promise<void> {
     if (choice.decision === 'SAME') {
       const proposal = choice.outcome.proposal;
+      // 026 : sans proposition, le ticket est une story pas encore rédigée : elle s'ouvre
       await this.router.navigate(
-        ['/sessions', choice.outcome.sessionId, 'versions', proposal?.baseVersion ?? 1],
-        {
-          state: proposal ? { proposal } : {},
-        },
+        proposal
+          ? ['/sessions', choice.outcome.sessionId, 'versions', proposal.baseVersion]
+          : ['/sessions', choice.outcome.sessionId],
+        { state: proposal ? { proposal } : {} },
       );
       return;
     }
@@ -394,6 +471,41 @@ export class QuestionnairePage implements OnInit {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** 026 (US3) : la rédaction d'une story reprise commence par le questionnaire. */
+  protected async startWriting(): Promise<void> {
+    if (!(await this.consent.ensure('COPILOT'))) {
+      return;
+    }
+    this.busy.set(true);
+    this.busyMessage.set('GitHub Copilot prépare les questions à partir du texte du ticket…');
+    try {
+      this.show(await this.api.startQuestioning(this.id()), true);
+    } catch {
+      // le bandeau d'erreur dit quoi faire ; la story reste intacte
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** 026 (R7) : le texte actuel du ticket remplace celui de l'import. */
+  protected async refreshTicket(): Promise<void> {
+    this.busy.set(true);
+    this.busyMessage.set('Lecture du ticket dans Jira…');
+    try {
+      this.session.set(await this.api.refreshTicketText(this.id()));
+    } catch {
+      // le bandeau d'erreur dit quoi faire
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** 026 (R6) : nouvelle conversation de l'agent, préremplie avec la story. */
+  protected discuss(s: SessionDetail): Promise<boolean> {
+    const key = s.linkedTicket?.issueKey ?? s.jiraKey;
+    return this.router.navigate(['/'], { state: { prefill: `À propos de la story ${key} : ${s.name}\n\n` } });
   }
 
   protected conclude(): Promise<void> {

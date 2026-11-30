@@ -29,7 +29,9 @@ public class SqliteListedIssues implements ListedIssues {
     private static final String SYNC_RANK = """
             case x.sync_state when 'CONFLICT' then 0 when 'LOCAL_AHEAD' then 1 when 'IN_SYNC' then 2 else 3 end""";
     private static final String LINKED = """
-            left join (select l.issue_key, l.sync_state, l.session_id, s.project_id
+            left join (select l.issue_key, l.sync_state, l.session_id, s.project_id,
+                              exists (select 1 from specification_version v where v.session_id = l.session_id)
+                                  as written
                        from linked_jira_ticket l join session s on s.id = l.session_id) x
                    on x.issue_key = k.ref and x.project_id = k.project_id""";
     /** Premier niveau (022, research R2) : les tickets sans parent indexé, d'après le lien PARENT. */
@@ -44,7 +46,7 @@ public class SqliteListedIssues implements ListedIssues {
                                                     and pk.kind = 'TICKET' and pk.chunk = 0
                               where p.project_id = k.project_id and p.source_key = k.ref and p.kind = 'PARENT')""";
     private static final String COLUMNS = "k.ref, k.title, k.status, k.status_category, k.source_updated_at, "
-            + "x.sync_state, x.session_id";
+            + "x.sync_state, x.session_id, x.written";
 
     @Inject
     EntityManager em;
@@ -67,7 +69,7 @@ public class SqliteListedIssues implements ListedIssues {
             query.setParameter(4, filters.label());
         }
         List<Object[]> rows = query.getResultList();
-        List<ListedIssue> top = rows.stream().map(r -> issue(r, (String) r[7])).toList();
+        List<ListedIssue> top = rows.stream().map(r -> issue(r, (String) r[8])).toList();
         if (top.isEmpty()) {
             return top;
         }
@@ -92,7 +94,7 @@ public class SqliteListedIssues implements ListedIssues {
         }
         Map<String, List<ListedIssue>> out = new HashMap<>();
         for (Object[] r : (List<Object[]>) query.getResultList()) {
-            out.computeIfAbsent((String) r[7], k -> new ArrayList<>()).add(issue(r, null));
+            out.computeIfAbsent((String) r[8], k -> new ArrayList<>()).add(issue(r, null));
         }
         out.values().forEach(list -> list.sort(Comparator.comparing(ListedIssue::key, ListedIssue.KEY_ORDER)));
         return out;
@@ -102,7 +104,8 @@ public class SqliteListedIssues implements ListedIssues {
         return new ListedIssue((String) r[0], (String) r[1], (String) r[2], (String) r[3],
                 r[4] == null ? null : Instant.parse((String) r[4]),
                 ListedIssue.Sync.of(r[5] == null ? null : LinkedJiraTicket.SyncState.valueOf((String) r[5])),
-                r[6] == null ? null : UUID.fromString((String) r[6]), parentKey, List.of());
+                r[6] == null ? null : UUID.fromString((String) r[6]), parentKey, List.of(),
+                r[6] == null ? null : ((Number) r[7]).intValue() != 0);
     }
 
     @Override

@@ -44,4 +44,8 @@ public class LinkedTicketEntity {
 
     @Column(name = "sync_state", nullable = false)
     public String syncState;
+
+    /** 026 (V38) : texte complet du ticket repris tel quel. */
+    @Column(name = "imported_text")
+    public String importedText;
 }

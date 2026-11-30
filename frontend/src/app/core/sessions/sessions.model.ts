@@ -46,6 +46,8 @@ export interface SessionSummary {
   implementationStatus?: ImplementationStatus;
   /** Points à traiter de la dernière version (021) ; nul sans version lisible. */
   pending?: PendingPoints | null;
+  /** 026 : la story a au moins une version ; faux pour une story reprise telle quelle. */
+  written?: boolean;
 }
 
 export interface PendingPoints {
@@ -84,6 +86,10 @@ export interface SessionDetail extends SessionSummary {
   implementation: Implementation;
   /** 024 : ticket lié supprimé dans Jira, tant qu'aucun autre n'est lié. */
   lostJiraIssueKey?: string | null;
+  /** 026 : texte complet du ticket repris tel quel. */
+  ticketText?: string | null;
+  /** 026 : le ticket d'une story non rédigée a changé dans Jira depuis l'import. */
+  ticketChanged?: boolean;
 }
 
 export interface VersionSummary {

@@ -13,9 +13,10 @@ import java.util.UUID;
  *                  (022, FR-005) ; nul sinon
  * @param subtasks  sous-tâches indexées, classées par clé dans l'ordre numérique ; vides pour une
  *                  sous-tâche (un seul niveau)
+ * @param written   la story liée a au moins une version (026) ; nul si le ticket n'est pas lié
  */
 public record ListedIssue(String key, String title, String status, String statusCategory, Instant updatedAt, Sync sync,
-        UUID sessionId, String parentKey, List<ListedIssue> subtasks) {
+        UUID sessionId, String parentKey, List<ListedIssue> subtasks, Boolean written) {
 
     /** État de synchronisation avec la spécification liée, dans l'ordre du tri. */
     public enum Sync {
@@ -37,12 +38,18 @@ public record ListedIssue(String key, String title, String status, String status
 
     public ListedIssue(String key, String title, String status, String statusCategory, Instant updatedAt, Sync sync,
             UUID sessionId) {
-        this(key, title, status, statusCategory, updatedAt, sync, sessionId, null, List.of());
+        this(key, title, status, statusCategory, updatedAt, sync, sessionId, null, List.of(), null);
+    }
+
+    public ListedIssue(String key, String title, String status, String statusCategory, Instant updatedAt, Sync sync,
+            UUID sessionId, String parentKey, List<ListedIssue> subtasks) {
+        this(key, title, status, statusCategory, updatedAt, sync, sessionId, parentKey, subtasks, null);
     }
 
     /** Le même ticket, avec ses sous-tâches. */
     public ListedIssue withSubtasks(List<ListedIssue> children) {
-        return new ListedIssue(key, title, status, statusCategory, updatedAt, sync, sessionId, parentKey, children);
+        return new ListedIssue(key, title, status, statusCategory, updatedAt, sync, sessionId, parentKey, children,
+                written);
     }
 
     /** Ordre des clés Jira : préfixe, puis numéro (AURORA-9 avant AURORA-10). */

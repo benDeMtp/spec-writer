@@ -71,6 +71,21 @@ class AgentFeaturesTest {
         assertThat(access.entries.getFirst().agentName()).isEqualTo("Claude Code");
     }
 
+    /** 026 (R9) : une story sans version se lit, avec son texte, jamais une erreur. */
+    @Test
+    void uneStorySansVersionRendSonTexte() {
+        Session readyWithoutVersion = w.generatedSession();
+        w.versions.delete(readyWithoutVersion.id(), 1);
+        user.run(readyWithoutVersion.id(), ImplementationStatus.READY, false);
+        GetFeature.FeatureContent content = get.run("Claude Code", readyWithoutVersion.id());
+        assertThat(content.written()).isFalse();
+        assertThat(content.version()).isZero();
+        assertThat(content.markdown()).isEqualTo(readyWithoutVersion.need().text());
+        assertThat(content.title()).isEqualTo(readyWithoutVersion.name());
+        assertThat(content.tasks()).isEmpty();
+        assertThat(get.run("Claude Code", ready.id()).written()).isTrue();
+    }
+
     @Test
     void contenuIdentiqueALExportAvecLaConnaissanceEnregistree() {
         w.projects.save(w.projects.find(Project.DEFAULT_ID).orElseThrow()

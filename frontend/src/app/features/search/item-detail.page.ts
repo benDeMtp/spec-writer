@@ -10,9 +10,9 @@ import { ElapsedComponent } from '../../shared/ui/elapsed.component';
 import { ProjectsStore } from '../../core/projects/projects.store';
 
 /**
- * Ticket Jira (FR-043) : sa description complète, et une seule action. « Discuter avec l'IA »
- * importe le ticket en session liée, sans écrire dans Jira, puis ouvre la discussion de la
- * spécification (011, US4) ; un ticket déjà lié ouvre la discussion de sa spécification.
+ * Ticket Jira (FR-043) : sa description complète, et une seule action. « Importer » reprend le
+ * ticket tel quel en story liée (026), sans appel au modèle ni écriture dans Jira hors du label
+ * 024, puis ouvre la story ; un ticket déjà lié ouvre sa story.
  */
 @Component({
   selector: 'sw-item-detail-page',
@@ -32,12 +32,10 @@ import { ProjectsStore } from '../../core/projects/projects.store';
           >
         </p>
         @if (projectName(); as name) {
-          <p class="destination">La spécification sera ajoutée au projet {{ name }}.</p>
+          <p class="destination">La story sera ajoutée au projet {{ name }}.</p>
         }
         <div class="actions">
-          <button mat-flat-button type="button" [disabled]="importing()" (click)="evolve()">
-            Discuter avec l'IA
-          </button>
+          <button mat-flat-button type="button" [disabled]="importing()" (click)="importIssue()">Importer</button>
           <a mat-button routerLink="/sessions">Retour aux spécifications</a>
         </div>
         <p role="status" aria-live="polite" class="announce">{{ status() }}</p>
@@ -128,21 +126,22 @@ export class ItemDetailPage {
     }
   }
 
-  protected async evolve(): Promise<void> {
-    if (!(await this.consent.ensure('JIRA', 'COPILOT'))) {
+  /**
+   * 026 : le ticket entre tel quel, sans appel au modèle (consentement Jira seul) ; la story
+   * s'ouvre, ou sa dernière version si elle est déjà rédigée.
+   */
+  protected async importIssue(): Promise<void> {
+    if (!(await this.consent.ensure('JIRA'))) {
       return;
     }
     this.importing.set(true);
-    this.status.set('Import du ticket, ou ouverture de sa spécification…');
+    this.status.set('Import du ticket, ou ouverture de sa story…');
     try {
       const session = await this.api.importIssue(this.key());
-      await this.router.navigate(
-        ['/sessions', session.id, 'versions', String(session.latestVersion ?? 1)],
-        {
-          queryParams: { discussion: 1 },
-          state: { warnings: session.warnings },
-        },
-      );
+      const target = session.latestVersion
+        ? ['/sessions', session.id, 'versions', String(session.latestVersion)]
+        : ['/sessions', session.id];
+      await this.router.navigate(target, { state: { warnings: session.warnings } });
     } catch {
       this.status.set('');
     } finally {

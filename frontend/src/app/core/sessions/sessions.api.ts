@@ -96,6 +96,16 @@ export class SessionsApi {
     return firstValueFrom(this.http.post<SessionDetail>(`/api/sessions/${encodeURIComponent(id)}/conclude`, {}));
   }
 
+  /** 026 : lance la rédaction d'une story reprise telle quelle (premier lot de questions). */
+  startQuestioning(id: string): Promise<SessionDetail> {
+    return firstValueFrom(this.http.post<SessionDetail>(`/api/sessions/${encodeURIComponent(id)}/questioning`, {}));
+  }
+
+  /** 026 : reprend le texte actuel du ticket dans une story encore sans version. */
+  refreshTicketText(id: string): Promise<SessionDetail> {
+    return firstValueFrom(this.http.post<SessionDetail>(`/api/sessions/${encodeURIComponent(id)}/ticket-text`, {}));
+  }
+
   generate(id: string): Promise<Specification> {
     return firstValueFrom(this.http.post<Specification>(`/api/sessions/${encodeURIComponent(id)}/versions`, {}));
   }

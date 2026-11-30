@@ -1,0 +1,30 @@
+{
+  "operation": "propose-questions",
+  "userContains": [
+    "E2E-IMPORT"
+  ],
+  "response": {
+    "questions": [
+      {
+        "theme": "BUSINESS_RULES",
+        "label": "Les places non réservées sont-elles libérées à midi ?",
+        "rationale": "Le ticket découpe la journée en deux créneaux",
+        "suggestions": [
+          "Oui",
+          "Non"
+        ],
+        "defaultValue": "Oui",
+        "dependsOnQuestionIds": []
+      }
+    ],
+    "contradictions": [],
+    "coveredThemes": [
+      "ACTORS",
+      "GOAL",
+      "NOMINAL_FLOW",
+      "ERRORS",
+      "NON_FUNCTIONAL",
+      "EDGE_CASES"
+    ]
+  }
+}

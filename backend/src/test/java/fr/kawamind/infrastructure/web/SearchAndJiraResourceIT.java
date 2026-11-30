@@ -67,9 +67,14 @@ class SearchAndJiraResourceIT {
     static final String DESCRIPTION = "h2. Besoin\\nLes clients doivent pouvoir payer leur panier en ligne par carte "
             + "bancaire. IT-IMPORT";
 
+    /** Import tel quel (026), puis rédaction de la v1 par la génération. */
     JsonPath importIssue() {
         stubIssue(DESCRIPTION, "2026-10-30T09:00:00.000+0000");
-        return api().post("/api/jira/issues/" + key + "/import").then().statusCode(201).extract().jsonPath();
+        JsonPath imported = api().post("/api/jira/issues/" + key + "/import").then().statusCode(201).extract()
+                .jsonPath();
+        api().post("/api/sessions/" + imported.getString("id") + "/versions").then().statusCode(201)
+                .body("number", equalTo(1));
+        return imported;
     }
 
     @Test
@@ -91,16 +96,22 @@ class SearchAndJiraResourceIT {
         // marque propre à ce lancement : la base de test garde les sessions des lancements précédents
         String marker = "itimport" + key.substring("PAY-".length());
         stubIssue(DESCRIPTION + " " + marker, "2026-10-30T09:00:00.000+0000");
+        // 026 : import tel quel, sans consentement Copilot ni version
+        consent("COPILOT", false);
         JsonPath imported = api().post("/api/jira/issues/" + key + "/import").then().statusCode(201).extract().jsonPath();
+        consent("COPILOT", true);
         String id = imported.getString("id");
         org.assertj.core.api.Assertions.assertThat(imported.getString("origin")).isEqualTo("JIRA_IMPORT");
+        org.assertj.core.api.Assertions.assertThat(imported.getString("state")).isEqualTo("READY_TO_GENERATE");
         org.assertj.core.api.Assertions.assertThat(imported.getString("jiraKey")).isEqualTo(key);
         org.assertj.core.api.Assertions.assertThat(imported.getString("linkedTicket.syncState")).isEqualTo("IN_SYNC");
-        org.assertj.core.api.Assertions.assertThat(imported.getInt("latestVersion")).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(imported.getString("latestVersion")).isNull();
+        org.assertj.core.api.Assertions.assertThat(imported.getBoolean("written")).isFalse();
+        org.assertj.core.api.Assertions.assertThat(imported.getString("ticketText")).startsWith("## Besoin");
         jira.verify(0, putRequestedFor(urlPathEqualTo("/rest/api/2/issue/" + key)));
-        api().get("/api/sessions/" + id + "/versions/1").then().statusCode(200).body("origin", equalTo("JIRA_IMPORT"))
-                .body("useCases[0].code", equalTo("UC-01"));
-        // 011, US4 : déjà lié, le ticket renvoie sa spécification
+        api().get("/api/sessions/" + id + "/versions").then().statusCode(200).body("$", hasSize(0));
+        api().get("/api/sessions/" + id).then().body("ticketText", startsWith("## Besoin")).body("written", equalTo(false));
+        // 011, US4 : déjà lié, le ticket renvoie sa story
         api().post("/api/jira/issues/" + key + "/import").then().statusCode(200).body("id", equalTo(id));
 
         jira.stubFor(get(urlPathEqualTo("/rest/api/2/search")).willReturn(okJson("""
@@ -116,6 +127,27 @@ class SearchAndJiraResourceIT {
                 .body("items.find { it.id == 'PAY-0' }.provenance", equalTo("JIRA"))
                 .body("items.find { it.id == 'PAY-0' }.updatedAt", notNullValue());
         api().get("/api/sessions").then().body("find { it.id == '" + id + "' }.jiraKey", equalTo(key));
+    }
+
+    /** 026 (US3) : story reprise telle quelle, questionnaire, génération ; le ticket passe en avance. */
+    @Test
+    void storyRepriseTelleQuellePuisRedigee() {
+        stubIssue("Les clients doivent pouvoir payer leur panier en ligne. IT-STORY IT-IMPORT",
+                "2026-10-30T09:00:00.000+0000");
+        String id = api().post("/api/jira/issues/" + key + "/import").then().statusCode(201).extract().path("id");
+        api().get("/api/sessions/" + id).then().body("ticketChanged", equalTo(false));
+
+        api().post("/api/sessions/" + id + "/questioning").then().statusCode(200)
+                .body("state", equalTo("QUESTIONING")).body("currentBatch", hasSize(2));
+        api().post("/api/sessions/" + id + "/questioning").then().statusCode(422);
+        // « Terminer le questionnaire » passe les questions restantes en hypothèses
+        api().post("/api/sessions/" + id + "/conclude").then().statusCode(200)
+                .body("state", equalTo("READY_TO_GENERATE")).body("progress.skipped", equalTo(2));
+        api().post("/api/sessions/" + id + "/versions").then().statusCode(201).body("number", equalTo(1));
+        api().get("/api/sessions/" + id).then().body("written", equalTo(true))
+                .body("linkedTicket.syncState", equalTo("LOCAL_AHEAD"));
+        // le texte du ticket ne se reprend plus une fois la story rédigée
+        api().post("/api/sessions/" + id + "/ticket-text").then().statusCode(422);
     }
 
     @Test

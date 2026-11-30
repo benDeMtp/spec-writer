@@ -135,6 +135,9 @@ class SqliteListedIssuesIT {
                 org.assertj.core.groups.Tuple.tuple(key(1999), ListedIssue.Sync.UNLINKED));
         assertThat(asc.getFirst().sessionId()).isEqualTo(created.getFirst());
         assertThat(asc.getLast().sessionId()).isNull();
+        // 026 : un ticket lié à une story sans version n'est « pas encore rédigé » ; non lié : inconnu
+        assertThat(asc.getFirst().written()).isFalse();
+        assertThat(asc.getLast().written()).isNull();
         assertThat(listed.page(project, new IssueSort(IssueSort.Field.SYNC, IssueSort.Direction.DESC), TOTAL - 1, 1))
                 .extracting(ListedIssue::sync).containsExactly(ListedIssue.Sync.CONFLICT);
     }

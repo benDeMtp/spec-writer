@@ -53,4 +53,14 @@ class SessionTest {
         assertThatThrownBy(() -> s.readyToGenerate(T0).generated(T0).withLanguage(Language.EN, T0))
                 .isInstanceOf(DomainException.class);
     }
+
+    @Test
+    void storyRepriseTelleQuelleSansQuestionnaireNiVersion() {
+        Session s = Session.importedAsIs(UUID.randomUUID(), Project.DEFAULT_ID, NEED, "x".repeat(130), T0);
+        assertThat(s.origin()).isEqualTo(SessionOrigin.JIRA_IMPORT);
+        assertThat(s.state()).isEqualTo(SessionState.READY_TO_GENERATE);
+        assertThat(s.name()).hasSize(120);
+        assertThat(Session.importedAsIs(UUID.randomUUID(), Project.DEFAULT_ID, NEED, " ", T0).name())
+                .isEqualTo(NEED.defaultName());
+    }
 }

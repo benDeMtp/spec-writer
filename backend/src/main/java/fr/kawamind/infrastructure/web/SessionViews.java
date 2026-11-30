@@ -41,9 +41,12 @@ final class SessionViews {
             String defaultValue, QuestionState state, String answer) {
     }
 
-    /** {@code pending} : points à traiter de la dernière version (021, FR-025) ; nul sans version lisible. */
+    /**
+     * {@code pending} : points à traiter de la dernière version (021, FR-025) ; nul sans version lisible.
+     * {@code written} : la story a au moins une version (026, R2).
+     */
     record SessionSummary(UUID id, String name, String state, Instant updatedAt, Integer latestVersion,
-            String jiraKey, boolean readable, String implementationStatus, PendingPoints pending) {
+            String jiraKey, boolean readable, String implementationStatus, PendingPoints pending, boolean written) {
     }
 
     /** Statut d'implémentation (FR-026) ; {@code evolvedFromSessionId} : spécification d'origine d'une évolution. */
@@ -66,7 +69,8 @@ final class SessionViews {
     record SessionDetail(UUID id, UUID projectId, String name, String state, Instant updatedAt, Integer latestVersion,
             String jiraKey, LinkedTicketView linkedTicket, String origin, String need, String language, Progress progress, List<QuestionView> currentBatch,
             List<QuestionView> answeredQuestions, List<String> warnings, RevisionView revision,
-            ImplementationView implementation, String lostJiraIssueKey) {
+            ImplementationView implementation, String lostJiraIssueKey, boolean written, String ticketText,
+            boolean ticketChanged) {
     }
 
     /** {@code conversationId} : discussion d'une version {@code DISCUSSION}, tant qu'elle existe (011). */
@@ -116,14 +120,14 @@ final class SessionViews {
     static SessionSummary summary(Session s, int latestVersion, LinkedJiraTicket ticket, ImplementationStatus status) {
         return new SessionSummary(s.id(), s.name(), s.state().name(), s.updatedAt(),
                 latestVersion == 0 ? null : latestVersion, ticket == null ? null : ticket.issueKey(), true, status.name(),
-                null);
+                null, latestVersion > 0);
     }
 
     static SessionSummary summary(ManageSessions.Entry e, LinkedJiraTicket ticket, PendingPoints pending) {
         SessionListing s = e.session();
         return new SessionSummary(s.id(), s.name(), s.state() == null ? null : s.state().name(), s.updatedAt(),
                 e.latestVersion() == 0 ? null : e.latestVersion(), ticket == null ? null : ticket.issueKey(), s.readable(),
-                s.implementationStatus().name(), pending);
+                s.implementationStatus().name(), pending, e.latestVersion() > 0);
     }
 
     static LinkedTicketView ticket(LinkedJiraTicket t) {
@@ -152,6 +156,16 @@ final class SessionViews {
     /** {@code lostJiraIssueKey} : ticket lié supprimé dans Jira (024), montré tant qu'aucun autre n'est lié. */
     static SessionDetail detail(SessionSnapshot snapshot, int latestVersion, LinkedJiraTicket ticket,
             Implementation implementation, String lostJiraIssueKey) {
+        return detail(snapshot, latestVersion, ticket, implementation, lostJiraIssueKey, false);
+    }
+
+    /**
+     * 026 : {@code ticketChanged} : le ticket d'une story encore sans version a changé dans Jira
+     * depuis l'import (R7) ; ignoré dès qu'une version existe.
+     */
+    static SessionDetail detail(SessionSnapshot snapshot, int latestVersion, LinkedJiraTicket ticket,
+            Implementation implementation, String lostJiraIssueKey, boolean ticketChanged) {
+        implementation = implementation == null ? Implementation.initial() : implementation;
         Session s = snapshot.session();
         Questionnaire q = snapshot.questionnaire();
         List<String> warnings = new ArrayList<>(snapshot.warnings());
@@ -162,7 +176,8 @@ final class SessionViews {
                 q.currentBatch().stream().map(SessionViews::question).toList(),
                 q.treated().stream().map(SessionViews::question).toList(), warnings,
                 new RevisionView(snapshot.revision().removed(), snapshot.revision().added()),
-                ImplementationView.of(implementation), ticket == null ? lostJiraIssueKey : null);
+                ImplementationView.of(implementation), ticket == null ? lostJiraIssueKey : null, latestVersion > 0,
+                ticket == null ? null : ticket.importedText(), latestVersion == 0 && ticketChanged);
     }
 
     static QuestionView question(Question q) {

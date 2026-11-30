@@ -1,7 +1,11 @@
 # spec-writer
 
 Outil local de rédaction de spécifications : front Angular 22, backend Quarkus 4 (Java 25), SQLite.
-La feature en cours est `specs/025-exploration-documents/` (document coupé ou sans place lu par
+La feature en cours est `specs/026-import-tel-quel/` (premier chantier de la refonte UX : un
+ticket Jira importé tel quel en story liée sans version, `ImportJiraIssue.asIs`, texte complet dans
+`linked_jira_ticket.imported_text` V38 ; story « pas encore rédigée » (`written` des vues) ;
+rédaction par `StartQuestioning`, ticket modifié et `RefreshImportedText` ; la v1 passe le lien en
+`LOCAL_AHEAD`), après `specs/025-exploration-documents/` (document coupé ou sans place lu par
 un modèle d'exploration : `SelectKnowledge.toExplore`, `ExploreKnowledge` derrière le décorateur
 `@Drafting` des quatre opérations qui rédigent, passages vérifiés mot pour mot par `PassageCheck`,
 cache `document_exploration` V37 ; outil `explore_document` de l'agent ; modèle d'exploration

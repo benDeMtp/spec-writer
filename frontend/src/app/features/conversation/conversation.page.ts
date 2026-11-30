@@ -336,6 +336,12 @@ export class ConversationPage {
     if (!cid) {
       this.detail.set(null);
       this.messages.set([]);
+      // 026 (R6) : conversation ouverte depuis une story, message prérempli une seule fois
+      const prefill = (history.state as { prefill?: string } | null)?.prefill;
+      if (prefill) {
+        this.thread().prefill(prefill);
+        history.replaceState({ ...history.state, prefill: undefined }, '');
+      }
       return;
     }
     try {

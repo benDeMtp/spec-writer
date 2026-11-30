@@ -32,10 +32,13 @@ public class GetFeature {
     /**
      * {@code tasks}, {@code progress}, {@code tracking} : tâches suivies (015), relues dans Jira ;
      * {@code readProblem} vaut {@code JIRA_UNREACHABLE} si Jira n'a pas pu être relu.
+     * {@code written} : faux pour une story sans version (026, R9) ; {@code version} vaut alors 0 et
+     * {@code markdown} est le texte du ticket repris, ou le besoin.
      */
     public record FeatureContent(UUID id, String title, ImplementationStatus status, int version, String markdown,
             FeatureKnowledge.Knowledge knowledge, String jiraIssueKey, JiraTicket jiraTicket,
-            List<AgentTasks.TaskInfo> tasks, Progress progress, TaskTracking tracking, String readProblem) {
+            List<AgentTasks.TaskInfo> tasks, Progress progress, TaskTracking tracking, String readProblem,
+            boolean written) {
     }
 
     /**
@@ -100,7 +103,8 @@ public class GetFeature {
                 .filter(i -> i.status().toImplement()).orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND));
         Session session = sessions.find(featureId).orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND));
         scope.requireFeature(featureId);
-        SpecificationVersion latest = versions.find(featureId, versions.lastNumber(featureId))
+        int last = versions.lastNumber(featureId);
+        SpecificationVersion latest = last == 0 ? null : versions.find(featureId, last)
                 .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND));
         journal.record(agentName, AgentOperation.GET_FEATURE, session.projectId(), featureId);
         AgentTasks.FeatureTasks followed = tasks == null ? new AgentTasks.FeatureTasks(List.of(), 0, 0,
@@ -108,12 +112,21 @@ public class GetFeature {
         // le statut a pu suivre les tâches relues dans Jira
         ImplementationStatus status = sessions.implementation(featureId).map(Implementation::status)
                 .orElse(implementation.status());
-        String issueKey = tickets.findBySession(featureId).map(LinkedJiraTicket::issueKey).orElse(null);
+        java.util.Optional<LinkedJiraTicket> linked = tickets.findBySession(featureId);
+        String issueKey = linked.map(LinkedJiraTicket::issueKey).orElse(null);
+        JiraTicket jiraTicket = issueKey == null ? null : ticket(session.projectId(), issueKey);
+        if (latest == null) {
+            // 026 (R9) : story sans version, rendue avec son texte
+            String text = linked.map(LinkedJiraTicket::importedText).orElse(session.need().text());
+            return new FeatureContent(featureId, session.name(), status, 0, text,
+                    knowledge.of(session.projectId(), fr.kawamind.domain.knowledge.KnowledgeSelection.EMPTY), issueKey,
+                    jiraTicket, followed.tasks(), new Progress(followed.done(), followed.total()), followed.tracking(),
+                    followed.readProblem() ? "JIRA_UNREACHABLE" : null, false);
+        }
         return new FeatureContent(featureId, latest.content().title(), status, latest.number(),
-                latest.markdown(), knowledge.of(session.projectId(), latest.knowledge()), issueKey,
-                issueKey == null ? null : ticket(session.projectId(), issueKey), followed.tasks(),
-                new Progress(followed.done(), followed.total()), followed.tracking(),
-                followed.readProblem() ? "JIRA_UNREACHABLE" : null);
+                latest.markdown(), knowledge.of(session.projectId(), latest.knowledge()), issueKey, jiraTicket,
+                followed.tasks(), new Progress(followed.done(), followed.total()), followed.tracking(),
+                followed.readProblem() ? "JIRA_UNREACHABLE" : null, true);
     }
 
     /** Type et parent du ticket lié, lus dans l'index ; la clé seule s'il n'y est pas (022, research R5). */

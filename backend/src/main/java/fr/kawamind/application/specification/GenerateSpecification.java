@@ -11,6 +11,7 @@ import fr.kawamind.domain.llm.QuestionAndAnswer;
 import fr.kawamind.domain.port.ClockPort;
 import fr.kawamind.domain.port.IdGenerator;
 import fr.kawamind.domain.port.LlmClient;
+import fr.kawamind.domain.port.LinkedTicketRepository;
 import fr.kawamind.domain.port.PerimeterRepository;
 import fr.kawamind.domain.port.ProjectRepository;
 import fr.kawamind.domain.port.SessionRepository;
@@ -50,6 +51,8 @@ public class GenerateSpecification {
     private final SessionKnowledge knowledge;
     /** Périmètre repris de la discussion (013, US5) ; nul hors de l'application. */
     private final PerimeterRepository perimeters;
+    /** Tickets liés (026, R8) ; nul hors de l'application : le lien n'est pas suivi. */
+    private final LinkedTicketRepository tickets;
 
     public GenerateSpecification(SessionRepository sessions, ProjectRepository projects, SpecificationRepository versions,
             LlmClient llm, ConsentPolicy consent, ClockPort clock, IdGenerator ids, String toolVersion) {
@@ -71,6 +74,13 @@ public class GenerateSpecification {
     public GenerateSpecification(SessionRepository sessions, SpecificationRepository versions, LlmClient llm,
             ConsentPolicy consent, ClockPort clock, IdGenerator ids, String toolVersion, SessionKnowledge knowledge,
             OperationRegistry operations, PerimeterRepository perimeters) {
+        this(sessions, versions, llm, consent, clock, ids, toolVersion, knowledge, operations, perimeters, null);
+    }
+
+    public GenerateSpecification(SessionRepository sessions, SpecificationRepository versions, LlmClient llm,
+            ConsentPolicy consent, ClockPort clock, IdGenerator ids, String toolVersion, SessionKnowledge knowledge,
+            OperationRegistry operations, PerimeterRepository perimeters, LinkedTicketRepository tickets) {
+        this.tickets = tickets;
         this.perimeters = perimeters;
         this.operations = operations;
         this.sessions = sessions;
@@ -126,6 +136,10 @@ public class GenerateSpecification {
         // la feature a pu passer à « implémentée » pendant l'appel au LLM (research.md R7)
         SpecificationLock.requireEditable(sessions, sessionId);
         versions.save(version);
+        // 026 (R8) : la version rédigée est en avance sur le ticket lié
+        if (tickets != null) {
+            tickets.findBySession(sessionId).ifPresent(t -> tickets.save(t.localAhead()));
+        }
         Session named = version.number() == 1 ? session.withProposedName(content.title(), clock.now()) : session;
         sessions.save(named.generated(clock.now()), questionnaire);
         return new Generated(version, false);

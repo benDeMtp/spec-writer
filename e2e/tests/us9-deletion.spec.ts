@@ -71,7 +71,10 @@ test.describe.serial('US9 suppression locale', () => {
     expect(imported.status()).toBe(201);
     const body = await imported.json();
     linked = body.id;
-    linkedName = body.name;
+    // 026 : l'import est tel quel ; la v1 est rédigée ensuite
+    const generated = await page.request.post(`/api/sessions/${linked}/versions`, { headers, data: {} });
+    expect(generated.status(), await generated.text()).toBe(201);
+    linkedName = (await (await page.request.get(`/api/sessions/${linked}`, { headers })).json()).name;
     await jira.delete('/__admin/requests');
   });
 

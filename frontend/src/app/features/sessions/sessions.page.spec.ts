@@ -60,6 +60,20 @@ describe('SessionsPage', () => {
     expect(button(items[1], 'Reprendre')?.getAttribute('href')).toBe('/sessions/s2');
   });
 
+  it('026 : une story reprise telle quelle est « Pas encore rédigée » et s’ouvre sur sa page', async () => {
+    const other = TestBed.createComponent(SessionsPage);
+    other.detectChanges();
+    list([
+      { id: 's9', name: 'Conflits', state: 'READY_TO_GENERATE', updatedAt: '2026-11-30T10:00:00Z', latestVersion: null,
+        jiraKey: 'AUR-7', readable: true, written: false },
+    ]);
+    await settle(other);
+    const item = (other.nativeElement as HTMLElement).querySelector('li')!;
+    expect(item.textContent).toContain('Pas encore rédigée');
+    expect(item.textContent).not.toContain('Prête à générer');
+    expect(button(item, 'Reprendre')?.getAttribute('href')).toBe('/sessions/s9');
+  });
+
   it('signale une session illisible, sans lien, mais supprimable', () => {
     const damaged = el.querySelectorAll('li')[2];
     expect(damaged.textContent).toContain('Illisible');
