@@ -7,8 +7,10 @@ Chaque élément renvoie à ce qui l'a fait naître : un extrait du besoin, une 
 hypothèse signalée comme telle.
 
 L'outil tourne sur votre poste. Il s'ouvre dans votre navigateur, à l'adresse
-`http://127.0.0.1:47615`, et ne répond qu'à cette machine, sur une conversation avec un agent qui
-connaît le projet courant (voir [Converser avec l'agent](#converser-avec-lagent)). Il sait aussi :
+`http://127.0.0.1:47615`, et ne répond qu'à cette machine, sur un accueil qui dit où en sont vos
+stories et ce qu'il reste à faire (voir [Accueil et stories](#accueil-et-stories)), avec une
+question à poser à un agent qui connaît le projet courant (voir
+[Converser avec l'agent](#converser-avec-lagent)). Il sait aussi :
 
 - reprendre une session interrompue, revenir sur une réponse, comparer les versions ;
 - exporter une version en Markdown ;
@@ -217,9 +219,9 @@ par exemple) n'affiche plus que « Relancez spec-writer depuis son raccourci ».
 
 Le menu a deux blocs :
 
-- **Projet**, titré par le choix du projet courant : Conversation, Spécifications, Tickets Jira
-  (avec la clé Jira du projet), Connaissance du projet et Réglages du projet. Ces pages portent
-  sur le projet courant et le nomment dans leur titre.
+- **Projet**, titré par le choix du projet courant : Accueil, Stories (avec l'onglet Tickets Jira),
+  Conversation, Connaissance du projet et Réglages du projet. Ces pages portent sur le projet
+  courant et le nomment dans leur titre.
 - **Application** : Projets, Configuration et Journal, qui valent pour tous les projets. Sous
   Configuration, l'état de Copilot et de Jira reste visible. **Visite guidée** relance la visite
   de l'outil, **Quitter spec-writer** l'arrête.
@@ -242,9 +244,33 @@ les variables `HTTPS_PROXY` et `HTTP_PROXY` (identifiants acceptés :
 journal au démarrage. Si le proxy inspecte le trafic HTTPS, déclarez son certificat d'autorité
 dans la configuration Jira.
 
+## Accueil et stories
+
+La **story** est l'objet de travail, qu'elle naisse dans spec-writer (**Nouvelle story**) ou dans
+Jira (**Importer** un ticket) ; sa **spécification** est son contenu rédigé, ses versions.
+
+L'outil s'ouvre sur l'**accueil** du projet courant :
+
+- **Demander à l'agent…** : la question part aussitôt dans une nouvelle conversation ;
+- **Stories en cours**, la dernière travaillée en tête (10 au plus, puis **Toutes les stories**) :
+  chacune dit son étape (« Pas encore rédigée », « En questionnaire », « Modifications à envoyer »,
+  « Prête à implémenter »…) et propose l'action qui la fait avancer (« Rédiger la spécification »,
+  « Répondre aux questions », « Envoyer vers Jira », « Suivre les tâches »…), en un clic ;
+- **Tickets arrivés** : les tickets du périmètre Jira du projet (label, non terminés) qu'aucune
+  story ne reprend encore, les plus récemment mis à jour en tête, avec **Importer** (import tel
+  quel, sans le modèle) et le nombre total à reprendre.
+
+L'accueil ne fait appel ni au modèle ni à Jira : il lit la base locale et l'index Jira.
+
+La page **Stories** a deux onglets. **Stories** liste toutes les stories du projet, chacune une
+fois, avec la recherche, un filtre par étape (« En cours », « Pas encore rédigées »,
+« Modifications à envoyer », « À implémenter », « Terminées ») et les séances préparées.
+**Tickets Jira** est la vue des tickets du projet, repris ou non (voir plus bas). Les anciennes
+adresses `/sessions` et `/jira` y mènent.
+
 ## Converser avec l'agent
 
-L'outil s'ouvre sur la conversation du projet courant. Posez une question : l'agent fait jusqu'à 5
+La conversation (menu **Conversation**) porte sur le projet courant. Posez une question : l'agent fait jusqu'à 5
 recherches dans la connaissance du projet (tickets, pages, ADR, documents, architecture) et dans la
 dernière version de ses spécifications, chacune affichée comme une étape, puis rédige sa réponse au
 fil de l'eau. Il cite ses sources par numéro, `[1]`, listées sous la réponse ; une spécification
@@ -281,7 +307,7 @@ accompagne chaque attente de l'IA.
 **Arrêter** (ou Échap) garde le texte déjà écrit, marqué incomplet ; **Réessayer** le relance. Les
 conversations sont gardées par projet : la liste permet de les rouvrir, de les renommer et de les
 supprimer (les spécifications qui en sont issues restent). La recherche et **Nouvelle
-spécification** sont dans l'écran **Spécifications**.
+story** sont dans la page **Stories**.
 
 Chaque message part vers GitHub Copilot, avec votre accord. Les messages restent dans la base de
 l'outil et n'apparaissent jamais dans les journaux.
@@ -326,13 +352,13 @@ supprimée », et se poursuivent comme des conversations ordinaires.
 
 Une spécification s'écrit souvent avec des hypothèses, des écarts entre sources et des points
 ouverts. **Relire**, sur la page d'une spécification, les tranche et annote le texte : seul, ou en
-séance avec les sachants sur écran partagé. Ouverte depuis la page **Spécifications**, une
+séance avec les sachants sur écran partagé. Ouverte depuis la page **Stories**, une
 spécification générée s'affiche sur sa dernière version. En tête de page, **Discuter avec l'IA** et
 **Relire** ; tout le reste (export, Jira, déplacement, **Retour au questionnaire**, suppressions)
 est dans **Autres actions**, et **Version n ▾** ouvre les versions précédentes. Le crayon à côté du
 nom renomme la spécification.
 
-**Préparer une séance.** La page **Spécifications** montre sous chacune ses points à traiter
+**Préparer une séance.** La page **Stories** montre sous chacune ses points à traiter
 (« 3 hypothèses · 2 points ouverts · 1 écart entre sources ») ; la case **Avec des points à traiter**
 filtre la liste. Cochez une ou plusieurs spécifications, puis **Préparer une séance** : l'ordre de
 passage, les participants (ceux de la dernière séance sont proposés) et les points à écarter se
@@ -597,7 +623,7 @@ mise à jour et combien d'éléments ont changé, jamais leur contenu. Le naviga
 permission à l'activation. Un seul onglet de spec-writer notifie ; rien si aucun onglet n'est
 ouvert. Un clic mène à la connaissance du projet de la source.
 
-La vue **Tickets Jira** lit l'index local : elle se trie sur toute la liste par date de
+La vue **Tickets Jira** (onglet de la page **Stories**) lit l'index local : elle se trie sur toute la liste par date de
 modification, statut ou état de synchronisation avec la spécification liée, sans appeler Jira, et
 dit de quand date la dernière synchronisation de Jira (« Resynchroniser Jira » la relance). Les
 sous-tâches sont repliées sous leur ticket parent : le bouton à gauche de la clé indique leur

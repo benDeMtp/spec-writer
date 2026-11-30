@@ -24,7 +24,7 @@ feature.
 
 ## Phase 1: Setup
 
-- [ ] T001 Routes de l'interface selon `contracts/ui-routes.md` dans `F/app.routes.ts` : `''` →
+- [X] T001 Routes de l'interface selon `contracts/ui-routes.md` dans `F/app.routes.ts` : `''` →
   accueil (page provisoire vide `F/features/home/home.page.ts`), `conversation` → page de
   conversation, `stories` (onglets, enfants `''` et `tickets`), redirections `sessions` →
   `stories` et `jira` → `stories/tickets` (exactes, `pathMatch: 'full'`) ; `/sessions/:id…`,
@@ -32,7 +32,7 @@ feature.
 
 ## Phase 2: Foundational
 
-- [ ] T002 [P] Test puis code : `StoryProgress.of(state, latestVersion, syncState, ticketChanged,
+- [X] T002 [P] Test puis code : `StoryProgress.of(state, latestVersion, syncState, ticketChanged,
   lostJiraKey, implementationStatus, readable)` dans `BM/domain/session/StoryProgress.java`, enums
   `StoryStage` et `NextAction` ; test de table `BT/domain/session/StoryProgressTest.java` couvrant
   chaque ligne de data-model.md **dans l'ordre de priorité** (illisible → `DAMAGED/NONE` ;
@@ -42,17 +42,17 @@ feature.
   → `JIRA_CONFLICT/RESOLVE_CONFLICT` ; `LOCAL_AHEAD` → `CHANGES_TO_SEND/SEND_TO_JIRA` ;
   `IN_PROGRESS` → `IN_PROGRESS/FOLLOW_TASKS` ; `READY` → `READY_TO_IMPLEMENT/FOLLOW_TASKS` ;
   sinon `WRITTEN/REVIEW`) et `inProgress()` (faux pour `DONE` et `DAMAGED`).
-- [ ] T003 [P] Test puis code : lecture groupée « dernière version par session » (numéro et date
+- [X] T003 [P] Test puis code : lecture groupée « dernière version par session » (numéro et date
   de création) dans `BM/domain/port/SpecificationRepository.java` et son adaptateur SQLite ;
   `ManageSessions.list` l'utilise au lieu de `lastNumber` par session et expose la date ; IT de
   l'adaptateur.
-- [ ] T004 `SessionSummary` gagne `stage`, `nextAction`, `lastActivityAt` (=
+- [X] T004 `SessionSummary` gagne `stage`, `nextAction`, `lastActivityAt` (=
   `max(session.updatedAt, date de la dernière version)`) dans `BM/infrastructure/web/SessionViews.java` ;
   `SessionResource.list` lit d'un coup les liens, les liens perdus (`LostJiraLinks`) et, pour les
   seules stories liées sans version, le ticket modifié (`RefreshImportedText.changed`), puis trie
   par `lastActivityAt` décroissante ; tests `BT/infrastructure/web/SessionViewsStoryTest.java`
   et IT de la liste (ordre, étapes).
-- [ ] T005 [P] Front : `stage`, `nextAction`, `lastActivityAt` dans
+- [X] T005 [P] Front : `stage`, `nextAction`, `lastActivityAt` dans
   `F/core/sessions/sessions.model.ts` ; table des libellés d'étape et d'action et de la
   destination (data-model.md, « Libellés et destinations ») dans
   `F/core/sessions/story-progress.ts` (+ spec Vitest : chaque `NextAction` a un libellé et une
@@ -66,16 +66,16 @@ feature.
 
 **Independent Test** : quickstart P1 et P3.
 
-- [ ] T006 [US1] Accueil `F/features/home/home.page.ts` : titre du projet courant ; zone
+- [X] T006 [US1] Accueil `F/features/home/home.page.ts` : titre du projet courant ; zone
   « Demander à l'agent… » (champ + bouton Envoyer, refus d'une question vide) qui navigue vers
   `/conversation` avec `state: { ask }` ; section « Stories en cours » (au plus 10 stories dont
   `inProgress`, ordre de la liste, titre, clé Jira, libellé d'étape, bouton d'action suivante vers
   sa destination ; lien « Toutes les stories » vers `/stories` quand il y en a plus) ; état vide
   « Commencer une story » (`/nouveau`) ; spec Vitest `home.page.spec.ts`.
-- [ ] T007 [US1] Conversation : `/conversation` lit `history.state.ask`, crée la conversation et
+- [X] T007 [US1] Conversation : `/conversation` lit `history.state.ask`, crée la conversation et
   envoie la question (le `prefill` de la 026 reste un préremplissage sans envoi), puis efface
   l'état, dans `F/features/conversation/conversation.page.ts` (+ spec).
-- [ ] T008 [US1] Liens internes vers l'ancienne conversation `/` : bouton « Nouvelle
+- [X] T008 [US1] Liens internes vers l'ancienne conversation `/` : bouton « Nouvelle
   conversation », « Discuter avec l'IA » de la story (026), retours de la page de conversation,
   mis à jour vers `/conversation` (`grep "'/'"` dans `F`), specs ajustées.
 
@@ -87,13 +87,13 @@ feature.
 
 **Independent Test** : quickstart P2.
 
-- [ ] T009 [US2] Test puis code : `IssueFilters` gagne `unlinked` dans
+- [X] T009 [US2] Test puis code : `IssueFilters` gagne `unlinked` dans
   `BM/domain/jira/IssueFilters.java` (`ALL` : `unlinked = false`) ; `SqliteListedIssues.filtered`
   ajoute `and x.session_id is null` ; `ListProjectIssues.run` et `ProjectIssuesResource`
   acceptent `@QueryParam("unlinked") @DefaultValue("false")` ; tests dans
   `BT/infrastructure/knowledge/SqliteListedIssuesIT.java` (page et total filtrés) et test unitaire
   de `ListProjectIssues`.
-- [ ] T010 [US2] Front : paramètre `unlinked` dans l'API des tickets du projet (`F/core/jira/…`) ;
+- [X] T010 [US2] Front : paramètre `unlinked` dans l'API des tickets du projet (`F/core/jira/…`) ;
   section « Tickets arrivés » de l'accueil : 10 au plus, filtres label et non terminés de la 024,
   clé, titre, statut, « Importer » (consentement Jira seul, comme `item-detail`, puis
   `/sessions/:id`), lien vers la page du ticket, « N tickets à reprendre » vers
@@ -107,16 +107,16 @@ feature.
 
 **Independent Test** : quickstart P4.
 
-- [ ] T011 [US3] Déplacer `F/features/sessions/sessions.page.ts` (et sa spec) vers
+- [X] T011 [US3] Déplacer `F/features/sessions/sessions.page.ts` (et sa spec) vers
   `F/features/stories/stories-list.page.ts` ; coquille `F/features/stories/stories.page.ts` :
   titre « Stories », `mat-tab-nav-bar` (« Stories » `/stories`, « Tickets Jira »
   `/stories/tickets`) et `router-outlet` ; `JiraIssuesPage` chargée dans l'onglet sans son
   titre de page (titre gardé pour un lecteur d'écran) ; specs.
-- [ ] T012 [US3] Liste : libellé d'étape de `story-progress.ts` à la place du calcul local
+- [X] T012 [US3] Liste : libellé d'étape de `story-progress.ts` à la place du calcul local
   (`STATES`, cas « Pas encore rédigée ») ; filtre par étape (« Toutes », « En cours »,
   « Pas encore rédigée », « Modifications à envoyer », « À implémenter », « Terminées ») combiné
   à la recherche ; renommer, supprimer, séances inchangés ; spec.
-- [ ] T013 [US3] Références aux anciennes adresses : `F/features/shell/nav.ts` (entrée active),
+- [X] T013 [US3] Références aux anciennes adresses : `F/features/shell/nav.ts` (entrée active),
   `F/features/projects/project-switcher.component.ts` (retour à `/stories` ou
   `/stories/tickets`), liens « Ouvrir la story » et retours de `item-detail`, `need.page.ts`
   (suppression d'une story), visite guidée `F/core/tour/tour-stops.ts` et `tour.service.ts`
@@ -128,24 +128,24 @@ feature.
 
 **Independent Test** : SC-005 (menu, accueil, page Stories).
 
-- [ ] T014 [US4] Menu `F/features/shell/main-nav.component.ts` : bloc Projet « Accueil » (`/`),
+- [X] T014 [US4] Menu `F/features/shell/main-nav.component.ts` : bloc Projet « Accueil » (`/`),
   « Stories » (`/stories`), « Conversation » (`/conversation`), « Connaissance du projet »,
   « Réglages du projet » ; plus d'entrée « Spécifications » ni « Tickets Jira » ; spec.
-- [ ] T015 [US4] Libellés : « Nouvelle story » (titre de `/nouveau`, boutons), « Supprimer la
+- [X] T015 [US4] Libellés : « Nouvelle story » (titre de `/nouveau`, boutons), « Supprimer la
   story », « Nom de la story », annonces et titres de la liste ; la page d'une version garde
   « spécification » ; specs Vitest ajustées.
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T016 E2E `E/us27-accueil-stories.spec.ts` : accueil avec stories en cours (étape, action,
+- [X] T016 E2E `E/us27-accueil-stories.spec.ts` : accueil avec stories en cours (étape, action,
   navigation), tickets arrivés et import, question à l'agent (fixture de rejeu
   `e2e/fixtures/llm/27-…json`), page Stories à onglets, redirections `/sessions` et `/jira`,
   accessibilité (axe) de l'accueil et des deux onglets.
-- [ ] T017 E2E existants : `goto('/')` pour la conversation → `/conversation` ; `/sessions` et
+- [X] T017 E2E existants : `goto('/')` pour la conversation → `/conversation` ; `/sessions` et
   `/jira` → nouvelles adresses ; libellés du menu et de la liste ; visite guidée (`us18`).
-- [ ] T018 Documentation : README (accueil, Stories), CLAUDE.md (feature en cours 027), écarts
+- [X] T018 Documentation : README (accueil, Stories), CLAUDE.md (feature en cours 027), écarts
   dans `specs/027-accueil-stories/`.
-- [ ] T019 Gates (en demandant d'abord à l'utilisateur d'arrêter l'outil), `ci/check-eval.sh`,
+- [X] T019 Gates (en demandant d'abord à l'utilisateur d'arrêter l'outil), `ci/check-eval.sh`,
   puis commits par groupe logique.
 
 ## Dependencies & Execution Order

@@ -14,7 +14,7 @@ Chaque élément gagne :
 
 Liste triée par `lastActivityAt` décroissante. Champs existants inchangés.
 
-## `GET /api/projects/{projectId}/issues` (étendu)
+## `GET /api/projects/{projectId}/jira-issues` (étendu)
 
 Nouveau paramètre `unlinked` (booléen, défaut `false`) : ne garde que les tickets sans story liée
 dans le projet. Combinable avec `labelled`, `done`, `sort`, `dir`, `startAt`, `size`. Réponse

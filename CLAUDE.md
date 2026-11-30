@@ -1,7 +1,12 @@
 # spec-writer
 
 Outil local de rédaction de spécifications : front Angular 22, backend Quarkus 4 (Java 25), SQLite.
-La feature en cours est `specs/026-import-tel-quel/` (premier chantier de la refonte UX : un
+La feature en cours est `specs/027-accueil-stories/` (chantier 2 de la refonte UX : accueil « où
+j'en suis » sur `/`, conversation sur `/conversation` ; étape et action suivante d'une story par
+`StoryProgress` (domaine), servies par `GET /api/sessions` avec `lastActivityAt` ; tickets arrivés
+par le filtre `unlinked` de la vue Jira ; page Stories à deux onglets `/stories` et
+`/stories/tickets`, redirections de `/sessions` et `/jira` ; vocabulaire story / spécification),
+après `specs/026-import-tel-quel/` (premier chantier de la refonte UX : un
 ticket Jira importé tel quel en story liée sans version, `ImportJiraIssue.asIs`, texte complet dans
 `linked_jira_ticket.imported_text` V38 ; story « pas encore rédigée » (`written` des vues) ;
 rédaction par `StartQuestioning`, ticket modifié et `RefreshImportedText` ; la v1 passe le lien en

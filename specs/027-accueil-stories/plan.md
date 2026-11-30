@@ -14,7 +14,7 @@
   conversation préremplie et envoyée, mécanisme `history.state` de la 026), stories en cours (10,
   par dernière activité), tickets arrivés (10, total, `unlinked=true` sur la vue Jira existante).
   Aucune nouvelle route d'API pour l'accueil : `GET /api/sessions` et
-  `GET /api/projects/{id}/issues?unlinked=true&size=10`.
+  `GET /api/projects/{id}/jira-issues?unlinked=true&size=10`.
 - **Page Stories (US3)** : la page Spécifications devient `StoriesPage` (`/stories`) avec deux
   onglets : « Stories » (liste actuelle, filtre par étape) et « Tickets Jira » (`/stories/tickets`,
   la vue Jira actuelle sans changement de comportement). Redirections `/sessions` → `/stories`,

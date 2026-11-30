@@ -33,7 +33,7 @@ Relevé du code fait avant le plan : `SessionResource.list`, `SessionViews.Sessi
 ## R3. Tickets arrivés : la vue Jira filtrée sur les tickets non liés
 
 - **Décision** : `IssueFilters` gagne `unlinked` ; `SqliteListedIssues.filtered` ajoute
-  `and x.session_id is null`. `GET /api/projects/{id}/issues?unlinked=true&size=10` (tri par défaut,
+  `and x.session_id is null`. `GET /api/projects/{id}/jira-issues?unlinked=true&size=10` (tri par défaut,
   date de mise à jour décroissante ; filtres label et terminés de la 024 inchangés). Le total
   (`total` de la page) donne le « N tickets à reprendre ».
 - **Écart avec FR-006** (« les plus récemment créés ») : l'index Jira ne garde pas la date de
@@ -74,3 +74,15 @@ Relevé du code fait avant le plan : `SessionResource.list`, `SessionViews.Sessi
 Les E2E qui ouvrent `/` pour la conversation passent à `/conversation` ; ceux qui ouvrent
 `/sessions` ou `/jira` suivent la redirection ou visent les nouvelles adresses ; libellés du menu
 et de la page de liste adaptés.
+
+## R8. Écarts relevés à l'implémentation
+
+- **Visite guidée** : un arrêt « Où vous en êtes » s'ajoute en tête (13 arrêts au lieu de 12) ; les
+  arrêts de la conversation passent à `/conversation`, ceux de la liste et de la vue Jira à
+  `/stories` et `/stories/tickets`.
+- **Clé Jira dans le menu** : l'entrée « Tickets Jira » portait la clé du projet ; l'onglet ne la
+  porte plus, la vue la dit dans son texte d'introduction.
+- **Date de dernière activité** : une version créée compte comme activité de la story ; le tri
+  de `ManageSessions.list` en tient compte (avant : date de modification de la session seule).
+- **Liens perdus** : lus en une fois (`LostJiraLinks.sessions()`), comme la dernière version de
+  chaque session (`SpecificationRepository.latest`), pour garder la liste en une poignée de requêtes.
