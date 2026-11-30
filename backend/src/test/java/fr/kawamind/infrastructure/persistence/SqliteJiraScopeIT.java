@@ -96,7 +96,9 @@ class SqliteJiraScopeIT {
         lost.record(session, "AUR-12", T0);
         lost.record(session, "AUR-13", T0);
         assertThat(lost.find(session)).contains("AUR-13");
+        assertThat(lost.sessions()).contains(session);
         lost.clear(session);
+        assertThat(lost.sessions()).doesNotContain(session);
         assertThat(lost.find(session)).isEmpty();
     }
 }

@@ -138,6 +138,9 @@ public class SqliteListedIssues implements ListedIssues {
         if (!filters.done()) {
             sql.append(" and coalesce(k.status_category, '') <> 'done'");
         }
+        if (filters.unlinked()) {
+            sql.append(" and x.session_id is null");
+        }
         return sql.toString();
     }
 

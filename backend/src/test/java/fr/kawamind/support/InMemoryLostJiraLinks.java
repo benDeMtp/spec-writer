@@ -4,6 +4,7 @@ import fr.kawamind.domain.port.LostJiraLinks;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -20,6 +21,11 @@ public class InMemoryLostJiraLinks implements LostJiraLinks {
     @Override
     public Optional<String> find(UUID sessionId) {
         return Optional.ofNullable(lost.get(sessionId));
+    }
+
+    @Override
+    public Set<UUID> sessions() {
+        return Set.copyOf(lost.keySet());
     }
 
     @Override

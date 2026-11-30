@@ -49,4 +49,26 @@ class SessionViewsStoryTest {
         assertThat(SessionViews.summary(s, 2, null, fr.kawamind.domain.session.ImplementationStatus.DRAFT).written())
                 .isTrue();
     }
+
+    /** 027 : la liste dit l'étape, l'action suivante et la date de dernière activité de chaque story. */
+    @Test
+    void listeAvecEtapeActionEtActivite() {
+        Session s = Session.importedAsIs(UUID.randomUUID(), Project.DEFAULT_ID, NEED, "Conflits", T0);
+        LinkedJiraTicket t = LinkedJiraTicket.asIs(s.id(), "AUR-7", "https://jira/browse/AUR-7", "Story", T0, "h", "x", T0);
+        var listing = new fr.kawamind.domain.session.SessionListing(s.id(), s.projectId(), s.name(), s.state(),
+                s.updatedAt(), true, fr.kawamind.domain.session.ImplementationStatus.DRAFT);
+        Instant later = T0.plusSeconds(60);
+        var e = new fr.kawamind.application.session.ManageSessions.Entry(listing, 0, later);
+
+        SessionViews.SessionSummary sans = SessionViews.summary(e, t, null, false, false);
+        assertThat(sans.stage()).isEqualTo("NOT_WRITTEN");
+        assertThat(sans.nextAction()).isEqualTo("WRITE");
+        assertThat(sans.lastActivityAt()).isEqualTo(later);
+
+        assertThat(SessionViews.summary(e, t, null, true, false).stage()).isEqualTo("TICKET_CHANGED");
+        assertThat(SessionViews.summary(e, t, null, false, true).stage()).isEqualTo("JIRA_LINK_LOST");
+        var redigee = new fr.kawamind.application.session.ManageSessions.Entry(listing, 2, later);
+        assertThat(SessionViews.summary(redigee, t.localAhead(), null, false, false).nextAction()).isEqualTo("SEND_TO_JIRA");
+        assertThat(SessionViews.summary(redigee, null, null, false, false).stage()).isEqualTo("WRITTEN");
+    }
 }

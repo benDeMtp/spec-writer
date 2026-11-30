@@ -9,7 +9,11 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import tools.jackson.databind.json.JsonMapper;
@@ -102,6 +106,24 @@ public class SpecificationJpaRepository implements SpecificationRepository {
         Integer max = em.createQuery("select max(v.number) from SpecificationVersionEntity v where v.sessionId = :s",
                 Integer.class).setParameter("s", sessionId.toString()).getSingleResult();
         return max == null ? 0 : max;
+    }
+
+    /** 027 : une requête pour toutes les sessions de la liste. */
+    @Override
+    @Transactional
+    public Map<UUID, Latest> latest(Collection<UUID> sessionIds) {
+        Map<UUID, Latest> out = new HashMap<>();
+        if (sessionIds.isEmpty()) {
+            return out;
+        }
+        List<String> ids = sessionIds.stream().map(UUID::toString).toList();
+        // sans le contenu des versions : la liste n'en a pas besoin
+        em.createQuery("select v.sessionId, v.number, v.createdAt from SpecificationVersionEntity v"
+                        + " where v.sessionId in :ids and v.number ="
+                        + " (select max(w.number) from SpecificationVersionEntity w where w.sessionId = v.sessionId)",
+                Object[].class).setParameter("ids", ids).getResultList()
+                .forEach(r -> out.put(UUID.fromString((String) r[0]), new Latest((Integer) r[1], (Instant) r[2])));
+        return out;
     }
 
     private jakarta.persistence.TypedQuery<SpecificationVersionEntity> query(String jpql, UUID sessionId) {

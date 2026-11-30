@@ -40,9 +40,13 @@ class ManageSessionsTest {
     void listeTrieeParDateDeModificationDecroissante() {
         Session a = add("A");
         Session b = add("B");
+        assertThat(manage.list()).extracting(e -> e.session().name()).containsExactly("B", "A");
+        // 027 : une version créée compte comme activité de la story, même sans modifier la session
         versions.save(new SpecificationVersion(UUID.randomUUID(), a.id(), 1, Specs.valid(), "fp", VersionOrigin.GENERATED,
                 "md", clock.now()));
-        assertThat(manage.list()).extracting(e -> e.session().name()).containsExactly("B", "A");
+        assertThat(manage.list()).extracting(e -> e.session().name()).containsExactly("A", "B");
+        assertThat(manage.list().getFirst().lastActivityAt()).isEqualTo(clock.now());
+        assertThat(manage.list().get(1).lastActivityAt()).isEqualTo(b.updatedAt());
         manage.rename(a.id(), "A renommée");
         assertThat(manage.list()).extracting(e -> e.session().name()).containsExactly("A renommée", "B");
         assertThat(manage.list().getFirst().latestVersion()).isEqualTo(1);

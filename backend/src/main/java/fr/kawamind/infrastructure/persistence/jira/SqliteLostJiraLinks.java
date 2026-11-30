@@ -8,7 +8,9 @@ import jakarta.transaction.Transactional;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Ticket lié supprimé dans Jira, dans {@code lost_jira_link} (migration V36, research R8). */
 @ApplicationScoped
@@ -34,6 +36,14 @@ public class SqliteLostJiraLinks implements LostJiraLinks {
         List<String> rows = em.createNativeQuery("select issue_key from lost_jira_link where session_id = ?1")
                 .setParameter(1, sessionId.toString()).getResultList();
         return rows.stream().findFirst();
+    }
+
+    @Override
+    @Transactional
+    @SuppressWarnings("unchecked")
+    public Set<UUID> sessions() {
+        List<String> rows = em.createNativeQuery("select session_id from lost_jira_link").getResultList();
+        return rows.stream().map(UUID::fromString).collect(Collectors.toSet());
     }
 
     @Override

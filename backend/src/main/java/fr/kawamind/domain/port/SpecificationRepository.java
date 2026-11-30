@@ -1,7 +1,12 @@
 package fr.kawamind.domain.port;
 
 import fr.kawamind.domain.specification.SpecificationVersion;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,6 +30,20 @@ public interface SpecificationRepository {
 
     /** 0 si la session n'a pas encore de version. */
     int lastNumber(UUID sessionId);
+
+    /** Dernière version d'une session : son numéro et sa date de création (027). */
+    record Latest(int number, Instant createdAt) {
+    }
+
+    /** Dernière version de chacune des sessions données ; une session sans version est absente (027). */
+    default Map<UUID, Latest> latest(Collection<UUID> sessionIds) {
+        Map<UUID, Latest> out = new HashMap<>();
+        for (UUID id : sessionIds) {
+            list(id).stream().max(Comparator.comparingInt(SpecificationVersion::number))
+                    .ifPresent(v -> out.put(id, new Latest(v.number(), v.createdAt())));
+        }
+        return out;
+    }
 
     /**
      * Numéro de la prochaine version : jamais un numéro déjà attribué, même supprimé (research.md R8).

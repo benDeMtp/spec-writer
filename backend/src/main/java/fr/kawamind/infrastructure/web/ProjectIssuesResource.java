@@ -27,7 +27,8 @@ public class ProjectIssuesResource {
             @QueryParam("dir") String dir, @QueryParam("startAt") @DefaultValue("0") int startAt,
             @QueryParam("size") @DefaultValue("50") int size,
             @QueryParam("labelled") @DefaultValue("true") boolean labelled,
-            @QueryParam("done") @DefaultValue("false") boolean done) {
-        return listProjectIssues.run(projectId, IssueSort.parse(sort, dir), labelled, done, startAt, size);
+            @QueryParam("done") @DefaultValue("false") boolean done,
+            @QueryParam("unlinked") @DefaultValue("false") boolean unlinked) {
+        return listProjectIssues.run(projectId, IssueSort.parse(sort, dir), labelled, done, unlinked, startAt, size);
     }
 }

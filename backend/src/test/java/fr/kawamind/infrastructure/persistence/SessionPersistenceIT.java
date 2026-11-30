@@ -107,6 +107,30 @@ class SessionPersistenceIT {
                 VersionOrigin.GENERATED, "x", T0))).isInstanceOf(RuntimeException.class);
     }
 
+    /** 027 : la dernière version de chaque session (numéro et date), lue en une fois. */
+    @Test
+    void derniereVersionParSession() {
+        Session a = session();
+        Session b = session();
+        Session none = session();
+        sessions.save(a, Questionnaire.empty());
+        sessions.save(b, Questionnaire.empty());
+        sessions.save(none, Questionnaire.empty());
+        SpecificationContent content = Specs.valid();
+        versions.save(new SpecificationVersion(UUID.randomUUID(), a.id(), 1, content, "a1", VersionOrigin.GENERATED, "x", T0));
+        versions.save(new SpecificationVersion(UUID.randomUUID(), a.id(), 3, content, "a3", VersionOrigin.GENERATED, "x",
+                T0.plusSeconds(60)));
+        versions.save(new SpecificationVersion(UUID.randomUUID(), b.id(), 1, content, "b1", VersionOrigin.GENERATED, "x",
+                T0.plusSeconds(5)));
+
+        var latest = versions.latest(List.of(a.id(), b.id(), none.id()));
+
+        assertThat(latest.get(a.id())).isEqualTo(new SpecificationRepository.Latest(3, T0.plusSeconds(60)));
+        assertThat(latest.get(b.id())).isEqualTo(new SpecificationRepository.Latest(1, T0.plusSeconds(5)));
+        assertThat(latest).doesNotContainKey(none.id());
+        assertThat(versions.latest(List.of())).isEmpty();
+    }
+
     /** T110 : la sélection de connaissance et les écarts aux ADR sont relus à l'identique (research.md R24). */
     @Test
     void connaissanceEtEcartsAuxAdrRelus() {
