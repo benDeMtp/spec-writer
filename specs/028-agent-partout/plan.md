@@ -128,7 +128,7 @@ chargée par la coquille ; son état est dans `core/agent`.
 
 1. **Page de spécification** (R8) : la colonne de discussion est branchée par des sorties de
    composant dans une page de 1 800 lignes. Mitigation : le store remplace les sorties une à une ;
-   les E2E us11 doivent rester verts avant toute autre étape.
+   les E2E us14 doivent rester verts avant toute autre étape.
 2. **Bundle initial** : la moindre importation statique du fil dans la coquille dépasse le seuil.
    Mitigation : `@defer`, et la taille est vérifiée à chaque build du front.
 3. **Évaluation LLM** : la consigne change, donc l'évaluation doit être relancée avec le vrai

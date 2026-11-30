@@ -158,7 +158,7 @@ panneau. Les tests de la 011 sont repris dans ceux du panneau et de la page.
 
 **Risque** : c'est la partie la plus délicate, car la page de spécification fait 1 800 lignes et
 la discussion y est branchée par des sorties de composant. Le store remplace ces sorties ; les E2E
-de la 011 (us11) garantissent le parcours.
+de la 011 (us14) garantissent le parcours.
 
 ## R9 — La page Conversation devient la vue plein écran (Q2-A)
 
@@ -200,6 +200,6 @@ sur son champ de saisie à l'ouverture, Échap le ferme et rend le focus au bout
 - **E2E** : `us28-agent-partout.spec.ts` (panneau persistant d'une page à l'autre ; question
   depuis une version avec contexte affiché et trace ; conversation retrouvée depuis la story ;
   proposition de version depuis le panneau ; accueil) avec rejeux `e2e/fixtures/llm/28-*.json`
-  (marqueur `E2E-AGENT`). Adapter us10, us11, us15, us18, us27, qui passaient par la page
-  Conversation ou la colonne de discussion.
+  (marqueur `E2E-AGENT`). Adapter us13, us14, us15, us16, us18, us21, us27, qui passaient par la page
+  Conversation, son entrée de menu ou la colonne de discussion.
 - **Évaluation** : un cas « cette version » dans la suite d'évaluation, relancée (R5).
