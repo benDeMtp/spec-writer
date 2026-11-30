@@ -89,7 +89,7 @@ Relevé du code existant fait avant le plan : `ImportJiraIssue`, `Session`, `Sta
 ## R8. Première version d'une story liée
 
 - **Décision** : `GenerateSpecification` met le lien Jira à jour quand il crée une version d'une
-  session liée (`linked_version_number`, état `LOCAL_AHEAD`) : la spécification rédigée est en
+  session liée (état `LOCAL_AHEAD` ; `linked_version_number` reste 0, aucune version n'étant celle de Jira) : la spécification rédigée est en
   avance sur le ticket, comme après une modification acceptée (`AcceptAiEdit`).
 - **Page de spécification** : « Retour au questionnaire » est montré pour une session
   `JIRA_IMPORT` qui a des questions (masqué aujourd'hui pour toute session importée).

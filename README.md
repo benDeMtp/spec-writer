@@ -306,9 +306,17 @@ dit au lieu de proposer.
 
 La discussion est reprise à chaque retour sur la spécification ; **Nouvelle discussion** repart de
 zéro, l'ancienne reste dans la liste des conversations, avec la mention « Spécification : <nom> ».
-Une spécification implémentée ne se discute plus. Depuis un ticket Jira, **Discuter avec l'IA**
-importe le ticket (ou ouvre sa spécification s'il est déjà importé) et ouvre la discussion. La
-fusion d'un conflit avec Jira reste une proposition directe.
+Une spécification implémentée ne se discute plus. La fusion d'un conflit avec Jira reste une
+proposition directe.
+
+Depuis un ticket Jira, **Importer** reprend le ticket tel quel, en story liée : son texte entier,
+son lien, son état, sans appel à GitHub Copilot ni consentement Copilot (seul le label de
+reconnaissance est posé dans Jira). Un ticket déjà importé ouvre sa story. La story s'affiche
+« Pas encore rédigée » dans les listes ; sur sa page, **Rédiger la spécification** lance le
+questionnaire, avec des questions déduites du texte du ticket (**Terminer le questionnaire** passe
+les questions restantes en hypothèses), et **Discuter avec l'IA** ouvre une conversation de l'agent
+à propos de la story. Si le ticket change dans Jira avant la rédaction, la story le signale et
+**Reprendre le texte du ticket** le met à jour.
 
 Supprimer une spécification qui a des discussions propose la case **Supprimer aussi ses
 discussions**, cochée par défaut ; décochée, elles restent dans la liste, marquées « spécification

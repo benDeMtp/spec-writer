@@ -36,7 +36,7 @@ importedAsIs ──StartQuestioning──▶ QUESTIONING ──(réponses / Term
 
 | Champ | Import tel quel | Après la v1 |
 |---|---|---|
-| `linked_version_number` | 0 | numéro de la version |
+| `linked_version_number` | 0 | 0 (aucune version n'est celle de Jira) |
 | `sync_state` | `IN_SYNC` | `LOCAL_AHEAD` |
 | `last_known_updated`, empreinte | ceux du ticket à l'import (ou à la reprise du texte) | inchangés |
 | `imported_text` | description convertie, entière | inchangé |
@@ -47,4 +47,4 @@ importedAsIs ──StartQuestioning──▶ QUESTIONING ──(réponses / Term
   absent), + `ticketChanged` (booléen, story sans version seulement).
 - `SessionSummary` (liste) : + `written`.
 - `ListedIssue` (vue Jira) : + `written` (null si le ticket n'est pas lié).
-- Agents (MCP) `get_feature` : `version` nul et `written: false` pour une story sans version.
+- Agents (MCP) `get_feature` : `version: 0` et `written: false` pour une story sans version.

@@ -33,5 +33,5 @@ Routes sous cookie de session ; écritures vérifiées par `Origin`.
 
 ## Agents de code : `get_feature`
 
-- Story sans version : `{ title, jiraIssueKey, jiraTicket, version: null, written: false,
+- Story sans version : `{ title, jiraIssueKey, jiraTicket, version: 0, written: false,
   markdown: <texte du ticket>, tasks: [] }`, jamais `NOT_FOUND`.
