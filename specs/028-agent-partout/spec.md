@@ -63,8 +63,7 @@ liste des stories : le panneau et la réponse sont toujours là ; le fermer, le 
 
 ### User Story 2 - L'agent sait ce que je regarde (Priority: P1)
 
-Quand l'utilisateur pose une question depuis une story, une version, un ticket Jira ou une page de
-la connaissance, l'agent reçoit ce que l'écran montre (le nom, l'étape et le texte de la story, la
+Quand l'utilisateur pose une question depuis une story, une version ou un ticket Jira, l'agent reçoit ce que l'écran montre (le nom, l'étape et le texte de la story, la
 version affichée, le texte du ticket…) et en tient compte sans qu'on le lui redise. Le panneau
 affiche en clair ce que l'agent « voit » (par exemple « Story AUR-7 · Conflits, v3 »). L'utilisateur
 peut retirer ce contexte pour une question qui n'a rien à voir.
@@ -163,7 +162,7 @@ question partie ; l'accueil reste affiché.
 - **FR-003**: Le panneau MUST rester ouvert, avec sa conversation et une éventuelle réponse en cours, quand l'utilisateur change de page.
 - **FR-004**: L'état ouvert ou fermé du panneau MUST être retrouvé à la relance de l'outil.
 - **FR-005**: Le panneau MUST offrir tout ce que le fil de conversation offre aujourd'hui : envoi, réponse en flux, étapes de recherche, sources citées, incohérences, arrêt, rédaction du besoin, analyse de périmètre.
-- **FR-006**: Chaque écran qui montre un objet MUST déclarer son contexte : story (nom, étape, clé Jira, texte du ticket si pas encore rédigée), version de spécification (story, numéro, contenu), ticket Jira (clé, titre, texte), page de connaissance (ADR, document) ; les autres écrans déclarent le projet seul.
+- **FR-006**: Chaque écran qui montre un objet MUST déclarer son contexte : story (nom, étape, clé Jira, texte du ticket si pas encore rédigée), version de spécification (story, numéro, contenu), ticket Jira (clé, titre, texte) ; les autres écrans, dont les pages de la connaissance du projet qui listent plusieurs objets, déclarent le projet seul.
 - **FR-007**: Le panneau MUST afficher en clair le contexte qui partira avec la prochaine question.
 - **FR-008**: L'utilisateur MUST pouvoir retirer le contexte avant d'envoyer ; retiré, il reste retiré tant que l'utilisateur reste sur le même écran.
 - **FR-009**: L'agent MUST recevoir le contexte avec la question et en tenir compte ; le contenu transmis compte comme une source citable.
@@ -203,4 +202,5 @@ question partie ; l'accueil reste affiché.
 - Le consentement Copilot reste demandé comme aujourd'hui, au premier envoi.
 - Les conversations existantes, y compris les discussions 011, sont reprises telles quelles.
 - La page de présentation des séances (021) et l'assistant de premier lancement (018) restent sans agent : l'un est projeté devant des tiers, l'autre précède la configuration.
+- Aucun écran ne montre aujourd'hui un seul ADR ou un seul document : les pages de la connaissance déclarent le projet seul ; un écran d'objet ajouté plus tard déclarera son contexte de la même façon.
 - La largeur à partir de laquelle le panneau passe par-dessus l'écran est un choix de conception, fixé au plan.
