@@ -12,9 +12,11 @@ export function mentionLabel(m: MentionState): string {
     case 'TRANSMITTED':
       return 'transmis à l’IA';
     case 'PARTIAL':
-      return `transmis en partie (environ ${m.transmittedShare} %)`;
+      return m.explored
+        ? 'trop long : sera lu par extraction ciblée'
+        : `transmis en partie (environ ${m.transmittedShare} %)`;
     case 'NO_ROOM':
-      return 'non transmis : plus de place';
+      return m.explored ? 'plus de place : sera lu par extraction ciblée' : 'non transmis : plus de place';
     case 'AMBIGUOUS':
       return 'ambigu : précisez le document';
     case 'NOT_FOUND':

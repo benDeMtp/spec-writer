@@ -73,6 +73,37 @@ public class AgentTools {
         }
     }
 
+    @Tool(name = "explore_document", value = "Lit en entier un long document du projet pour une question précise et "
+            + "en rend les passages utiles, recopiés mot pour mot, en sources numérotées à citer par leur numéro. "
+            + "À utiliser quand une recherche a trouvé le bon document mais que ses extraits ne suffisent pas. "
+            + "Compte comme une recherche ; peut être rappelé avec une autre question.")
+    @ToolInputGuardrails(SearchCap.class)
+    public String exploreDocument(
+            @P("Référence du document ou d'une de ses sections, telle que la donne une source (attribut ref).")
+            String ref,
+            @P("La question précise à laquelle le document doit répondre (de 3 à 500 caractères).") String question,
+            InvocationParameters parameters) {
+        TurnTools turn = turn(parameters);
+        if (turn.cancelled()) {
+            return "";
+        }
+        long start = System.nanoTime();
+        try {
+            TurnTools.Explored explored = turn.explore(ref == null ? "" : ref.strip(), question == null ? "" : question);
+            if (explored.refusal() != null) {
+                return "<exploration-refusee>" + UserMessages.data(explored.refusal()) + "</exploration-refusee>";
+            }
+            return UserMessages.found(new TurnTools.Found(explored.sources(), List.of()), turn.stepsLeft());
+        } catch (DomainException e) {
+            return error(e.userMessage());
+        } catch (RuntimeException e) {
+            LOG.warnf("Outil explore_document : échec (%s)", e.getClass().getSimpleName());
+            return error(FAILED);
+        } finally {
+            LOG.infof("Outil explore_document : %d ms", (System.nanoTime() - start) / 1_000_000);
+        }
+    }
+
     @Tool(name = "analyze_perimeter", value = "Analyse exhaustive des sources du code du projet pour une évolution : "
             + "recense les modules qui contiennent les termes, propage par les dépendances et qualifie chaque module. "
             + "À utiliser pour une question de périmètre, de modules touchés, de tâches techniques ou de ce qu'il "

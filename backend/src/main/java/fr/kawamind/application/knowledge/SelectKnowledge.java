@@ -2,6 +2,7 @@ package fr.kawamind.application.knowledge;
 
 import fr.kawamind.domain.attachment.Attachment;
 import fr.kawamind.domain.error.DomainException;
+import fr.kawamind.domain.exploration.ExplorationRequest;
 import fr.kawamind.domain.knowledge.AdrNumber;
 import fr.kawamind.domain.knowledge.AdrStatus;
 import fr.kawamind.domain.knowledge.ArchitectureModel.DeploymentFact;
@@ -179,9 +180,10 @@ public class SelectKnowledge implements SessionKnowledge {
         StoryFamily.Family family = families.of(session);
         List<ProjectKnowledge.Entry> entries = new ArrayList<>(roles(session.projectId(), budget));
         // les documents désignés avec @ passent avant la recherche, après la fiche générale (007)
+        List<Pending> pending = new ArrayList<>();
         List<ProjectKnowledge.Entry> mentioned = mentioned(session.projectId(), session.need().text(),
                 answers.stream().map(QuestionAndAnswer::answer).toList(), instruction, attached(session.id()), budget,
-                Math.min(budget.mentionedText(), left(budget, sheet, entries)));
+                Math.min(budget.mentionedText(), left(budget, sheet, entries)), pending);
         entries.addAll(mentioned);
         Set<String> designated = new LinkedHashSet<>(mentioned.stream().map(ProjectKnowledge.Entry::ref).toList());
         // la fiche générale l'emporte : les ADR prennent ce qui reste sous le plafond (004, FR-017)
@@ -189,11 +191,18 @@ public class SelectKnowledge implements SessionKnowledge {
         entries.addAll(adrs(session, searches, cited, budget.adrPart(), adrBudget, designated));
         // les documents prennent ce que laissent la fiche et les ADR (006, research.md R6)
         int documentBudget = Math.min(budget.documentText(), left(budget, sheet, entries));
-        entries.addAll(documents(session, searches, budget.documentPart(), documentBudget, designated));
+        List<ProjectKnowledge.Entry> found = documents(session, searches, budget.documentPart(), documentBudget,
+                designated);
+        entries.addAll(found);
+        // un document trouvé coupé sera lu par extraction ciblée (025, research.md R1)
+        found.stream().filter(SelectKnowledge::truncated)
+                .forEach(e -> full(session.projectId(), e.ref(), Map.of()).ifPresent(f -> pending.add(
+                        new Pending(f, ExplorationRequest.Kind.FOUND, budget.documentPart(), true))));
         entries.addAll(tickets(session, family, searches, budget.ticketText()));
         entries = withProvenance(session.projectId(), entries);
         ProjectKnowledge selected = new ProjectKnowledge(sheet.generalSheet(), sheet.sheetUpdatedAt(), entries,
-                List.of(), List.of(), List.of(), subtasks(session, family, budget.subtaskText()), budget.total());
+                List.of(), List.of(), List.of(), subtasks(session, family, budget.subtaskText()), budget.total())
+                .withToExplore(requests(session.projectId(), pending));
         if (!architecture) {
             return selected;
         }
@@ -247,6 +256,16 @@ public class SelectKnowledge implements SessionKnowledge {
      */
     public List<ProjectKnowledge.Entry> mentioned(UUID projectId, String need, List<String> answers, String instruction,
             List<Attachment> joined, KnowledgeBudget sizes, int budget) {
+        return mentioned(projectId, need, answers, instruction, joined, sizes, budget, null);
+    }
+
+    /**
+     * Comme {@link #mentioned(UUID, String, List, String, List, KnowledgeBudget, int)}, en notant dans
+     * {@code pending} les documents coupés ou sans place, à explorer (025, research.md R1) ; la
+     * transmission ne change pas.
+     */
+    private List<ProjectKnowledge.Entry> mentioned(UUID projectId, String need, List<String> answers,
+            String instruction, List<Attachment> joined, KnowledgeBudget sizes, int budget, List<Pending> pending) {
         boolean written = Mentions.mayContain(need, instruction) || Mentions.mayContain(answers.toArray(String[]::new));
         if (budget <= 0 || !written && joined.isEmpty()) {
             return List.of();
@@ -261,7 +280,12 @@ public class SelectKnowledge implements SessionKnowledge {
         List<ProjectKnowledge.Entry> chosen = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
         int left = budget;
+        boolean stopped = false;
+        int counted = 0;
         for (Mentionable d : designated) {
+            if (stopped && (pending == null || d.kind() == MentionKind.ADR)) {
+                continue;
+            }
             int part = mentionPart(sizes, chosen.isEmpty(), left);
             Optional<ProjectKnowledge.Entry> entry = switch (d.kind()) {
                 case ADR -> designatedAdr(d, adrs, part);
@@ -271,13 +295,25 @@ public class SelectKnowledge implements SessionKnowledge {
             if (entry.isEmpty() || !seen.add(entry.get().ref())) {
                 continue;
             }
+            ExplorationRequest.Kind kind = d.kind() == MentionKind.ATTACHMENT ? ExplorationRequest.Kind.ATTACHED
+                    : ExplorationRequest.Kind.DESIGNATED;
             int size = entry.get().title().length() + entry.get().text().length();
-            if (size > left) {
-                break;
+            if (stopped || size > left) {
+                // sans place : lu par extraction ciblée s'il le peut, plus rien n'est transmis entier
+                stopped = true;
+                if (pending != null && d.kind() != MentionKind.ADR) {
+                    full(projectId, d.ref(), byRef).ifPresent(f -> pending.add(
+                            new Pending(f, kind, sizes.mentionedPart(), false)));
+                }
+            } else {
+                chosen.add(entry.get().withDesignated());
+                left -= size;
+                if (pending != null && d.kind() != MentionKind.ADR && truncated(entry.get())) {
+                    full(projectId, d.ref(), byRef).ifPresent(f -> pending.add(
+                            new Pending(f, kind, sizes.mentionedPart(), true)));
+                }
             }
-            chosen.add(entry.get().withDesignated());
-            left -= size;
-            if (chosen.size() == MAX_MENTIONED) {
+            if (++counted == MAX_MENTIONED) {
                 break;
             }
         }
@@ -337,6 +373,63 @@ public class SelectKnowledge implements SessionKnowledge {
     /** Document joint vu comme un document désigné : référence {@code joint:<nom>}, chemin = nom du fichier. */
     static Mentionable joined(String ref, String title, String fileName, int chars) {
         return new Mentionable(MentionKind.ATTACHMENT, ref, title, fileName, chars);
+    }
+
+    /**
+     * Document entier d'un dossier synchronisé ou d'une page recomposée, pour l'outil d'exploration de
+     * l'agent (025, US2) : une référence de section est ramenée à son document ; {@code part} est la
+     * place de ses passages parmi les sources d'un tour. Vide pour un document joint ou inconnu.
+     */
+    public Optional<ExplorationRequest> wholeDocument(UUID projectId, String ref) {
+        if (ref == null || ref.isBlank() || ref.startsWith(Attachment.REF_PREFIX)) {
+            return Optional.empty();
+        }
+        int hash = ref.startsWith(DOCUMENTS_PREFIX) ? ref.lastIndexOf('#') : ref.indexOf('#');
+        String doc = hash > 0 ? ref.substring(0, hash) : ref;
+        int part = budget().conversationSources() / 2;
+        return document(projectId, doc, Integer.MAX_VALUE / 2)
+                .map(e -> withProvenance(projectId, List.of(e)).getFirst())
+                .map(e -> new ExplorationRequest(e.ref(), e.title(), ExplorationRequest.Kind.FOUND, e.text(),
+                        e.provenance(), part, false, e.contentHash()));
+    }
+
+    /** Document à explorer, avant sa provenance (025). */
+    private record Pending(ProjectKnowledge.Entry whole, ExplorationRequest.Kind kind, int part, boolean cut) {
+    }
+
+    /** Un document coupé à une section porte la marque {@link #DOCUMENT_TRUNCATED}. */
+    static boolean truncated(ProjectKnowledge.Entry e) {
+        return e.text().endsWith(DOCUMENT_TRUNCATED);
+    }
+
+    /** Le document entier, joint ou relu, pour son exploration (025, research.md R1). */
+    private Optional<ProjectKnowledge.Entry> full(UUID projectId, String ref, Map<String, Attachment> joined) {
+        Attachment a = joined.get(ref);
+        if (a != null) {
+            return Optional.of(new ProjectKnowledge.Entry(KnowledgeKind.DOC_SECTION, null, a.ref(), 0, a.title(), null,
+                    false, a.text(), KnowledgeItem.hash(a.title(), a.text())));
+        }
+        return document(projectId, ref, Integer.MAX_VALUE / 2);
+    }
+
+    /** Demandes d'exploration, avec la provenance de chaque document (016). */
+    private List<ExplorationRequest> requests(UUID projectId, List<Pending> pending) {
+        if (pending.isEmpty()) {
+            return List.of();
+        }
+        List<ProjectKnowledge.Entry> withSources = withProvenance(projectId,
+                pending.stream().map(Pending::whole).toList());
+        List<ExplorationRequest> out = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        for (int i = 0; i < pending.size(); i++) {
+            Pending p = pending.get(i);
+            ProjectKnowledge.Entry e = withSources.get(i);
+            if (seen.add(e.ref())) {
+                out.add(new ExplorationRequest(e.ref(), e.title(), p.kind(), e.text(), e.provenance(), p.part(),
+                        p.cut(), e.contentHash()));
+            }
+        }
+        return out;
     }
 
     /** Document joint, coupé à une section au-delà de {@code part} (titre compris), comme un document relu. */

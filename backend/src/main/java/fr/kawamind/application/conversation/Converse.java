@@ -79,6 +79,8 @@ public class Converse {
     /** Analyse de périmètre dans les sources du code (013) ; nulle : l'agent ne la propose pas. */
     private final AnalyzePerimeter perimeter;
     private final PerimeterRepository perimeters;
+    /** Exploration d'un document par l'agent (025) ; nulle : l'outil répond qu'elle est indisponible. */
+    private final fr.kawamind.application.exploration.ExploreDocument explorer;
 
     public Converse(ProjectRepository projects, ConversationRepository conversations, ConversationLlm llm,
             ConversationSearch search, ModelCapacities capacities, ConsentPolicy consent, OperationRegistry operations,
@@ -114,6 +116,17 @@ public class Converse {
             ConsentPolicy consent, OperationRegistry operations, TurnEvents events, ClockPort clock, IdGenerator ids,
             Executor executor, DiscussSpecification discussions, AnalyzePerimeter perimeter,
             PerimeterRepository perimeters) {
+        this(projects, conversations, llm, search, designated, capacities, consent, operations, events, clock, ids,
+                executor, discussions, perimeter, perimeters, null);
+    }
+
+    /** Avec l'exploration d'un document à la demande de l'agent (025, US2). */
+    public Converse(ProjectRepository projects, ConversationRepository conversations, ConversationLlm llm,
+            ConversationSearch search, DesignatedDocuments designated, ModelCapacities capacities,
+            ConsentPolicy consent, OperationRegistry operations, TurnEvents events, ClockPort clock, IdGenerator ids,
+            Executor executor, DiscussSpecification discussions, AnalyzePerimeter perimeter,
+            PerimeterRepository perimeters, fr.kawamind.application.exploration.ExploreDocument explorer) {
+        this.explorer = explorer;
         this.perimeter = perimeter;
         this.perimeters = perimeters;
         this.discussions = discussions;
@@ -348,6 +361,39 @@ public class Converse {
             thinking.stage(Thinking.Stage.PLAN);
             List<String> notCompared = sources.notCompared();
             return new Found(numbered, notCompared.subList(before, notCompared.size()));
+        }
+
+        @Override
+        public synchronized Explored explore(String ref, String question) {
+            if (cancelled()) {
+                return Explored.refused("réponse arrêtée");
+            }
+            if (stepsLeft() <= 0) {
+                return Explored.refused("étapes épuisées");
+            }
+            if (explorer == null) {
+                return Explored.refused("exploration indisponible");
+            }
+            UUID turn = progress.answer.id();
+            thinking.flush();
+            fr.kawamind.application.exploration.ExploreDocument.Result r = explorer.run(projectId, ref, question);
+            if (r.refusal() != null && r.request() == null) {
+                thinking.stage(Thinking.Stage.PLAN);
+                return Explored.refused(r.refusal());
+            }
+            List<ConversationSearch.Found> found = r.exploration().passages().stream()
+                    .map(p -> new ConversationSearch.Found(SourceKind.DOC_SECTION, r.request().ref() + "#" + p.section(),
+                            p.sectionTitle(), p.text(), r.request().provenance()))
+                    .toList();
+            List<TurnSource> numbered = sources.add(found);
+            // l'étape est montrée comme une recherche : « Exploration de <titre> : <question> »
+            SearchStep step = new SearchStep(++progress.steps, "Exploration de " + r.request().title() + " : "
+                    + question.strip(), Set.of(SourceKind.DOC_SECTION), numbered.size());
+            conversations.saveStep(turn, step);
+            events.publish(turn, new Event.Step(step));
+            thinking.stage(Thinking.Stage.PLAN);
+            return r.refusal() != null ? Explored.refused(r.refusal())
+                    : new Explored(r.request().title(), numbered, null);
         }
 
         @Override

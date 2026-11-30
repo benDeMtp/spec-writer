@@ -242,7 +242,7 @@ class MentionQueriesTest {
     @Test
     void aucunModeleProposeSiRienNeSuffitOuSiToutPasse() {
         ModelCapacities capacities = models(32_000, GRAND, ENORME);
-        doc("Lot/Immense.docx", "Immense", 60_000);
+        doc("Lot/Immense.docx", "Immense", 150_000);
         assertThat(states(with(capacities), "@Immense").getFirst().state()).isEqualTo(State.PARTIAL);
         assertThat(states(with(capacities), "@Immense").getFirst().betterModel()).isNull();
         assertThat(states(with(capacities), "@FAQ_Aurora_Features").getFirst().betterModel()).isNull();
@@ -255,6 +255,16 @@ class MentionQueriesTest {
                 .satisfies(m -> assertThat(m.betterModel()).isNull());
         // sans modèle connu, rien à proposer
         assertThat(states(queries, "@Aurora_Matrice_Regles_Gestion_Activites_1").getFirst().betterModel()).isNull();
+    }
+
+    /** T020 (025) : à la rédaction, un document coupé ou sans place sera lu par extraction ciblée. */
+    @Test
+    void unDocumentCoupeSeraLuParExtractionCiblee() {
+        doc("Lot/Immense.docx", "Immense", 150_000);
+        MentionState immense = states(with(models(32_000)), "@Immense").getFirst();
+        assertThat(immense.state()).isEqualTo(State.PARTIAL);
+        assertThat(immense.explored()).isTrue();
+        assertThat(states(with(models(32_000)), "@FAQ_Aurora_Features").getFirst().explored()).isFalse();
     }
 
     @Test

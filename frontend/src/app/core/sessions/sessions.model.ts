@@ -181,6 +181,24 @@ export interface Specification {
   sourceDeviations?: SourceDeviation[];
   /** Questions sans réponse ni valeur par défaut (021) ; absentes des versions antérieures. */
   openQuestions?: OpenQuestion[];
+  /** Documents lus par extraction ciblée (025) ; absents des versions antérieures. */
+  explorations?: ExploredDocument[];
+}
+
+/** Document lu par extraction ciblée (025, data-model) : sans contenu. */
+export interface ExploredDocument {
+  ref: string;
+  title: string;
+  model: string | null;
+  /** Motif du repli sur le modèle de la génération : NOT_SET, UNAVAILABLE, NOT_QUALIFIED. */
+  fallback: string | null;
+  outcome: 'EXPLORED' | 'NOTHING' | 'FAILED';
+  passages: number;
+  discarded: number;
+  overflow: number;
+  reused: boolean;
+  reusedAt: string | null;
+  failure: string | null;
 }
 
 /** Rattachement d'un point à un élément de la version (021) : use case et étape, scénario, exigence, résumé. */

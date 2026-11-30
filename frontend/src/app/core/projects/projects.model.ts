@@ -269,6 +269,8 @@ export interface MentionState {
   transmittedShare: number;
   /** Modèle autorisé le moins coûteux qui transmettrait le document en entier (008), s'il y en a un. */
   betterModel?: BetterModel | null;
+  /** 025 : coupé ou sans place, lu par extraction ciblée à la rédaction. */
+  explored?: boolean;
 }
 
 export interface BetterModel {

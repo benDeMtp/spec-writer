@@ -57,7 +57,19 @@ import fr.kawamind.application.knowledge.ReadDocFile;
 import fr.kawamind.application.knowledge.RelatedIssuesStore;
 import fr.kawamind.application.knowledge.ReportSubtasks;
 import fr.kawamind.application.knowledge.ProvenanceResolver;
+import fr.kawamind.application.exploration.ExplorationModel;
+import fr.kawamind.application.exploration.ExploreKnowledge;
+import fr.kawamind.application.exploration.ExploreDocument;
+import fr.kawamind.application.exploration.ExploringKnowledge;
+import fr.kawamind.application.exploration.ManageExplorationModel;
+import fr.kawamind.application.exploration.QualifyModel;
+import fr.kawamind.domain.port.ExplorationModelSetting;
+import fr.kawamind.domain.port.QualificationStore;
+import fr.kawamind.infrastructure.exploration.ExplorationCorpus;
 import fr.kawamind.application.knowledge.SelectKnowledge;
+import fr.kawamind.domain.port.ExplorationCache;
+import fr.kawamind.domain.port.ExplorationLlm;
+import fr.kawamind.infrastructure.llm.ExplorationPrompt;
 import fr.kawamind.application.knowledge.SessionKnowledge;
 import fr.kawamind.application.knowledge.StoryFamily;
 import fr.kawamind.application.knowledge.SynchronizeKnowledge;
@@ -318,13 +330,14 @@ public class UseCaseProducer {
             ConsentPolicy consent, OperationRegistry operations, TurnEvents events, ClockPort clock, IdGenerator ids,
             AnalyzeArchitecture analyze, DocSourceRepository docSources, DocumentFolder folder,
             ConversationAttachmentRepository attachments, DiscussSpecification discussions, AnalyzePerimeter perimeter,
-            PerimeterRepository perimeters, ProvenanceResolver provenance) {
+            PerimeterRepository perimeters, ProvenanceResolver provenance, ExploreKnowledge explore) {
         SelectKnowledge select = new SelectKnowledge(projects, index, embedding, analyze, StoryFamily.none(), docSources,
                 folder, capacities, null, provenance);
         return new Converse(projects, conversations, llm,
                 new ConversationSearch(index, embedding, specifications, provenance),
                 new DesignatedDocuments(select, attachments), capacities, consent, operations, events, clock, ids,
-                task -> Thread.ofVirtual().name("conversation").start(task), discussions, perimeter, perimeters);
+                task -> Thread.ofVirtual().name("conversation").start(task), discussions, perimeter, perimeters,
+                new ExploreDocument(select::wholeDocument, explore, consent));
     }
 
     /** Analyse de périmètre dans les sources du code (013). */
@@ -339,7 +352,7 @@ public class UseCaseProducer {
     @Produces
     @ApplicationScoped
     ProposeRevision proposeRevision(SessionRepository sessions, SpecificationRepository versions,
-            ConversationRepository conversations, DiscussSpecification discussions, SessionKnowledge knowledge,
+            ConversationRepository conversations, DiscussSpecification discussions, @Drafting SessionKnowledge knowledge,
             ConversationLlm llm, ModelCapacities capacities, ConsentPolicy consent, OperationRegistry operations,
             TurnEvents events, ProposalStore proposals, ClockPort clock, IdGenerator ids, PerimeterRepository perimeters,
             InterviewRepository interviews) {
@@ -493,6 +506,49 @@ public class UseCaseProducer {
                 attachments, provenance);
     }
 
+    /** Connaissance des opérations qui rédigent : la sélection, puis l'exploration (025, research.md R1). */
+    @Produces
+    @ApplicationScoped
+    @Drafting
+    SessionKnowledge draftingKnowledge(SessionKnowledge select, ExploreKnowledge explore, ConsentPolicy consent) {
+        return new ExploringKnowledge(select, explore, consent);
+    }
+
+    /** Modèle d'exploration des documents (025, research.md R11). */
+    @Produces
+    @ApplicationScoped
+    ExplorationModel explorationModel(ModelCapacities capacities, SettingsRepository settings,
+            ExplorationModelSetting setting, QualificationStore qualifications) {
+        return new ExplorationModel(capacities, () -> settings.copilot().availableModels(), setting, qualifications,
+                ExplorationPrompt.fingerprint());
+    }
+
+    /** Réglage du modèle d'exploration (025, US3). */
+    @Produces
+    @ApplicationScoped
+    ManageExplorationModel manageExplorationModel(ExplorationModel model, ExplorationModelSetting setting,
+            SettingsRepository settings, ModelCapacities capacities) {
+        return new ManageExplorationModel(model, setting, () -> settings.copilot().availableModels(), capacities::all,
+                ExplorationCorpus::local);
+    }
+
+    /** Qualification locale d'un modèle (025, US5), sur un fil virtuel. */
+    @Produces
+    @ApplicationScoped
+    QualifyModel qualifyModel(ExplorationLlm llm, QualificationStore store, ManageExplorationModel manage,
+            ExplorationModel model, SettingsRepository settings, ClockPort clock) {
+        return new QualifyModel(llm, store, manage, model, () -> settings.copilot().availableModels(),
+                ExplorationCorpus::local, clock, task -> Thread.ofVirtual().name("qualification").start(task));
+    }
+
+    /** Exploration des documents coupés ou sans place (025), 4 en même temps au plus (research.md R5). */
+    @Produces
+    @ApplicationScoped
+    ExploreKnowledge exploreKnowledge(ExplorationLlm llm, ExplorationCache cache, ExplorationModel model,
+            ClockPort clock) {
+        return new ExploreKnowledge(llm, cache, model, clock, ExplorationPrompt.fingerprint(), 4);
+    }
+
     /** Source, date et niveau de fiabilité des extraits transmis à l'IA (016, research.md R5). */
     @Produces
     @ApplicationScoped
@@ -582,7 +638,7 @@ public class UseCaseProducer {
     @Produces
     @ApplicationScoped
     GenerateSpecification generateSpecification(SessionRepository sessions, SpecificationRepository versions,
-            LlmClient llm, ConsentPolicy consent, ClockPort clock, IdGenerator ids, SessionKnowledge knowledge,
+            LlmClient llm, ConsentPolicy consent, ClockPort clock, IdGenerator ids, @Drafting SessionKnowledge knowledge,
             OperationRegistry operations, PerimeterRepository perimeters) {
         return new GenerateSpecification(sessions, versions, llm, consent, clock, ids, toolVersion, knowledge, operations,
                 perimeters);
@@ -712,7 +768,7 @@ public class UseCaseProducer {
     @Produces
     @ApplicationScoped
     ProposeAiEdit proposeAiEdit(SessionRepository sessions, SpecificationRepository versions, LlmClient llm,
-            ConsentPolicy consent, ProposalStore proposals, SessionKnowledge knowledge, OperationRegistry operations) {
+            ConsentPolicy consent, ProposalStore proposals, @Drafting SessionKnowledge knowledge, OperationRegistry operations) {
         return new ProposeAiEdit(sessions, versions, llm, consent, proposals, knowledge, operations);
     }
 
@@ -801,7 +857,7 @@ public class UseCaseProducer {
     @ApplicationScoped
     ImportJiraIssue importJiraIssue(IssueTracker tracker, JiraAccess jira, WikiMarkup markup, LlmClient llm,
             ConsentPolicy consent, SessionRepository sessions, ProjectRepository projects, SpecificationRepository versions,
-            LinkedTicketRepository tickets, ClockPort clock, IdGenerator ids, SessionKnowledge knowledge,
+            LinkedTicketRepository tickets, ClockPort clock, IdGenerator ids, @Drafting SessionKnowledge knowledge,
             JiraLabelling labelling) {
         return new ImportJiraIssue(tracker, jira, markup, llm, consent, sessions, projects, versions, tickets, clock,
                 ids, knowledge, labelling);

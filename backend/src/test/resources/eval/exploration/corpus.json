@@ -1,0 +1,104 @@
+[
+  {
+    "id": "M01",
+    "title": "Règles de gestion des rendez-vous",
+    "document": "docs/M01.md",
+    "demand": "Que se passe-t-il quand un rendez-vous déplacé chevauche une tâche planifiée ?",
+    "facts": [
+      {
+        "id": "M01-F1",
+        "phrase": "Lorsqu'une modification de rendez-vous crée un chevauchement avec une tâche planifiée, le commercial est alerté et la tâche planifiée reste prioritaire."
+      },
+      {
+        "id": "M01-F2",
+        "phrase": "Un rendez-vous en conflit non résolu sous 24 heures est signalé au responsable d'agence."
+      }
+    ]
+  },
+  {
+    "id": "M02",
+    "title": "Cahier des règles de facturation",
+    "document": "docs/M02.md",
+    "demand": "Comment est traité un avoir émis après la clôture comptable ?",
+    "facts": [
+      {
+        "id": "M02-F1",
+        "phrase": "Un avoir émis après la clôture comptable est rattaché à la période suivante et signalé au contrôle de gestion."
+      },
+      {
+        "id": "M02-F2",
+        "phrase": "Le montant d'un avoir ne peut jamais dépasser celui de la facture d'origine."
+      }
+    ]
+  },
+  {
+    "id": "M03",
+    "title": "Règlement des congés et absences",
+    "document": "docs/M03.md",
+    "demand": "Quelles sont les règles de report des congés non pris ?",
+    "facts": [
+      {
+        "id": "M03-F1",
+        "phrase": "Les congés non pris au 31 mai sont reportés dans la limite de cinq jours, sauf accord écrit du manager."
+      },
+      {
+        "id": "M03-F2",
+        "phrase": "Au-delà de cinq jours, le solde non pris est perdu sans indemnité."
+      }
+    ]
+  },
+  {
+    "id": "M04",
+    "title": "Procédure de livraison des commandes",
+    "document": "docs/M04.md",
+    "demand": "Que fait le transporteur quand le destinataire est absent ?",
+    "facts": [
+      {
+        "id": "M04-F1",
+        "phrase": "En l'absence du destinataire, le transporteur dépose un avis de passage et propose une seconde livraison sous 48 heures."
+      }
+    ]
+  },
+  {
+    "id": "M05",
+    "title": "Conditions des abonnements",
+    "document": "docs/M05.md",
+    "demand": "Comment se passe la résiliation d'un abonnement en cours d'engagement ?",
+    "facts": [
+      {
+        "id": "M05-F1",
+        "phrase": "Une résiliation pendant la période d'engagement entraîne le paiement des mensualités restantes, plafonné à trois mois."
+      },
+      {
+        "id": "M05-F2",
+        "phrase": "Un déménagement à l'étranger justifié permet une résiliation sans frais."
+      }
+    ]
+  },
+  {
+    "id": "M06",
+    "title": "Règles de gestion des sinistres",
+    "document": "docs/M06.md",
+    "demand": "Quel délai a l'assuré pour déclarer un sinistre de dégât des eaux ?",
+    "facts": [
+      {
+        "id": "M06-F1",
+        "phrase": "Un dégât des eaux doit être déclaré dans les cinq jours ouvrés suivant sa constatation."
+      }
+    ]
+  },
+  {
+    "id": "M07",
+    "title": "Charte des accès au système d'information",
+    "document": "docs/M07.md",
+    "demand": "Quel est le tarif d'un abonnement premium ?",
+    "facts": []
+  },
+  {
+    "id": "M08",
+    "title": "Règles de tarification des colis",
+    "document": "docs/M08.md",
+    "demand": "Comment est géré le remboursement des frais de déplacement ?",
+    "facts": []
+  }
+]

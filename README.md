@@ -447,11 +447,29 @@ verrouillée : rien ne s'y joint ni ne s'en retire.
 tels que Copilot les annonce, ou « capacité inconnue » / « coût inconnu ». Sous le choix, la ligne
 « Connaissance transmise : jusqu'à N caractères » donne la place de la connaissance du projet
 avec ce modèle : 35 000 caractères pour un modèle de capacité inconnue ou petite, comme avant,
-jusqu'à 200 000 pour un grand modèle. Toutes les parts (ADR, documents trouvés, documents
-mentionnés, tickets, architecture) grandissent dans la même proportion ; les nombres de documents
-restent les mêmes. Avec un modèle de 128 000 tokens, un document mentionné de 30 000 caractères
+jusqu'à 600 000 (environ 200 000 tokens) pour un grand modèle. Toutes les parts (ADR, documents
+trouvés, documents mentionnés, tickets, architecture) grandissent dans la même proportion ; les nombres de
+documents restent les mêmes. Avec un modèle de 128 000 tokens, un document mentionné de 30 000 caractères
 est transmis en entier. Les capacités sont relues à chaque connexion à GitHub : reconnectez-vous
 si un modèle vient d'apparaître.
+
+**Documents lus par extraction ciblée** (025). Un document désigné, joint ou trouvé trop long pour
+sa place n'est plus coupé : à la génération, à la modification et à la révision, un modèle
+d'exploration le lit en entier pour le besoin et les réponses, puis rend les passages utiles. Seul du
+texte recopié mot pour mot de la source est transmis, avec sa section ; un passage introuvable dans
+le document est écarté. La page de la spécification les liste sous « Documents lus par extraction
+ciblée » (modèle, nombre de passages, « réutilisée du … »). Une exploration réussie est gardée sur le
+poste et réutilisée tant que le document, la demande, le modèle et la consigne ne changent pas : un
+tour de discussion ne relance rien. Si l'exploration échoue, le document est coupé comme avant et le
+motif est affiché. Dans la conversation, l'agent peut aussi explorer un long document avec l'outil
+`explore_document`.
+
+Dans **Configuration › Avancé › Exploration des documents**, choisissez un modèle d'exploration
+moins coûteux parmi les modèles **qualifiés** de votre compte ; sans choix, le modèle de la
+génération s'en charge. Un modèle non qualifié se qualifie sur le poste : l'outil annonce le nombre
+de requêtes, attend votre confirmation, puis le mesure sur un petit corpus fabriqué (aucun document
+de vos projets). Les qualifications livrées sont produites par le mainteneur avec
+`ci/qualify-exploration.sh <modèle>` (vrai Copilot) et vérifiées par `ci/check-eval.sh`.
 
 ### Dossier SharePoint synchronisé
 

@@ -1,3 +1,4 @@
+import { ExplorationCardComponent } from './exploration-card.component';
 import { NotificationsCardComponent } from './notifications-card.component';
 import { ChangeDetectionStrategy, Component, OnInit, inject, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,6 +16,7 @@ import { JiraCardComponent } from './jira-card.component';
   selector: 'sw-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ExplorationCardComponent,
     AgentAccessCardComponent,
     BrowserCardComponent,
     ConfluenceCardComponent,
@@ -47,6 +49,7 @@ import { JiraCardComponent } from './jira-card.component';
         <h2 id="advanced-title">Avancé</h2>
         <div class="cards">
           <sw-embedding-card />
+          <sw-exploration-card />
           <sw-agent-access-card />
           <sw-browser-card />
           <sw-notifications-card />

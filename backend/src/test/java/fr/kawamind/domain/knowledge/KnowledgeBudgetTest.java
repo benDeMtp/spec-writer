@@ -49,7 +49,9 @@ class KnowledgeBudgetTest {
     @Test
     void totalPlafonne() {
         assertThat(of(2_000_000).total()).isEqualTo(KnowledgeBudget.MAX_TOTAL);
-        assertThat(of(10_000_000).mentionedText()).isEqualTo(68_571);
+        assertThat(KnowledgeBudget.MAX_TOTAL).isEqualTo(600_000);
+        assertThat(of(10_000_000).mentionedText()).isEqualTo(205_714);
+        assertThat(of(936_000).mentionedPart()).isEqualTo(137_142);
     }
 
     @Test

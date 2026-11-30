@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { MentionState } from '../../core/projects/projects.model';
 import { MENTION_DELAYS } from './mention.directive';
-import { MentionStatusComponent } from './mention-status.component';
+import { MentionStatusComponent, mentionLabel } from './mention-status.component';
 
 async function settle(fixture: ComponentFixture<unknown>): Promise<void> {
   for (let i = 0; i < 3; i++) {
@@ -124,5 +124,16 @@ describe('MentionStatusComponent', () => {
     await settle(fixture);
     ctrl.expectNone((r) => r.url.includes('/mentions/resolve'));
     expect(el.querySelectorAll('li')).toHaveLength(0);
+  });
+});
+
+describe('mentionLabel (025)', () => {
+  it('annonce l’extraction ciblée d’un document coupé ou sans place', () => {
+    const base = STATES[0];
+    expect(mentionLabel({ ...base, explored: true })).toBe('trop long : sera lu par extraction ciblée');
+    expect(mentionLabel({ ...base, state: 'NO_ROOM', explored: true })).toBe(
+      'plus de place : sera lu par extraction ciblée',
+    );
+    expect(mentionLabel(base)).toBe('transmis en partie (environ 21 %)');
   });
 });

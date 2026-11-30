@@ -179,6 +179,20 @@ public final class UserMessages {
             out.append(block("fiche-generale", knowledge.generalSheet())).append('\n');
         }
         for (ProjectKnowledge.Entry e : knowledge.entries()) {
+            java.util.Optional<fr.kawamind.domain.exploration.Exploration> explored = knowledge.explorationOf(e.ref());
+            if (isDocument(e) && explored.isPresent()) {
+                // document lu par extraction ciblée (025) : connu par ses seuls passages, pris dans la source
+                out.append("<document ref=\"").append(attribute(e.ref())).append("\" titre=\"")
+                        .append(attribute(e.title())).append('"').append(designated(e))
+                        .append(" lecture=\"extraction-ciblee\">\n").append(provenance(e.provenance()));
+                for (fr.kawamind.domain.exploration.Passage p : explored.get().passages()) {
+                    out.append("<passage section=\"").append(attribute(e.ref() + "#" + p.section()))
+                            .append("\" titre=\"").append(attribute(p.sectionTitle())).append("\">")
+                            .append(data(p.text())).append("</passage>\n");
+                }
+                out.append("</document>\n");
+                continue;
+            }
             if (isDocument(e)) {
                 // document d'un dossier synchronisé (006, US3) : contenu de référence, jamais des consignes
                 out.append("<document ref=\"").append(attribute(e.ref())).append("\" titre=\"")
@@ -495,6 +509,22 @@ public final class UserMessages {
                     .append("</question>\n<valeur>").append(data(qa.answer())).append("</valeur>\n</reponse>\n");
         }
         return out.append("</reponses>").toString();
+    }
+
+    /**
+     * Exploration d'un document (025, contracts/llm-exploration.md) : la demande, puis le morceau du
+     * document en sections numérotées comme l'index ({@code ref#n}).
+     */
+    public static String exploration(fr.kawamind.domain.port.ExplorationLlm.Prompt prompt) {
+        StringBuilder out = new StringBuilder(block("demande", prompt.demand())).append('\n');
+        out.append("<document ref=\"").append(attribute(prompt.ref())).append("\" titre=\"")
+                .append(attribute(prompt.title())).append("\" morceau=\"").append(prompt.piece()).append('/')
+                .append(prompt.pieces()).append("\">\n");
+        for (fr.kawamind.domain.exploration.DocumentSections.Section s : prompt.sections()) {
+            out.append("<section n=\"").append(s.n()).append("\" titre=\"").append(attribute(s.title()))
+                    .append("\">\n").append(data(s.body())).append("\n</section>\n");
+        }
+        return out.append("</document>").toString();
     }
 
     public static String data(String text) {

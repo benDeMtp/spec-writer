@@ -1,7 +1,12 @@
 # spec-writer
 
 Outil local de rédaction de spécifications : front Angular 22, backend Quarkus 4 (Java 25), SQLite.
-La feature en cours est `specs/024-perimetre-jira/` (label de reconnaissance par projet, table V36
+La feature en cours est `specs/025-exploration-documents/` (document coupé ou sans place lu par
+un modèle d'exploration : `SelectKnowledge.toExplore`, `ExploreKnowledge` derrière le décorateur
+`@Drafting` des quatre opérations qui rédigent, passages vérifiés mot pour mot par `PassageCheck`,
+cache `document_exploration` V37 ; outil `explore_document` de l'agent ; modèle d'exploration
+qualifié, `ExplorationFingerprint`, `ci/qualify-exploration.sh`, corpus de
+`ci/gen-exploration-corpus.py`), après `specs/024-perimetre-jira/` (label de reconnaissance par projet, table V36
 `project_jira_label`, labels des tickets dans `ticket_label`, posés à la création et à la reprise
 par `JiraLabelling` ; vue Jira filtrée sur le label et sans les terminés, choix en
 `sessionStorage` ; périmètre des agents par `JiraScope`, erreur `NOT_IN_JIRA_SCOPE`, `inScope` ;

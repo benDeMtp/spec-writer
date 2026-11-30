@@ -188,6 +188,20 @@ final class LlmSchemas {
                     .build()))
             .build());
 
+    /** 025 : passages d'un document exploré (contracts/llm-exploration.md), vérifiés ensuite contre la source. */
+    static final ResponseFormat EXPLORATION = format("exploration", JsonObjectSchema.builder()
+            .addProperty("passages", array(JsonObjectSchema.builder()
+                    .addIntegerProperty("section")
+                    .addStringProperty("texte")
+                    .build()))
+            .addBooleanProperty("rienDePertinent")
+            .build());
+
+    /** Paramètres d'un appel avec un modèle choisi pour lui seul (025, research R6) ; nul : le modèle réglé. */
+    static ChatRequestParameters params(ResponseFormat format, String model) {
+        return model == null ? params(format) : ChatRequestParameters.builder().responseFormat(format).modelName(model).build();
+    }
+
     private LlmSchemas() {
     }
 

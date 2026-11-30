@@ -1,0 +1,11 @@
+{
+  "operation": "propose-questions",
+  "userContains": ["agenda partagé des commerciaux"],
+  "response": {
+    "questions": [
+      {"theme": "ACTORS", "label": "Qui doit être alerté d'un conflit d'agenda ?", "rationale": "Le besoin parle de prévenir sans dire qui",
+       "suggestions": ["Le commercial", "Son manager"], "defaultValue": "Le commercial", "dependsOnQuestionIds": []}
+    ],
+    "contradictions": [], "coveredThemes": ["NOMINAL_FLOW"]
+  }
+}

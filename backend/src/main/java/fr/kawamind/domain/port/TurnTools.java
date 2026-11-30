@@ -32,6 +32,26 @@ public interface TurnTools {
         }
     }
 
+    /**
+     * Exploration d'un document (025) : ses passages vérifiés, devenus sources numérotées du tour, et
+     * son titre ; ou le motif d'un refus (document introuvable, étapes épuisées, exploration impossible).
+     */
+    record Explored(String title, List<TurnSource> sources, String refusal) {
+
+        public Explored {
+            sources = sources == null ? List.of() : List.copyOf(sources);
+        }
+
+        public static Explored refused(String reason) {
+            return new Explored(null, List.of(), reason);
+        }
+    }
+
+    /** Exploration d'un document pour une question (025) ; elle compte une étape. Sans exploration : refusée. */
+    default Explored explore(String ref, String question) {
+        return Explored.refused("exploration indisponible");
+    }
+
     /** Recherche dans la connaissance du projet ; l'étape est enregistrée et publiée. */
     Found search(String query, Set<SourceKind> kinds);
 
