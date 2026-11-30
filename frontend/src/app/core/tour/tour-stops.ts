@@ -26,13 +26,14 @@ export const TOUR_STOPS: TourStop[] = [
     text: 'Vos stories en cours, la dernière travaillée en tête, avec ce qu’il reste à faire ; plus bas, les tickets Jira arrivés à reprendre.',
     fallback: 'L’accueil montre vos stories en cours, ce qu’il reste à faire sur chacune, et les tickets Jira arrivés.',
   },
+  // 028 : l'agent est sur tous les écrans du projet, dans un panneau qui sait ce que vous regardez
   {
-    id: 'conversation',
-    route: '/conversation',
-    target: 'composer',
-    title: 'Converser avec l’agent',
-    text: 'Posez ici une question sur le projet. L’agent cherche dans la connaissance du projet et cite ses sources.',
-    fallback: 'Posez une question sur le projet : l’agent cherche dans sa connaissance et cite ses sources.',
+    id: 'agent',
+    route: '/',
+    target: 'agent-toggle',
+    title: 'L’agent, sur chaque écran',
+    text: 'Ouvrez l’agent depuis n’importe quel écran : il voit la story, la version ou le ticket affiché, cherche dans le projet et cite ses sources.',
+    fallback: 'Le bouton « Agent » ouvre, sur chaque écran, un panneau pour questionner l’agent sur ce que vous regardez.',
   },
   {
     id: 'draft',

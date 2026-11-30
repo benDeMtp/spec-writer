@@ -6,6 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import { Project } from '../../core/projects/projects.model';
 import { ProjectsStore } from '../../core/projects/projects.store';
 import { SessionSummary } from '../../core/sessions/sessions.model';
+import { AgentPanelStore } from '../../core/agent/agent-panel.store';
 import { ConsentGate } from '../../shared/ui/consent-gate.service';
 import { HomePage } from './home.page';
 
@@ -175,9 +176,9 @@ describe('HomePage (027)', () => {
     expect(el.textContent).toContain('Aucun ticket à reprendre.');
   });
 
-  it('la question à l’agent part dans une nouvelle conversation ; vide, rien ne part', async () => {
+  it('la question à l’agent part dans le panneau, l’accueil reste ; vide, rien ne part', async () => {
     await open([], null);
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const ask = vi.spyOn(TestBed.inject(AgentPanelStore), 'ask').mockImplementation(() => undefined);
     const input = el.querySelector<HTMLInputElement>('form.ask input')!;
     const submit = el.querySelector<HTMLButtonElement>('form.ask button[type="submit"]')!;
     expect(submit.disabled).toBe(true);
@@ -187,6 +188,7 @@ describe('HomePage (027)', () => {
     expect(submit.disabled).toBe(false);
     submit.click();
     await settle(fixture);
-    expect(navigate).toHaveBeenCalledWith(['/conversation'], { state: { ask: 'Où en est AUR-7 ?' } });
+    expect(ask).toHaveBeenCalledWith('Où en est AUR-7 ?');
+    expect(input.value).toBe('');
   });
 });

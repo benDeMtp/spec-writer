@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
+import { AgentPanelStore } from '../../core/agent/agent-panel.store';
 import { JiraApi } from '../../core/jira/jira.api';
 import { ProjectIssue } from '../../core/jira/jira.model';
 import { ProjectsStore } from '../../core/projects/projects.store';
@@ -195,6 +196,7 @@ export class HomePage {
   private readonly settings = inject(SettingsStore);
   private readonly consent = inject(ConsentGate);
   private readonly router = inject(Router);
+  private readonly agent = inject(AgentPanelStore);
 
   protected readonly question = signal('');
   protected readonly stories = signal<SessionSummary[] | null>(null);
@@ -239,13 +241,14 @@ export class HomePage {
     return nextStep(s);
   }
 
-  /** La question part dans une nouvelle conversation, envoyée dès son ouverture. */
-  protected async ask(): Promise<void> {
+  /** 028 : la question part dans le panneau de l'agent, ouvert sur place, dans une nouvelle conversation. */
+  protected ask(): void {
     const text = this.question().trim();
     if (!text) {
       return;
     }
-    await this.router.navigate(['/conversation'], { state: { ask: text } });
+    this.agent.ask(text);
+    this.question.set('');
   }
 
   /** Import tel quel (026) : consentement Jira seul, puis la story s'ouvre. */

@@ -69,7 +69,8 @@ import { SubtasksPanelComponent } from './subtasks-panel.component';
 import { TasksPanelComponent } from './tasks-panel.component';
 import { TasksView } from '../../core/tasks/tasks.model';
 import { VersionsPanelComponent } from './versions-panel.component';
-import { DiscussionPanelComponent } from './discussion-panel.component';
+import { AgentContext } from '../../core/agent/agent-context';
+import { AgentPanelStore } from '../../core/agent/agent-panel.store';
 import { ElapsedComponent } from '../../shared/ui/elapsed.component';
 import { ProjectFollower } from '../../core/projects/project-follower';
 import { storyParts } from '../../shared/ui/story-parts';
@@ -101,20 +102,6 @@ const SYNC: Record<SyncState, string> = {
 /** Référence d'un document joint (009) : cité par son nom, sans lien ni extrait. */
 const ATTACHMENT_REF = 'joint:';
 
-const DISCUSSION_MIN = 352;
-const DISCUSSION_DEFAULT = 480;
-const DISCUSSION_STEP = 32;
-const DISCUSSION_KEY = 'sw.discussionWidth';
-
-function storedDiscussionWidth(): number {
-  try {
-    const saved = Number(globalThis.localStorage?.getItem(DISCUSSION_KEY));
-    return Number.isFinite(saved) && saved >= DISCUSSION_MIN ? saved : DISCUSSION_DEFAULT;
-  } catch {
-    return DISCUSSION_DEFAULT;
-  }
-}
-
 /** Rubrique « Modules touchés » (013) : rendue par l'outil dans le Markdown de la version, jamais par le LLM. */
 const PERIMETER = /^## (Modules touchés|Affected modules)\n([\s\S]*?)(?=^## |(?![\s\S]))/m;
 
@@ -132,7 +119,6 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
     ExplorationsComponent,
     ElapsedComponent,
     ProposalReviewComponent,
-    DiscussionPanelComponent,
     AttachmentsComponent,
     SwDatePipe,
     NgTemplateOutlet,
@@ -154,8 +140,6 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
       <div
         class="workspace"
         #workspace
-        [class.discussing]="discussing() && !locked()"
-        [style.--sw-discussion-width]="discussionWidth() + 'px'"
       >
         <div class="main">
           <header class="head">
@@ -269,11 +253,10 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
                 data-tour="discuss"
                 mat-flat-button
                 type="button"
-                [attr.aria-expanded]="discussing() && !locked()"
-                [disabled]="locked() || drafting()"
-                [attr.aria-describedby]="
-                  locked() ? 'locked-reason' : drafting() ? 'drafting-hint' : null
-                "
+                aria-controls="agent-panel"
+                [attr.aria-expanded]="discussing()"
+                [disabled]="drafting()"
+                [attr.aria-describedby]="drafting() ? 'drafting-hint' : null"
                 (click)="toggleDiscussion()"
               >
                 Discuter avec l'IA
@@ -735,51 +718,7 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
               <sw-subtasks-panel [sessionId]="id()" [versionNumber]="v.number" />
             </div>
           </div>
-          @if (discussing() && !locked()) {
-            <!-- petit écran : le panneau est sous le document, ce bouton y ramène -->
-            <button
-              mat-stroked-button
-              type="button"
-              class="back-to-discussion"
-              (click)="backToDiscussion()"
-            >
-              Revenir à la discussion
-            </button>
-          }
         </div>
-        @if (discussing() && !locked()) {
-          <!-- poignée : tirer, ou flèches au clavier, pour régler la largeur de la discussion -->
-          <div
-            class="splitter"
-            role="separator"
-            tabindex="0"
-            aria-orientation="vertical"
-            aria-label="Largeur de la discussion"
-            aria-controls="discussion-column"
-            [attr.aria-valuenow]="discussionWidth()"
-            [attr.aria-valuemin]="minDiscussion"
-            [attr.aria-valuemax]="maxDiscussionWidth()"
-            [attr.aria-valuetext]="discussionWidth() + ' pixels'"
-            (pointerdown)="startResize($event)"
-            (keydown)="resizeByKey($event)"
-          >
-            <span class="grip" aria-hidden="true"></span>
-          </div>
-          <div class="discussion-column" id="discussion-column">
-            <sw-discussion-panel
-              #discussionPanel
-              [sessionId]="id()"
-              [projectId]="session()?.projectId ?? null"
-              [displayedVersion]="v.number"
-              [internalLink]="showSection"
-              [reviewing]="!!discussionProposal()"
-              [turn]="tour() ?? null"
-              (proposed)="onProposed($event)"
-              (drafting)="onDrafting($event)"
-              (closed)="closeDiscussion()"
-            />
-          </div>
-        }
       </div>
     } @else {
       <p role="status" aria-live="polite">Chargement de la spécification…</p>
@@ -845,50 +784,6 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
     .announce:empty {
       display: none;
     }
-    .workspace.discussing {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 0.75rem var(--sw-discussion-width, 30rem);
-      column-gap: 0.5rem;
-      align-items: start;
-    }
-    .splitter {
-      align-self: stretch;
-      display: flex;
-      justify-content: center;
-      cursor: col-resize;
-      touch-action: none;
-      border-radius: var(--sw-radius-field);
-    }
-    .splitter:focus-visible {
-      outline: 2px solid var(--sw-pencil);
-      outline-offset: 2px;
-    }
-    .grip {
-      position: sticky;
-      top: calc(50vh - 1.5rem);
-      width: 4px;
-      height: 3rem;
-      border-radius: 2px;
-      background: var(--sw-rule);
-    }
-    .splitter:hover .grip,
-    .splitter:focus-visible .grip {
-      background: var(--sw-pencil);
-    }
-    /* discussion ouverte : la feuille garde sa largeur de lecture, au lieu de s'étirer */
-    .workspace.discussing .layout {
-      grid-template-columns: minmax(0, calc(var(--sw-measure) + 10rem));
-    }
-    .discussion-column {
-      position: sticky;
-      top: 1rem;
-      max-height: calc(100vh - 2rem);
-      overflow-y: auto;
-      overscroll-behavior: contain;
-    }
-    .back-to-discussion {
-      display: none;
-    }
     .layout {
       display: grid;
       grid-template-columns: minmax(0, calc(var(--sw-measure) + 10rem));
@@ -897,23 +792,6 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
       margin-top: 1rem;
     }
     @media (max-width: 64rem) {
-      .workspace.discussing {
-        grid-template-columns: minmax(0, 1fr);
-      }
-      .splitter {
-        display: none;
-      }
-      .back-to-discussion {
-        display: block;
-        position: sticky;
-        bottom: 1rem;
-        margin: 1rem 0 0 auto;
-        background: var(--sw-sheet);
-      }
-      .discussion-column {
-        position: static;
-        max-height: none;
-      }
       .layout {
         grid-template-columns: minmax(0, 1fr);
       }
@@ -1064,12 +942,12 @@ export class SpecificationPage {
   private readonly discussButton = viewChild('discussButton', {
     read: ElementRef<HTMLButtonElement>,
   });
-  /** Discussion avec l'IA ouverte à côté du document (011). */
-  protected readonly discussing = signal(false);
-  /** Largeur du panneau de discussion, réglable par la poignée et gardée d'une visite à l'autre. */
-  protected readonly minDiscussion = DISCUSSION_MIN;
-  protected readonly discussionWidth = signal(storedDiscussionWidth());
-  private readonly workspace = viewChild<ElementRef<HTMLElement>>('workspace');
+  /** 028 : la discussion de la story se fait dans le panneau de l'agent, à côté du document. */
+  private readonly agent = inject(AgentPanelStore);
+  private readonly agentContext = inject(AgentContext);
+  protected readonly discussing = computed(
+    () => this.agent.visible() && this.agent.story() === this.id(),
+  );
   /** L'agent rédige une nouvelle version : le panneau reste ouvert. */
   protected readonly drafting = signal(false);
   /** 021 : séance en cours sur cette spécification, à reprendre ; séances passées. */
@@ -1096,7 +974,6 @@ export class SpecificationPage {
   /** Nouvelle version proposée par la discussion, relue à côté du document (011, FR-010). */
   protected readonly discussionProposal = signal<Proposal | null>(null);
   protected readonly reviewed = computed(() => this.discussionProposal() ?? this.mergeProposal());
-  private readonly discussionPanel = viewChild<DiscussionPanelComponent>('discussionPanel');
   protected readonly pushing = signal(false);
   /** Création d'une évolution en cours (appel à l'IA). */
   protected readonly evolving = signal(false);
@@ -1164,8 +1041,52 @@ export class SpecificationPage {
     void this.settings.ensureLoaded();
     effect(() => {
       if (this.edit() || this.discussion()) {
-        untracked(() => this.discussing.set(true));
+        untracked(() => this.agent.openStory(this.id()));
       }
+    });
+    // 028 : la version affichée est le contexte de l'agent, et accueille la discussion de sa story
+    effect((onCleanup) => {
+      const ref = { kind: 'VERSION' as const, sessionId: this.id(), version: Number(this.n()) };
+      this.agentContext.declare(ref);
+      onCleanup(() => this.agentContext.clear(ref));
+    });
+    effect(() => {
+      const v = this.spec();
+      const host =
+        v && !this.locked()
+          ? {
+              sessionId: this.id(),
+              projectId: this.session()?.projectId ?? null,
+              displayedVersion: v.number,
+              internalLink: this.showSection,
+              turn: this.tour() ?? null,
+              reviewing: !!this.discussionProposal(),
+            }
+          : null;
+      untracked(() => this.agent.host.set(host));
+    });
+    inject(DestroyRef).onDestroy(() => {
+      if (this.agent.host()?.sessionId === this.id()) {
+        this.agent.host.set(null);
+      }
+    });
+    // la proposition rédigée dans le panneau se relit à côté du document
+    effect(() => {
+      const proposal = this.agent.proposal();
+      if (proposal) {
+        untracked(() => {
+          this.agent.proposal.set(null);
+          this.onProposed(proposal);
+        });
+      }
+    });
+    effect(() => {
+      const active = this.agent.drafting();
+      untracked(() => {
+        if (active !== this.drafting()) {
+          this.onDrafting(active);
+        }
+      });
     });
   }
 
@@ -1191,83 +1112,12 @@ export class SpecificationPage {
   }
 
   protected toggleDiscussion(): void {
-    this.discussing.update((open) => !open);
+    if (this.discussing()) {
+      this.agent.hide();
+    } else {
+      this.agent.openStory(this.id());
+    }
     void this.syncDiscussionUrl();
-  }
-
-  /** Fermeture du panneau : le focus revient au bouton qui l'a ouvert. */
-  /** Largeur maximale de la discussion : 70 % de l'espace de travail, pour garder le document lisible. */
-  protected maxDiscussionWidth(): number {
-    const width = this.workspace()?.nativeElement.getBoundingClientRect().width || window.innerWidth;
-    return Math.max(DISCUSSION_MIN, Math.round(width * 0.7));
-  }
-
-  /** Glisser la poignée : la discussion s'étend jusqu'au bord droit de l'espace de travail. */
-  protected startResize(event: PointerEvent): void {
-    const workspace = this.workspace()?.nativeElement;
-    if (event.button !== 0 || !workspace) {
-      return;
-    }
-    event.preventDefault();
-    const handle = event.currentTarget as HTMLElement;
-    handle.setPointerCapture?.(event.pointerId);
-    const right = workspace.getBoundingClientRect().right;
-    const max = this.maxDiscussionWidth();
-    const move = (e: PointerEvent) => this.setDiscussionWidth(right - e.clientX, max);
-    const end = () => {
-      handle.removeEventListener('pointermove', move);
-      handle.removeEventListener('pointerup', end);
-      handle.removeEventListener('pointercancel', end);
-      this.saveDiscussionWidth();
-    };
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', end);
-    handle.addEventListener('pointercancel', end);
-  }
-
-  /** Clavier : flèche gauche élargit la discussion, flèche droite la réduit ; Origine et Fin aux bornes. */
-  protected resizeByKey(event: KeyboardEvent): void {
-    const max = this.maxDiscussionWidth();
-    const current = this.discussionWidth();
-    const next =
-      event.key === 'ArrowLeft'
-        ? current + DISCUSSION_STEP
-        : event.key === 'ArrowRight'
-          ? current - DISCUSSION_STEP
-          : event.key === 'Home'
-            ? DISCUSSION_MIN
-            : event.key === 'End'
-              ? max
-              : null;
-    if (next === null) {
-      return;
-    }
-    event.preventDefault();
-    this.setDiscussionWidth(next, max);
-    this.saveDiscussionWidth();
-  }
-
-  private setDiscussionWidth(width: number, max: number): void {
-    this.discussionWidth.set(Math.round(Math.min(max, Math.max(DISCUSSION_MIN, width))));
-  }
-
-  private saveDiscussionWidth(): void {
-    try {
-      globalThis.localStorage?.setItem(DISCUSSION_KEY, String(this.discussionWidth()));
-    } catch {
-      // stockage refusé : la largeur vaut pour la visite
-    }
-  }
-
-  protected closeDiscussion(): void {
-    this.discussing.set(false);
-    void this.syncDiscussionUrl();
-    setTimeout(() => this.discussButton()?.nativeElement.focus());
-  }
-
-  /** Petit écran : le panneau est sous le document ; le focus revient à sa saisie. */
-  protected backToDiscussion(): void {
-    this.discussionPanel()?.focus();
   }
 
   /** « UC-02, étape 4 », « UC-02, alternative 1 », « Résumé », « EF-03 » (021, R1). */
@@ -1384,7 +1234,7 @@ export class SpecificationPage {
     this.status.set('Proposition abandonnée : la spécification est inchangée.');
     // la discussion continue : le focus revient à sa saisie
     if (fromDiscussion) {
-      setTimeout(() => this.discussionPanel()?.focus());
+      this.agent.focus();
     }
   }
 
@@ -1394,7 +1244,7 @@ export class SpecificationPage {
     await this.router.navigate(['/sessions', this.id(), 'versions', String(version.number)], {
       queryParams: this.discussing() ? { discussion: 1 } : {},
     });
-    await this.discussionPanel()?.refresh();
+    this.agent.refreshRequests.update((n) => n + 1);
     // la nouvelle version s'affiche : le focus va à son titre
     setTimeout(() => this.document.getElementById('introduction')?.focus());
   }

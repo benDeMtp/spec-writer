@@ -21,11 +21,57 @@ export interface ConversationSummary {
   specification?: SpecificationRef | null;
 }
 
-/** Discussion suivie d'une spécification (011). */
+/** Conversation suivie d'une story (011, 028) ; `version` nulle tant que la story n'est pas rédigée. */
 export interface DiscussionView {
   conversationId: string;
   specificationName: string;
-  version: number;
+  version: number | null;
+}
+
+/** Ce que montre l'écran d'où part une question (028). */
+export type ScreenKind = 'STORY' | 'VERSION' | 'JIRA_ISSUE';
+
+/** Référence de l'objet affiché : l'objet lui-même est relu par le serveur. */
+export type ScreenRef =
+  | { kind: 'STORY'; sessionId: string }
+  | { kind: 'VERSION'; sessionId: string; version: number }
+  | { kind: 'JIRA_ISSUE'; key: string };
+
+/** Libellé de ce que l'agent recevra, affiché avant l'envoi (FR-007). */
+export interface ScreenLabel {
+  kind: ScreenKind;
+  ref: string;
+  label: string;
+  outOfScope: boolean;
+}
+
+/** Contexte avec lequel une question est partie (FR-010). */
+export interface ContextTrace {
+  kind: ScreenKind;
+  ref: string;
+  label: string;
+}
+
+/** Même objet : même type et mêmes identifiants. */
+export function sameScreen(a: ScreenRef | null, b: ScreenRef | null): boolean {
+  return !!a && !!b && a.kind === b.kind && screenKey(a) === screenKey(b);
+}
+
+/** Forme gardée avec le message côté serveur : `<story>`, `<story>@v<n>`, `<clé>`. */
+export function screenKey(r: ScreenRef): string {
+  switch (r.kind) {
+    case 'STORY':
+      return r.sessionId;
+    case 'VERSION':
+      return `${r.sessionId}@v${r.version}`;
+    case 'JIRA_ISSUE':
+      return r.key;
+  }
+}
+
+/** Story montrée par l'écran (story ou une de ses versions), sinon nulle. */
+export function screenStory(r: ScreenRef | null): string | null {
+  return r && r.kind !== 'JIRA_ISSUE' ? r.sessionId : null;
 }
 
 /** Recherche lancée par l'agent pendant une réponse (5 au plus). */
@@ -155,6 +201,8 @@ export interface ConversationMessage {
   specificationVersion?: number | null;
   /** Analyses de périmètre du tour (013). */
   perimeters?: PerimeterView[];
+  /** Écran d'où est partie une question (028) ; nul pour une réponse ou sans contexte. */
+  context?: ContextTrace | null;
 }
 
 export interface ConversationDetail extends ConversationSummary {

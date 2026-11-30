@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
+import { AgentPanelStore } from '../../core/agent/agent-panel.store';
 import { ConversationsApi } from '../../core/conversations/conversations.api';
 import {
   ConversationDetail,
@@ -78,6 +79,8 @@ export { MAX_MESSAGE } from './conversation-thread.component';
               <sw-elapsed class="hint" [running]="drafting()" />
             </span>
           }
+          <!-- 028 : vue plein écran du panneau de l'agent ; « Réduire » y revient -->
+          <button mat-button type="button" class="reduce" (click)="reduce()">Réduire</button>
         </header>
         @if (detail()?.specification; as spec) {
           <p class="discussed">
@@ -220,6 +223,7 @@ export class ConversationPage {
   private readonly consent = inject(ConsentGate);
   private readonly location = inject(Location);
   private readonly router = inject(Router);
+  private readonly agent = inject(AgentPanelStore);
   private readonly thread = viewChild.required<ConversationThreadComponent>('thread');
 
   /** Exemples tirés de la connaissance du projet courant ; aucun tant que rien n'est indexé. */
@@ -267,6 +271,23 @@ export class ConversationPage {
   protected onFinished(detail: ConversationDetail): void {
     if (this.detail()?.id === detail.id) {
       this.detail.set(detail);
+    }
+  }
+
+  /**
+   * Retour à l'écran précédent, le panneau de l'agent ouvert sur la même conversation ; sans écran
+   * précédent dans l'outil, l'accueil.
+   */
+  protected async reduce(): Promise<void> {
+    const d = this.detail();
+    if (d) {
+      this.agent.select(d.id, d.specification?.sessionId ?? null, true);
+    }
+    this.agent.show();
+    if (history.length > 1 && (history.state as { navigationId?: number } | null)?.navigationId !== 1) {
+      this.location.back();
+    } else {
+      await this.router.navigate(['/']);
     }
   }
 

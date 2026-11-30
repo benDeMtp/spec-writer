@@ -25,7 +25,6 @@ describe('App (shell)', () => {
     expect(links).toEqual([
       'Accueil',
       'Stories',
-      'Conversation',
       'Connaissance du projet',
       'Réglages du projet',
       'Projets',

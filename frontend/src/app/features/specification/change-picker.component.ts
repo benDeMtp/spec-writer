@@ -24,7 +24,7 @@ export const MAX_CHANGE = 1_000;
   selector: 'sw-change-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule],
-  host: { '(keydown.escape)': 'cancelled.emit()' },
+  host: { '(keydown.escape)': '$event.preventDefault(); cancelled.emit()' },
   template: `
     <fieldset #box class="picker">
       <legend>Changements à intégrer</legend>

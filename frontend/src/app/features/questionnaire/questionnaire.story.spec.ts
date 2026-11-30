@@ -2,7 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
-import { Router, provideRouter } from '@angular/router';
+import { AgentContext } from '../../core/agent/agent-context';
+import { AgentPanelStore } from '../../core/agent/agent-panel.store';
+import { provideRouter } from '@angular/router';
 import { provideMarkdown } from 'ngx-markdown';
 import { SessionDetail } from '../../core/sessions/sessions.model';
 import { ConsentGate } from '../../shared/ui/consent-gate.service';
@@ -136,13 +138,13 @@ describe('QuestionnairePage : story non rédigée (026)', () => {
     expect(el.querySelector('[aria-label="Texte du ticket"]')?.textContent).toContain('Nouveau texte');
   });
 
-  it('« Discuter avec l’IA » ouvre une conversation préremplie', async () => {
+  it('028 : « Discuter avec l’IA » ouvre le panneau de l’agent sur la conversation de la story', async () => {
     await open(story());
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const openStory = vi.spyOn(TestBed.inject(AgentPanelStore), 'openStory').mockImplementation(() => undefined);
     button(el, "Discuter avec l'IA")!.click();
-    expect(navigate).toHaveBeenCalledWith(['/conversation'], {
-      state: { prefill: 'À propos de la story AUR-7 : Conflits d’agenda\n\n' },
-    });
+    expect(openStory).toHaveBeenCalledWith('s1');
+    // la story affichée est le contexte de l'agent
+    expect(TestBed.inject(AgentContext).ref()).toEqual({ kind: 'STORY', sessionId: 's1' });
   });
 
   it('une story déjà rédigée garde la page du questionnaire', async () => {

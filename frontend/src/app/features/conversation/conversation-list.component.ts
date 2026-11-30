@@ -37,12 +37,23 @@ import { isProblem } from '../../core/http/problem';
                   <button mat-button type="button" (click)="cancel()">Annuler</button>
                 </div>
               } @else {
-                <a [routerLink]="['/conversations', t.id]" [attr.aria-current]="t.id === currentId() ? 'page' : null">
-                  {{ t.name }}
-                </a>
+                @if (inPanel()) {
+                  <!-- 028 : dans le panneau de l'agent, la conversation s'ouvre sur place -->
+                  <a
+                    [attr.href]="'/conversations/' + t.id"
+                    [attr.aria-current]="t.id === currentId() ? 'true' : null"
+                    (click)="pick($event, t)"
+                  >
+                    {{ t.name }}
+                  </a>
+                } @else {
+                  <a [routerLink]="['/conversations', t.id]" [attr.aria-current]="t.id === currentId() ? 'page' : null">
+                    {{ t.name }}
+                  </a>
+                }
                 @if (t.specification; as spec) {
                   <span class="about">
-                    Spécification : {{ spec.name }}{{ spec.sessionId ? '' : ' (spécification supprimée)' }}
+                    Story : {{ spec.name }}{{ spec.sessionId ? '' : ' (story supprimée)' }}
                   </span>
                 }
                 <span class="actions">
@@ -155,6 +166,9 @@ export class ConversationListComponent {
   readonly threads = input<ConversationSummary[]>([]);
   readonly currentId = input<string | null>(null);
   readonly created = output<void>();
+  /** 028 : dans le panneau de l'agent, une conversation choisie s'y ouvre au lieu de la vue plein écran. */
+  readonly inPanel = input(false);
+  readonly opened = output<ConversationSummary>();
   /** Liste à relire ; `deleted` : la conversation supprimée. */
   readonly changed = output<{ deleted?: string }>();
 
@@ -165,6 +179,13 @@ export class ConversationListComponent {
   protected readonly name = signal('');
   protected readonly message = signal('');
   protected readonly problem = signal('');
+
+  protected pick(event: MouseEvent, t: ConversationSummary): void {
+    if (!event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      event.preventDefault();
+      this.opened.emit(t);
+    }
+  }
 
   protected edit(t: ConversationSummary): void {
     this.confirming.set(null);

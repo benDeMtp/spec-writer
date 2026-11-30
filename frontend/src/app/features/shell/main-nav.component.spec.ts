@@ -65,7 +65,6 @@ describe('MainNavComponent', () => {
     expect(labels(project)).toEqual([
       'Accueil',
       'Stories',
-      'Conversation',
       'Connaissance du projet',
       'Réglages du projet',
     ]);
@@ -84,8 +83,9 @@ describe('MainNavComponent', () => {
     expect(current()).toEqual(['Stories']);
     await go('/projet/reglages');
     expect(current()).toEqual(['Réglages du projet']);
+    // 028 : la vue plein écran de la conversation n'a pas d'entrée de menu
     await go('/conversations/c1');
-    expect(current()).toEqual(['Conversation']);
+    expect(current()).toEqual([]);
     await go('/');
     expect(current()).toEqual(['Accueil']);
   });

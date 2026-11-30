@@ -17,6 +17,7 @@ import {
   ConversationDetail,
   ConversationMessage,
   DiscussionView,
+  ScreenRef,
   TurnEvent,
 } from '../../core/conversations/conversations.model';
 import { Proposal } from '../../core/jira/jira.model';
@@ -26,6 +27,7 @@ import { ChangePickerComponent } from './change-picker.component';
 import { ConversationThreadComponent, reason } from '../conversation/conversation-thread.component';
 import { RouterLink } from '@angular/router';
 
+import { AgentContextLineComponent } from '../agent/agent-context-line.component';
 /**
  * Discussion d'une spécification avec l'agent (011, US1, US3), à côté du document : contexte
  * (spécification et version discutées), fil de la conversation, nouvelle discussion. La discussion
@@ -36,24 +38,33 @@ import { RouterLink } from '@angular/router';
 @Component({
   selector: 'sw-discussion-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChangePickerComponent, ConversationThreadComponent, ElapsedComponent, MatButtonModule, RouterLink],
+  imports: [
+    AgentContextLineComponent,
+    ChangePickerComponent,
+    ConversationThreadComponent,
+    ElapsedComponent,
+    MatButtonModule,
+    RouterLink,
+  ],
   template: `
     <section class="discussion" aria-labelledby="discussion-title">
       <header class="top">
-        <h2 id="discussion-title">Discussion avec l’IA</h2>
+        <h2 id="discussion-title" [class.sw-visually-hidden]="embedded()">Discussion avec l’IA</h2>
         <div class="tools">
           <button mat-button type="button" [disabled]="busy() || running()" (click)="fresh()">
-            Nouvelle discussion
+            {{ embedded() ? 'Nouvelle conversation de la story' : 'Nouvelle discussion' }}
           </button>
-          <button
-            mat-button
-            type="button"
-            [disabled]="proposing()"
-            [attr.aria-describedby]="proposing() ? 'drafting-hint' : null"
-            (click)="closed.emit()"
-          >
-            Fermer
-          </button>
+          @if (!embedded()) {
+            <button
+              mat-button
+              type="button"
+              [disabled]="proposing()"
+              [attr.aria-describedby]="proposing() ? 'drafting-hint' : null"
+              (click)="closed.emit()"
+            >
+              Fermer
+            </button>
+          }
         </div>
       </header>
       @if (proposing()) {
@@ -62,12 +73,21 @@ import { RouterLink } from '@angular/router';
         </p>
       }
       @if (view(); as d) {
-        <p class="context">Contexte : {{ d.specificationName }}, version {{ d.version }}</p>
-        @if (displayedVersion() !== d.version) {
-          <p class="older" role="note">
-            Vous consultez la version {{ displayedVersion() }}. La discussion porte sur la version
-            {{ d.version }}, la plus récente.
-          </p>
+        @if (embedded()) {
+          @if (displayedVersion() !== d.version) {
+            <p class="older" role="note">
+              Vos questions portent sur la version {{ displayedVersion() }} affichée. Une nouvelle version
+              proposée part de la version {{ d.version }}, la plus récente.
+            </p>
+          }
+        } @else {
+          <p class="context">Contexte : {{ d.specificationName }}, version {{ d.version }}</p>
+          @if (displayedVersion() !== d.version) {
+            <p class="older" role="note">
+              Vous consultez la version {{ displayedVersion() }}. La discussion porte sur la version
+              {{ d.version }}, la plus récente.
+            </p>
+          }
         }
       } @else if (!problem()) {
         <p class="hint" role="status">Ouverture de la discussion…</p>
@@ -82,10 +102,14 @@ import { RouterLink } from '@angular/router';
         [memoryUntil]="memoryUntil()"
         [internalLink]="internalLink()"
         [(messages)]="messages"
+        [screen]="screen()"
         placeholder="Votre question sur la spécification…"
         (finished)="onFinished($event)"
       >
         <div swComposerTop>
+          @if (embedded()) {
+            <sw-agent-context-line />
+          }
           <!-- l'échec s'affiche là où l'action a été lancée, au-dessus de la saisie -->
           @if (problem() && view()) {
             <div class="problem" role="alert" data-testid="discussion-problem">
@@ -239,6 +263,12 @@ export class DiscussionPanelComponent implements OnInit, OnDestroy {
   readonly drafting = output<boolean>();
   /** Rédaction lancée ailleurs, par la révision d'une séance (021) : le panneau la suit à l'ouverture. */
   readonly turn = input<string | null>(null);
+  /** 028 : dans le panneau de l'agent, qui porte son propre en-tête et le bouton de fermeture. */
+  readonly embedded = input(false);
+  /** 028 : ce que montre l'écran, envoyé avec chaque question. */
+  readonly screen = input<{ ref: ScreenRef; label: string } | null>(null);
+  /** Conversation de la story ouverte (ou recommencée). */
+  readonly opened = output<DiscussionView>();
 
   private readonly api = inject(ConversationsApi);
   private readonly consent = inject(ConsentGate);
@@ -495,6 +525,7 @@ export class DiscussionPanelComponent implements OnInit, OnDestroy {
       const view = await this.api.openDiscussion(this.sessionId(), fresh);
       const detail = await this.api.get(view.conversationId);
       this.view.set(view);
+      this.opened.emit(view);
       this.messages.set(detail.messages);
       this.memoryUntil.set(detail.memoryUntil);
       const running = detail.messages.find((m) => m.state === 'RUNNING');
