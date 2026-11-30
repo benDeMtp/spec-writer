@@ -198,7 +198,7 @@ test.describe.serial('012 navigation par projet', () => {
     expect(saved.status()).toBe(200);
     try {
       await page.goto('/jira/FACT-1');
-      await expect(page.getByText('La spécification sera ajoutée au projet Aurora E2E.')).toBeVisible();
+      await expect(page.getByText('La story sera ajoutée au projet Aurora E2E.')).toBeVisible();
       await expectNoA11yViolations(page);
     } finally {
       await page.request.delete('/api/settings/jira', { headers });

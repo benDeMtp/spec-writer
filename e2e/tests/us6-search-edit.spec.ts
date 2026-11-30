@@ -88,13 +88,23 @@ test.describe.serial('US6 recherche et modification assistée', () => {
     await expectNoA11yViolations(page);
   });
 
-  test("US6-4 et US6-5 (011, US4) : discuter avec l'IA depuis le ticket, sans écrire dans Jira", async () => {
-    await page.getByRole('button', { name: "Discuter avec l'IA" }).click();
-    await expect(page).toHaveURL(/\/sessions\/[^/]+\/versions\/1\?discussion=1$/);
-    sessionUrl = new URL(page.url()).pathname.replace(/\/versions\/1$/, '');
+  test("US6-4 et US6-5 (026) : importer le ticket tel quel, le rédiger, puis en discuter, sans écrire dans Jira", async () => {
+    await page.getByRole('button', { name: 'Importer' }).click();
+    await expect(page).toHaveURL(/\/sessions\/[^/]+$/);
+    sessionUrl = new URL(page.url()).pathname;
+    // 026 : la story entre telle quelle, sans version ni appel au modèle
+    await expect(page.getByRole('heading', { name: 'Pas encore de spécification rédigée' })).toBeVisible();
+    await expect(page.getByRole('article', { name: 'Texte du ticket' }).getByRole('table')).toBeVisible();
+    await expectNoA11yViolations(page);
+
+    await page.getByRole('button', { name: 'Rédiger la spécification' }).click();
+    await expect(page.getByText('Les places non réservées sont-elles libérées à midi ?')).toBeVisible();
+    await page.getByRole('button', { name: 'Terminer le questionnaire' }).click();
+    await page.getByRole('button', { name: 'Générer la spécification' }).click();
+    await expect(page).toHaveURL(new RegExp(`${sessionUrl}/versions/1$`));
     await expect(page.getByRole('heading', { level: 1, name: 'Réservation du parking visiteurs' })).toBeVisible();
     await expect(page.getByText('Liée au ticket')).toContainText('PROJ-102');
-    await expect(page.getByText('Liée au ticket')).toContainText('à jour avec Jira');
+    await expect(page.getByText('Liée au ticket')).toContainText('modifications à envoyer');
 
     // FR-012b et FR-012c : le tableau écrit en wiki par le modèle est un vrai tableau, et le saut
     // de ligne d'un champ simple est conservé
@@ -104,7 +114,8 @@ test.describe.serial('US6 recherche et modification assistée', () => {
     await expect(details).not.toContainText('||');
     expect(await page.locator('dd', { hasText: 'le jour venu' }).first().innerText()).toBe("Disposer d'une place\nle jour venu");
 
-    // la discussion s'ouvre à côté de la spécification importée ; la proposition se fonde sur elle
+    // la discussion s'ouvre à côté de la spécification rédigée ; la proposition se fonde sur elle
+    await page.getByRole('button', { name: "Discuter avec l'IA" }).click();
     const panel = page.locator('sw-discussion-panel');
     await expect(panel).toContainText('Contexte : ');
     const composer = panel.getByLabel('Votre question');
@@ -123,7 +134,7 @@ test.describe.serial('US6 recherche et modification assistée', () => {
     await expectNoA11yViolations(page);
 
     await page.getByRole('button', { name: 'Appliquer' }).click();
-    await expect(page).toHaveURL(new RegExp(`${sessionUrl}/versions/2\\?discussion=1$`));
+    await expect(page).toHaveURL(new RegExp(`${sessionUrl}/versions/2(\\?discussion=1)?$`));
     await expect(page.getByRole('heading', { level: 1, name: 'Réservation du parking visiteurs avec annulation' }))
       .toBeVisible();
     await expect(page.getByText('Liée au ticket')).toContainText('modifications à envoyer');

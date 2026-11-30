@@ -441,6 +441,9 @@ test.describe.serial('US8 connaissance du projet', () => {
     const imported = await page.request.post('/api/jira/issues/FACT-40/import', { headers, data: {} });
     expect(imported.status(), await imported.text()).toBe(201);
     const id = (await imported.json()).id;
+    // 026 : l'import est tel quel ; la v1 est rédigée ensuite
+    const generated = await page.request.post(`/api/sessions/${id}/versions`, { headers, data: {} });
+    expect(generated.status(), await generated.text()).toBe(201);
     const proposal = await proposeThroughDiscussion(page.request, headers, id,
       'Paiement en trois fois, sans reçu E2E-SUB-TROIS-FOIS');
     const accepted = await page.request.post(`/api/sessions/${id}/ai-edits/${proposal.proposalId}/accept`, { headers });
