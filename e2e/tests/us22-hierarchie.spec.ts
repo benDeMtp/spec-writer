@@ -103,9 +103,10 @@ test.describe.serial('US22 hiérarchie des sous-tâches', () => {
 
   test('Q1, Q2 : sous-tâches repliées sous leur parent, dépliables, orpheline signalée', async () => {
     test.setTimeout(180_000);
-    await page.goto('/');
-    await page.getByRole('link', { name: 'Tickets Jira' }).click();
-    await expect(page.getByRole('heading', { name: 'Tickets Jira' })).toBeVisible();
+    // 027 : la vue Jira est l'onglet « Tickets Jira » de la page Stories
+    await page.goto('/stories');
+    await page.getByRole('tab', { name: 'Tickets Jira' }).click();
+    await expect(page.getByRole('tab', { name: 'Tickets Jira', selected: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Resynchroniser Jira' })).toBeEnabled({ timeout: 120_000 });
     await page.getByRole('button', { name: 'Resynchroniser Jira' }).click();
     await expect(page.getByRole('button', { name: 'Resynchroniser Jira' })).toBeEnabled({ timeout: 120_000 });
@@ -179,8 +180,8 @@ test.describe.serial('US22 hiérarchie des sous-tâches', () => {
     });
     expect(created.status()).toBe(201);
 
-    await page.goto('/');
-    await page.getByRole('link', { name: 'Tickets Jira' }).click();
+    await page.goto('/stories');
+    await page.getByRole('tab', { name: 'Tickets Jira' }).click();
     await expect(page.getByRole('button', { name: 'Resynchroniser Jira' })).toBeEnabled({ timeout: 120_000 });
     await page.getByRole('button', { name: 'Resynchroniser Jira' }).click();
     await expect(page.getByRole('button', { name: 'Resynchroniser Jira' })).toBeEnabled({ timeout: 120_000 });
@@ -213,8 +214,8 @@ test.describe.serial('US22 hiérarchie des sous-tâches', () => {
 
     // le choix est gardé en revenant à la vue
     await page.goto('/projet/reglages');
-    await page.goto('/');
-    await page.getByRole('link', { name: 'Tickets Jira' }).click();
+    await page.goto('/stories');
+    await page.getByRole('tab', { name: 'Tickets Jira' }).click();
     await expect(page.getByRole('group', { name: 'Filtres' }).getByRole('checkbox', { name: 'Avec le label spec-writer' }))
       .not.toBeChecked();
     await expect(page.locator('tbody tr:not(.subtask)')).toHaveCount(4);

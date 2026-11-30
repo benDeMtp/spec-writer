@@ -223,9 +223,10 @@ test.describe.serial('US10 Jira paginé', () => {
   test('P10, 017 J1 : la vue Jira lit l’index, triée sur toute la liste, tri gardé', async () => {
     test.setTimeout(180_000);
     await indexed();
-    await page.goto('/');
-    await page.getByRole('link', { name: 'Tickets Jira' }).click();
-    await expect(page.getByRole('heading', { name: 'Tickets Jira' })).toBeVisible();
+    // 027 : la vue Jira est l'onglet « Tickets Jira » de la page Stories
+    await page.goto('/stories');
+    await page.getByRole('tab', { name: 'Tickets Jira' }).click();
+    await expect(page.getByRole('tab', { name: 'Tickets Jira', selected: true })).toBeVisible();
     // la liste vient de l'index, rempli par la synchronisation de Jira seul ; sa date est vérifiée par us17
     await page.getByRole('button', { name: 'Resynchroniser Jira' }).click();
     await expect(page.getByRole('button', { name: 'Resynchroniser Jira' })).toBeEnabled({ timeout: 120_000 });
@@ -258,8 +259,8 @@ test.describe.serial('US10 Jira paginé', () => {
   test('017 J2 : trier et paginer n’appelle pas Jira, même coupé', async () => {
     await jira.delete('/__admin/requests');
     const down = await cut('project = PAGE ORDER BY updated ASC');
-    await page.goto('/');
-    await page.getByRole('link', { name: 'Tickets Jira' }).click();
+    await page.goto('/stories');
+    await page.getByRole('tab', { name: 'Tickets Jira' }).click();
     const pager = page.getByRole('navigation', { name: 'Pages de tickets' });
     await expect(pager).toContainText('sur 120');
     await page.getByRole('button', { name: /^Synchro/ }).click();

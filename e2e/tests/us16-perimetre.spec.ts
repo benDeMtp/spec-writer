@@ -117,7 +117,7 @@ test.describe.serial('013 périmètre des modules touchés', () => {
     step.locator('tbody tr').filter({ has: page.locator('.name', { hasText: new RegExp(`^${name}$`) }) });
 
   test('Q4 : l’agent analyse le périmètre, montre chaque module et ses occurrences, et les cite', async () => {
-    await page.goto('/');
+    await page.goto('/conversation');
     await composer().fill('E2E-PERIMETRE Quels modules touche l’ajout d’un statut SUSPENDU au contrat ?');
     await composer().press('Enter');
     const answer = answers().first();
@@ -245,7 +245,7 @@ test.describe.serial('013 périmètre des modules touchés', () => {
   });
 
   test('Q12 : la spécification rédigée depuis la discussion reprend le périmètre', async () => {
-    await page.goto('/');
+    await page.goto('/conversation');
     await page.getByRole('link', { name: /E2E-PERIMETRE/ }).first().click();
     await page.getByRole('button', { name: 'Rédiger une spécification' }).click();
     const draft = page.getByRole('region', { name: 'Rédiger une spécification' });
@@ -275,7 +275,7 @@ test.describe.serial('013 périmètre des modules touchés', () => {
   test('Q16 : l’analyse s’empile dans un espace étroit, et la discussion s’élargit par sa poignée', async () => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.setViewportSize({ width: 620, height: 1000 });
-    await page.goto('/');
+    await page.goto('/conversation');
     await page.getByRole('link', { name: /E2E-PERIMETRE/ }).first().click();
     // seule la dernière analyse est ouverte ; la première est repliée, sans module retiré
     await expect(page.locator('details.perimeter').first()).not.toHaveAttribute('open', '');

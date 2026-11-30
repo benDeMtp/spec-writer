@@ -157,7 +157,7 @@ test.describe.serial('016 Confluence et fiabilité des sources', () => {
   });
 
   test('F5 : l’agent reçoit source, date et fiabilité, et signale l’écart', async () => {
-    await page.goto('/');
+    await page.goto('/conversation');
     await page.getByLabel('Votre question').fill('E2E-FIABILITE Quel est le plafond mensuel des notes de frais ?');
     await page.getByLabel('Votre question').press('Enter');
     const answer = page.locator('li.answer').first();

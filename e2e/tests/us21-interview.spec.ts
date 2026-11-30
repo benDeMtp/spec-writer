@@ -259,7 +259,7 @@ test.describe.serial('021 interview d’une spécification', () => {
     const second = page.locator('.specs > li').filter({ hasText: nameOf(other) });
     await second.getByRole('button', { name: 'Écarter de cette séance' }).first().click();
     await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-    await expect(page).toHaveURL(/\/sessions$/);
+    await expect(page).toHaveURL(/\/stories$/);
 
     // la séance préparée attend en tête de la page, même après un rechargement
     await page.reload();

@@ -190,7 +190,7 @@ test.describe.serial('011 discussion d’une spécification', () => {
     await expectNoA11yViolations(page);
     await option.uncheck();
     await dialog.getByRole('button', { name: 'Supprimer la spécification' }).click();
-    await expect(page).toHaveURL(/\/sessions$/);
+    await expect(page).toHaveURL(/\/stories$/);
 
     await page.goto(`/conversations/${firstConversation}`);
     const threads = page.getByRole('list', { name: 'Conversations' });
