@@ -9,6 +9,8 @@ import fr.kawamind.application.session.SessionSnapshot;
 import fr.kawamind.domain.conversation.Conversation;
 import fr.kawamind.domain.conversation.EstablishedPoint;
 import fr.kawamind.domain.conversation.NeedDraft;
+import fr.kawamind.domain.conversation.ScreenKind;
+import fr.kawamind.domain.conversation.ScreenRef;
 import fr.kawamind.domain.error.DomainException;
 import fr.kawamind.domain.error.ErrorCode;
 import fr.kawamind.domain.question.QuestionTheme;
@@ -41,7 +43,22 @@ public class ConversationResource {
 
     private static final Logger LOG = Logger.getLogger(ConversationResource.class);
 
-    public record MessageInput(String text) {
+    /** {@code context} (028) : ce que montre l'écran d'où part la question, facultatif. */
+    public record MessageInput(String text, ContextInput context) {
+    }
+
+    /** Référence de l'écran : {@code kind} STORY ({@code sessionId}), VERSION ({@code + version}), JIRA_ISSUE ({@code key}). */
+    public record ContextInput(String kind, String sessionId, Integer version, String key) {
+
+        ScreenRef toRef() {
+            ScreenKind k;
+            try {
+                k = ScreenKind.valueOf(kind == null ? "" : kind);
+            } catch (IllegalArgumentException e) {
+                throw new DomainException(ErrorCode.VALIDATION_FAILED, "Le contexte de l'écran n'est pas valide.");
+            }
+            return new ScreenRef(k, sessionId == null ? null : Ids.parse(sessionId), version, key);
+        }
     }
 
     public record RenameInput(String name) {
@@ -113,7 +130,8 @@ public class ConversationResource {
     @Path("/messages")
     @Consumes(MediaType.APPLICATION_JSON)
     public Response send(@PathParam("cid") String cid, MessageInput input) {
-        Converse.Started started = converse.send(id(cid), input == null ? null : input.text());
+        Converse.Started started = converse.send(id(cid), input == null ? null : input.text(),
+                input == null || input.context() == null ? null : input.context().toRef());
         return Response.accepted(started).build();
     }
 

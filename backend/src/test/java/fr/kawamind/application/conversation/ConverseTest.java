@@ -222,7 +222,7 @@ class ConverseTest {
     }
 
     @Test
-    void discussionRefuseeSurUneSpecificationImplementeeEtOrdinaireUneFoisDetachee() {
+    void questionAccepteeSurUneStoryImplementeeEtOrdinaireUneFoisDetachee() {
         fr.kawamind.domain.session.Session session = w.generatedSession();
         fr.kawamind.support.InMemorySpecificationDiscussions links = new fr.kawamind.support.InMemorySpecificationDiscussions();
         DiscussSpecification discussions = new DiscussSpecification(w.sessions, w.versions, conversations, links, w.clock,
@@ -234,7 +234,9 @@ class ConverseTest {
         w.sessions.saveImplementation(session.id(), new fr.kawamind.domain.session.Implementation(
                 fr.kawamind.domain.session.ImplementationStatus.IMPLEMENTED, T, null));
 
-        refused(() -> discussing.send(cid, "Et maintenant ?"), ErrorCode.SPECIFICATION_LOCKED);
+        // 028 : une story implémentée accepte encore des questions, seule la proposition est refusée
+        discussing.send(cid, "Et maintenant ?");
+        assertThat(llm.planRequests.getLast().discussed()).isNotNull();
 
         links.detachAll(session.id());
         discussing.send(cid, "Et maintenant ?");

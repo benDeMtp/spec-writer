@@ -233,6 +233,10 @@ public class ProposeRevision {
         conversations.find(conversationId).orElseThrow(() -> new DomainException(ErrorCode.CONVERSATION_NOT_FOUND));
         DiscussSpecification.Context context = discussions.of(conversationId)
                 .orElseThrow(() -> new DomainException(ErrorCode.NOT_A_DISCUSSION));
+        if (context.version() < 1) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED,
+                    "Rédigez d'abord la spécification : la story n'a pas encore de version.");
+        }
         SpecificationLock.requireEditable(sessions, context.sessionId());
         if (conversations.messages(conversationId).stream().noneMatch(m -> m.role() == MessageRole.USER)) {
             throw new DomainException(ErrorCode.VALIDATION_FAILED,

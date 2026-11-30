@@ -104,7 +104,8 @@ class HexagonalArchitectureTest {
     /**
      * Cas d'usage qui écrivent dans une session ou ses versions (research.md R7). {@code ReviseAnswer}
      * est appelé par {@code AnswerQuestion}, qui garde ; {@code ImportJiraIssue} crée toujours une
-     * nouvelle session.
+     * nouvelle session. {@code DiscussSpecification} n'écrit que des conversations : depuis la 028, une
+     * story implémentée accepte des questions, et seule {@code ProposeRevision} propose une version.
      */
     static final Set<String> CAS_D_USAGE_D_ECRITURE = Set.of(
             "fr.kawamind.application.session.AnswerQuestion",
@@ -116,7 +117,6 @@ class HexagonalArchitectureTest {
             "fr.kawamind.application.jira.PushToJira",
             "fr.kawamind.application.specification.DeleteVersion",
             "fr.kawamind.application.attachment.ManageAttachments",
-            "fr.kawamind.application.conversation.DiscussSpecification",
             "fr.kawamind.application.conversation.ProposeRevision");
 
     static final String VERROU = "fr.kawamind.domain.session.SpecificationLock";

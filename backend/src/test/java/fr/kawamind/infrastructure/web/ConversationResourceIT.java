@@ -26,6 +26,9 @@ class ConversationResourceIT {
 
     static final String BASE = "/api/projects/" + Project.DEFAULT_ID + "/conversations";
 
+    @jakarta.inject.Inject
+    fr.kawamind.domain.port.SessionRepository sessions;
+
     @BeforeEach
     void consent() {
         consent(true);
@@ -69,6 +72,44 @@ class ConversationResourceIT {
                 .body("name", equalTo("Avoirs"));
         api().delete("/api/conversations/" + id).then().statusCode(204);
         api().get("/api/conversations/" + id).then().statusCode(404).body("code", equalTo("CONVERSATION_NOT_FOUND"));
+    }
+
+    @Test
+    void questionAvecLeContexteDeLEcran() {
+        String id = create();
+        fr.kawamind.domain.session.Session story = fr.kawamind.domain.session.Session.start(UUID.randomUUID(),
+                Project.DEFAULT_ID, fr.kawamind.domain.session.Need.of("Le gestionnaire doit pouvoir annuler un avoir "
+                        + "émis par erreur avant sa transmission à la comptabilité."), "Annuler un avoir",
+                java.time.Instant.parse("2026-11-30T09:00:00Z"));
+        sessions.save(story, fr.kawamind.domain.question.Questionnaire.empty());
+        String sessionId = story.id().toString();
+
+        // 028 : libellé avant l'envoi, puis trace sur la question
+        api().get("/api/projects/" + Project.DEFAULT_ID + "/screen-context?kind=STORY&sessionId=" + sessionId).then()
+                .statusCode(200).body("kind", equalTo("STORY")).body("ref", equalTo(sessionId))
+                .body("label", org.hamcrest.Matchers.startsWith("Story · ")).body("outOfScope", equalTo(false));
+        String turn = api().body(Map.of("text", "IT-AGENT Que manque-t-il à cette story ?", "context",
+                Map.of("kind", "STORY", "sessionId", sessionId))).post("/api/conversations/" + id + "/messages").then()
+                .statusCode(202).extract().path("turnId");
+        api().accept("text/event-stream").get("/api/conversations/" + id + "/turns/" + turn + "/events").then()
+                .statusCode(200);
+        JsonPath detail = api().get("/api/conversations/" + id).then().statusCode(200).extract().jsonPath();
+        assertThat(detail.getString("messages[-2].context.kind")).isEqualTo("STORY");
+        assertThat(detail.getString("messages[-2].context.ref")).isEqualTo(sessionId);
+        assertThat(detail.getString("messages[-2].context.label")).startsWith("Story · ");
+        assertThat(detail.getString("messages[-1].context")).isNull();
+
+        // référence mal formée, objet absent ou d'un autre projet : rien n'est envoyé
+        api().body(Map.of("text", "IT-AGENT Et ça ?", "context", Map.of("kind", "VERSION", "sessionId", sessionId)))
+                .post("/api/conversations/" + id + "/messages").then().statusCode(422)
+                .body("code", equalTo("VALIDATION_FAILED"));
+        api().body(Map.of("text", "IT-AGENT Et ça ?", "context", Map.of("kind", "JIRA_ISSUE", "key", "ZZZ-404")))
+                .post("/api/conversations/" + id + "/messages").then().statusCode(404);
+        api().get("/api/projects/" + UUID.randomUUID() + "/screen-context?kind=STORY&sessionId=" + sessionId).then()
+                .statusCode(404);
+        api().get("/api/projects/" + Project.DEFAULT_ID + "/screen-context?kind=AUTRE").then().statusCode(422);
+        api().delete("/api/sessions/" + sessionId).then().statusCode(204);
+        api().delete("/api/conversations/" + id).then().statusCode(204);
     }
 
     @Test

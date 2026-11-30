@@ -181,6 +181,15 @@
       ]
     },
     {
+      "name": "ecran-cette-version",
+      "kind": "QUESTION",
+      "screen": "VERSION",
+      "question": "Que prévoit cette version pour une facture contestée ?",
+      "expected": [
+        "#UC-03"
+      ]
+    },
+    {
       "name": "incoherence-relance-postale",
       "kind": "INCONSISTENCY",
       "question": "La spécification est-elle cohérente avec les décisions d'architecture du projet ?",

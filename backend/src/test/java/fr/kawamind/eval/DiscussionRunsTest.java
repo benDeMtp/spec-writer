@@ -21,8 +21,11 @@ class DiscussionRunsTest {
         List<DiscussionRuns.CaseRun> runs = DiscussionRuns.run(llm, 1);
 
         assertThat(runs).extracting(DiscussionRuns.CaseRun::caseName).contains("citation-contestee",
-                "incoherence-relance-postale", "revision-delai", "sans-changement-questions");
-        assertThat(llm.answerRequests).allSatisfy(r -> assertThat(r.discussed()).isNotNull());
+                "ecran-cette-version", "incoherence-relance-postale", "revision-delai", "sans-changement-questions");
+        // chaque question porte sur la spécification : discutée, ou montrée par l'écran (028)
+        assertThat(llm.agentRequests).allSatisfy(r -> assertThat(r.discussed() != null || r.screen() != null).isTrue());
+        assertThat(llm.agentRequests).filteredOn(r -> r.screen() != null).singleElement()
+                .satisfies(r -> assertThat(r.sources()).allSatisfy(x -> assertThat(x.ref()).contains("@v1#")));
         assertThat(llm.reviseRequests).hasSize(5)
                 .allSatisfy(r -> assertThat(r.currentMarkdown()).contains("Relances des factures impayées"));
         // l'agent scripté ne cite rien et ne propose rien : seules les discussions sans changement passent
