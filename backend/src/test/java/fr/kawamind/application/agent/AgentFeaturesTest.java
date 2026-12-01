@@ -242,6 +242,29 @@ class AgentFeaturesTest {
     }
 
     @Test
+    void uneFeatureSansTachesCommenceeFaitPasserSaStoryEnCours() {
+        // comme la prise d'une première tâche (023, US4) : la story « à faire » passe en cours
+        fr.kawamind.support.TaskWorld tw = new fr.kawamind.support.TaskWorld();
+        AgentJournal j = new AgentJournal(access, tw.clock, tw.ids);
+        AgentChangeStatus follow = new AgentChangeStatus(tw.sessions, tw.clock, j, tw.tasks,
+                new fr.kawamind.application.task.StoryFollow(tw.desk, new fr.kawamind.application.task.TaskJira(tw.tracker)));
+        Session s = tw.linkedSession();
+        new ChangeStatus(tw.sessions, tw.clock).run(s.id(), ImplementationStatus.READY, false);
+        tw.tracker.tracked.put("FACT-120", new fr.kawamind.domain.jira.TrackedIssue("FACT-120", "Story", "", "Prête",
+                "new", "Story", T, List.of()));
+        tw.tracker.workflows.put("FACT-120", List.of(
+                new fr.kawamind.domain.jira.Transition("21", "Démarrer", "indeterminate", "En Cours"),
+                new fr.kawamind.domain.jira.Transition("61", "Fermer", "done", "Fermée")));
+
+        AgentChangeStatus.Changed started = follow.run("Claude Code", s.id(), ImplementationStatus.IN_PROGRESS);
+        assertThat(started.story()).isEqualTo(new fr.kawamind.application.task.StoryMove("FACT-120",
+                fr.kawamind.application.task.StoryMove.Outcome.MOVED, "En Cours", null));
+        assertThat(tw.tracker.tracked.get("FACT-120").status()).isEqualTo("En Cours");
+        // déjà en cours : rien ne bouge
+        assertThat(follow.run("Claude Code", s.id(), ImplementationStatus.IN_PROGRESS).story()).isNull();
+    }
+
+    @Test
     void uneFeatureDontLaStoryNAPasLeLabelNEstPasServie() {
         // 024 (US3, FR-011) : sur un projet qui a un label, la story doit le porter
         fr.kawamind.application.jira.JiraScope scope = new fr.kawamind.application.jira.JiraScope(w.jiraLabels,

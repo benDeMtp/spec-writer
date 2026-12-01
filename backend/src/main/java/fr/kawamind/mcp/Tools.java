@@ -88,14 +88,19 @@ final class Tools {
         ((ArrayNode) status.get("required")).add("status");
         tools.add(tool("set_feature_status",
                 "Passe une feature de « prête » à « en cours », ou de « en cours » à « implémentée ». Aucun autre changement n'est permis. "
+                        + "C'est l'outil d'une feature sans tâches (next_task répond NO_TASKS) : on travaille alors sur la "
+                        + "story elle-même, sans créer de sous-tâche ; IN_PROGRESS en commençant, IMPLEMENTED à la fin. "
                         + "Refusé (STATUS_FOLLOWS_TASKS) pour une feature qui a des tâches : son statut suit leur avancement. "
-                        + "Vers IMPLEMENTED, le ticket Jira lié passe au statut d'arrivée réglé dans le projet ; story dit ce "
-                        + "qui lui est arrivé (MOVED, ALREADY, SKIPPED sans réglage, FAILED avec un message).",
+                        + "Vers IN_PROGRESS, le ticket Jira lié encore « à faire » passe en cours ; vers IMPLEMENTED, il passe "
+                        + "au statut d'arrivée réglé dans le projet ; story dit ce qui lui est arrivé (MOVED, ALREADY, "
+                        + "SKIPPED sans réglage, FAILED avec un message).",
                 status));
         tools.add(tool("next_task",
                 "Prochaine tâche d'une feature : votre tâche en cours, ou celle d'une conversation fermée à reprendre, sinon la "
                         + "première à faire dont les préalables sont terminés. Appelez-le en reprenant le travail sur une feature. "
-                        + "Réponse : outcome TASK (avec resume vrai si la tâche était déjà en cours), NONE_LEFT ou ALL_HELD. "
+                        + "Réponse : outcome TASK (avec resume vrai si la tâche était déjà en cours), NONE_LEFT (toutes les "
+                        + "tâches sont finies), ALL_HELD, ou NO_TASKS : la feature n'a pas de tâches, travaillez sur la story "
+                        + "elle-même avec set_feature_status (consigne dans message), sans créer de sous-tâche. "
                         + "La tâche porte son titre, son résultat attendu (outcome) et la description de la sous-tâche dans "
                         + "Jira (description, en Markdown), relue à chaque appel : elle précise ce qu'il faut faire. "
                         + "Elle porte aussi son type (issueType) et son ticket parent (parentKey) ; pour une sous-tâche, "

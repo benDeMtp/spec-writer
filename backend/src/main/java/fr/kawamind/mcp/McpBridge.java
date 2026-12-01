@@ -110,7 +110,10 @@ public final class McpBridge {
         server.put("name", "spec-writer");
         server.put("version", version());
         result.put("instructions", "Features à implémenter, leurs tâches et la connaissance du projet de spec-writer. "
-                + "En reprenant le travail sur une feature, appelez next_task. "
+                + "En reprenant le travail sur une feature, appelez next_task. Si elle a des tâches, suivez-les avec "
+                + "next_task, start_task et complete_task : son statut et celui de sa story Jira suivent les tâches. "
+                + "Si next_task répond NO_TASKS, la feature n'a pas de tâches : travaillez sur la story elle-même, sans "
+                + "créer de sous-tâche, avec set_feature_status (IN_PROGRESS en commençant, IMPLEMENTED à la fin). "
                 + "Une tâche qui est une sous-tâche (champ parentKey) se fait sur la branche de son ticket parent : si "
                 + "une branche est nécessaire, reprenez ou créez celle du parent, jamais une branche par sous-tâche."
                 + Tools.DATA_NOTICE);

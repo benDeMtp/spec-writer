@@ -57,7 +57,7 @@ Jira après sa création parvient ainsi à l'agent ; Jira injoignable, la derni�
 |---|---|
 | Entrée | `{featureId}` |
 | API | `GET /api/agent/features/{id}/tasks/next` |
-| Sortie | `{"outcome": "TASK", "task": {…comme dans get_feature…}, "resume": true}` — `resume` vrai si la tâche était déjà en cours (même connexion ou connexion fermée) ; ou `{"outcome": "NONE_LEFT"}` ; ou `{"outcome": "ALL_HELD", "heldBy": ["claude-code"]}` |
+| Sortie | `{"outcome": "TASK", "task": {…comme dans get_feature…}, "resume": true}` — `resume` vrai si la tâche était déjà en cours (même connexion ou connexion fermée) ; ou `{"outcome": "NONE_LEFT"}` ; ou `{"outcome": "ALL_HELD", "heldBy": ["claude-code"]}` ; ou, pour une feature sans tâches, `{"outcome": "NO_TASKS", "message": "…"}` : la story se travaille elle-même par `set_feature_status` (023, FR-016), sans sous-tâche à créer |
 | Journal | `NEXT_TASK` |
 
 Choix déterministe (`TaskProgress.next`, data-model.md). Avant le choix : rejeu des transitions en
