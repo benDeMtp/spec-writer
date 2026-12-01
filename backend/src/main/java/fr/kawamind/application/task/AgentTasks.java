@@ -47,10 +47,11 @@ public class AgentTasks {
     public record FeatureTasks(List<TaskInfo> tasks, int done, int total, TaskTracking tracking, boolean readProblem) {
     }
 
-    /** Réponse de {@code next_task} : {@code TASK}, {@code NONE_LEFT} ou {@code ALL_HELD}. */
+    /** Réponse de {@code next_task} : {@code TASK}, {@code NONE_LEFT}, {@code ALL_HELD} ou {@code NO_TASKS}. */
     /** {@code branch} : consigne de branche d'une sous-tâche, avec la clé de son parent (022) ; nulle sinon. */
+    /** {@code message} : consigne d'une feature sans tâches, à travailler sur la story elle-même ; nul sinon. */
     public record NextAnswer(String outcome, TaskInfo task, Boolean resume, List<String> heldBy, String readProblem,
-            String branch) {
+            String branch, String message) {
     }
 
     /** Réponse de {@code start_task} et {@code complete_task}. */
@@ -96,14 +97,21 @@ public class AgentTasks {
             boolean problem = sync.refresh(featureId);
             requireTracking(featureId);
             List<SpecTask> tasks = desk.tasks.tasks(featureId);
+            if (TaskProgress.total(tasks) == 0) {
+                // 023 (FR-016) : sans tâches, la story se travaille elle-même ; ce n'est pas « plus rien à faire »
+                NextAnswer none = new NextAnswer("NO_TASKS", null, null, null, problem ? "JIRA_UNREACHABLE" : null, null,
+                        noTasks(featureId));
+                journal.recordTask(agentName, AgentOperation.NEXT_TASK, session.projectId(), featureId, null);
+                return none;
+            }
             // 024 (US3) : une tâche hors périmètre n'est jamais proposée ; elle compte pour les préalables
             List<SpecTask> served = tasks.stream().filter(t -> desk.scope.task(featureId, t.jiraKey())).toList();
             TaskProgress.Next next = TaskProgress.next(served, connection, connections::alive);
             String read = problem ? "JIRA_UNREACHABLE" : null;
             NextAnswer answer = switch (next) {
                 case TaskProgress.Next.Task t -> task(info(t.task(), tasks, connection), t.resume(), read);
-                case TaskProgress.Next.NoneLeft n -> new NextAnswer("NONE_LEFT", null, null, null, read, null);
-                case TaskProgress.Next.AllHeld h -> new NextAnswer("ALL_HELD", null, null, h.heldBy(), read, null);
+                case TaskProgress.Next.NoneLeft n -> new NextAnswer("NONE_LEFT", null, null, null, read, null, null);
+                case TaskProgress.Next.AllHeld h -> new NextAnswer("ALL_HELD", null, null, h.heldBy(), read, null, null);
             };
             journal.recordTask(agentName, AgentOperation.NEXT_TASK, session.projectId(), featureId,
                     answer.task() == null ? null : answer.task().key());
@@ -222,7 +230,15 @@ public class AgentTasks {
 
     /** Réponse de {@code next_task} pour une tâche, avec la consigne de branche d'une sous-tâche (022). */
     private static NextAnswer task(TaskInfo info, Boolean resume, String read) {
-        return new NextAnswer("TASK", info, resume, null, read, branchRule(info.key(), info.parentKey()));
+        return new NextAnswer("TASK", info, resume, null, read, branchRule(info.key(), info.parentKey()), null);
+    }
+
+    /** Consigne d'une feature sans tâches : pas de sous-tâche à créer, la story porte le travail. */
+    private String noTasks(UUID featureId) {
+        String story = desk.tickets.findBySession(featureId).map(t -> "la story " + t.issueKey())
+                .orElse("la feature");
+        return "Cette feature n'a pas de tâches : travaillez directement sur " + story + ", sans créer de sous-tâche. "
+                + "Appelez set_feature_status avec IN_PROGRESS en commençant, puis IMPLEMENTED quand le travail est fini.";
     }
 
     /** Réponse de {@code start_task}, avec la consigne de branche d'une sous-tâche (022). */

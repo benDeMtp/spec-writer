@@ -22,7 +22,7 @@ import java.util.UUID;
  */
 public class AgentChangeStatus {
 
-    /** {@code story} : ce qui est arrivé à la story d'une feature sans tâches implémentée (023) ; nul sinon. */
+    /** {@code story} : ce qui est arrivé à la story d'une feature sans tâches commencée ou implémentée (023) ; nul sinon. */
     public record Changed(UUID id, ImplementationStatus status, StoryMove story) {
     }
 
@@ -76,9 +76,21 @@ public class AgentChangeStatus {
             journal.record(agentName, AgentOperation.SET_STATUS, session.projectId(), featureId, current.status(),
                     next.status());
         }
-        // 023 (US4, FR-016) : une feature sans tâches implémentée fait avancer son ticket lié
-        StoryMove moved = story != null && next.status() == ImplementationStatus.IMPLEMENTED
-                && current.status() != ImplementationStatus.IMPLEMENTED ? story.allDone(featureId) : null;
-        return new Changed(featureId, next.status(), moved);
+        return new Changed(featureId, next.status(), follow(featureId, current.status(), next.status()));
+    }
+
+    /**
+     * La story suit une feature sans tâches (023, US4, FR-016) comme elle suit des tâches : en cours au
+     * démarrage si elle était à faire, au statut d'arrivée une fois implémentée. Nul si rien ne bouge.
+     */
+    private StoryMove follow(UUID featureId, ImplementationStatus from, ImplementationStatus to) {
+        if (story == null || from == to) {
+            return null;
+        }
+        return switch (to) {
+            case IN_PROGRESS -> story.started(featureId);
+            case IMPLEMENTED -> story.allDone(featureId);
+            default -> null;
+        };
     }
 }

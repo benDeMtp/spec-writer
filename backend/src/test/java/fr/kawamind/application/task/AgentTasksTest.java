@@ -185,6 +185,20 @@ class AgentTasksTest {
     }
 
     @Test
+    void uneFeatureSansTachesSeTravailleSurLaStoryElleMeme() {
+        // une feature sans tâches n'est pas « finie » : l'agent travaille sur la story, par set_feature_status
+        w.tasks.replaceAll(session.id(), List.of());
+        AgentTasks.NextAnswer next = agent.next("claude-code", ME, session.id());
+        assertThat(next.outcome()).isEqualTo("NO_TASKS");
+        assertThat(next.task()).isNull();
+        assertThat(next.message()).contains("set_feature_status").contains("IN_PROGRESS").contains("IMPLEMENTED")
+                .contains("FACT-120");
+        // des tâches toutes finies restent NONE_LEFT
+        w.tasks.replaceAll(session.id(), tasks);
+        assertThat(agent.next("claude-code", ME, session.id()).message()).isNull();
+    }
+
+    @Test
     void lesTachesDeLaFeatureSontRelues() {
         agent.start("claude-code", ME, session.id(), "FACT-124");
         w.tracker.moveTo("FACT-125", "done");
