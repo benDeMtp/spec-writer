@@ -1,7 +1,11 @@
 # spec-writer
 
 Outil local de rédaction de spécifications : front Angular 22, backend Quarkus 4 (Java 25), SQLite.
-La feature en cours est `specs/027-accueil-stories/` (chantier 2 de la refonte UX : accueil « où
+La feature en cours est `specs/028-agent-partout/` (chantier 3 de la refonte UX : panneau de l'agent
+dans la coquille sur tous les écrans du projet ; contexte d'écran déclaré par les pages
+(`AgentContext`), résolu par `ResolveScreenContext`, gardé sur le message (V39) ; une conversation
+par story, la discussion 011 en devient une ; `/conversation` vue plein écran hors du menu),
+après `specs/027-accueil-stories/` (chantier 2 de la refonte UX : accueil « où
 j'en suis » sur `/`, conversation sur `/conversation` ; étape et action suivante d'une story par
 `StoryProgress` (domaine), servies par `GET /api/sessions` avec `lastActivityAt` ; tickets arrivés
 par le filtre `unlinked` de la vue Jira ; page Stories à deux onglets `/stories` et

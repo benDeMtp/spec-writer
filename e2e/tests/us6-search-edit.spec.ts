@@ -117,7 +117,7 @@ test.describe.serial('US6 recherche et modification assistée', () => {
     // la discussion s'ouvre à côté de la spécification rédigée ; la proposition se fonde sur elle
     await page.getByRole('button', { name: "Discuter avec l'IA" }).click();
     const panel = page.locator('sw-discussion-panel');
-    await expect(panel).toContainText('Contexte : ');
+    await expect(page.getByTestId('agent-context')).toContainText('L’agent voit : ');
     const composer = panel.getByLabel('Votre question');
     await expect(composer).toBeFocused();
     await composer.fill("Ajoute l'annulation jusqu'à la veille E2E-EDIT");
@@ -191,7 +191,8 @@ test.describe.serial('US6 recherche et modification assistée', () => {
     await conflict.getByRole('button', { name: "Fusionner avec l'IA" }).click();
     await expect(page.getByRole('heading', { name: 'Proposition de l’IA' })).toBeVisible();
     await page.getByRole('button', { name: 'Appliquer' }).click();
-    await expect(page).toHaveURL(new RegExp(`${sessionUrl}/versions/3$`));
+    // 028 : le panneau de l'agent resté ouvert garde ?discussion=1
+    await expect(page).toHaveURL(new RegExp(`${sessionUrl}/versions/3(\\?discussion=1)?$`));
     await expect(page.getByRole('heading', { level: 1, name: 'Réservation du parking visiteurs fusionnée' })).toBeVisible();
 
     await stub({ request: { method: 'PUT', urlPath: ISSUE }, response: { status: 204 } });

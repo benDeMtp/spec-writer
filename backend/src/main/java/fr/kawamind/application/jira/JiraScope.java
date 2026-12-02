@@ -69,6 +69,11 @@ public class JiraScope {
                 + "label " + label.get() + " : elle n'est pas suivie par spec-writer dans Jira.");
     }
 
+    /** Le ticket porte le label du projet, ou le projet n'en a pas (028 : contexte d'écran). */
+    public boolean issue(UUID projectId, String jiraKey) {
+        return label(projectId).map(l -> tickets.has(projectId, jiraKey, l)).orElse(true);
+    }
+
     /** La sous-tâche est servie aux agents (projet de la feature). */
     public boolean task(UUID featureId, String jiraKey) {
         if (jiraKey == null) {

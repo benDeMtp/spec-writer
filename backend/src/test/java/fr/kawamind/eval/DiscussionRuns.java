@@ -2,6 +2,8 @@ package fr.kawamind.eval;
 
 import fr.kawamind.application.conversation.ConversationSearch;
 import fr.kawamind.application.conversation.Converse;
+import fr.kawamind.application.conversation.ResolveScreenContext;
+import fr.kawamind.domain.conversation.ScreenRef;
 import fr.kawamind.application.conversation.DesignatedDocuments;
 import fr.kawamind.application.conversation.DiscussSpecification;
 import fr.kawamind.application.conversation.ProposeRevision;
@@ -142,10 +144,17 @@ final class DiscussionRuns {
                     return corpus;
                 }
             };
+            // 028 : « screen » pose la question dans une conversation libre, depuis l'écran de la version 1
+            boolean fromScreen = "VERSION".equals(c.path("screen").asString(""));
+            ResolveScreenContext screens = new ResolveScreenContext(sessions, versions,
+                    new fr.kawamind.support.InMemoryLinkedTickets(), new InMemoryKnowledgeIndex(), null);
             Converse converse = new Converse(projects, conversations, llm, everything, DesignatedDocuments.NONE,
-                    ModelCapacities.UNKNOWN, consent, operations, events, clock, ids, Runnable::run, discussions);
-            Converse.Started started = converse.send(conversationId, c.path("question").asString());
-            ConversationMessage answer = conversations.messages(conversationId).stream()
+                    ModelCapacities.UNKNOWN, consent, operations, events, clock, ids, Runnable::run, discussions, null,
+                    null, null, screens);
+            UUID asked = fromScreen ? converse.create(Project.DEFAULT_ID).id() : conversationId;
+            Converse.Started started = converse.send(asked, c.path("question").asString(),
+                    fromScreen ? ScreenRef.version(session.id(), 1) : null);
+            ConversationMessage answer = conversations.messages(asked).stream()
                     .filter(m -> m.id().equals(started.turnId())).findFirst().orElseThrow();
             List<String> cited = conversations.sources(answer.id()).stream().map(s -> s.ref()).toList();
             boolean found = answer.state() == MessageState.COMPLETE && !answer.text().isBlank();

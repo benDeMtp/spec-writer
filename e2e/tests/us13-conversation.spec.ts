@@ -47,21 +47,22 @@ test.describe.serial('010 agent conversationnel', () => {
   const composer = () => page.getByLabel('Votre question');
   const answers = () => page.locator('li.answer');
 
-  test('C1 : la conversation a son adresse et son entrée du menu (027)', async () => {
+  test('C1 : la vue plein écran de la conversation, hors du menu (028)', async () => {
     await page.goto('/conversation');
     await expect(page.getByRole('heading', { level: 1, name: 'Conversation' })).toBeVisible();
     const menu = page.getByRole('navigation', { name: 'Navigation principale' });
     await expect(menu.getByRole('link')).toHaveText([
       'Accueil',
       'Stories',
-      'Conversation',
       'Connaissance du projet',
       'Réglages du projet',
       'Projets',
       'Configuration',
       'Journal',
     ]);
-    await expect(menu.getByRole('link', { name: 'Conversation' })).toHaveAttribute('aria-current', 'page');
+    await expect(menu.locator('[aria-current="page"]')).toHaveCount(0);
+    // l'agent est déjà là : ni bouton ni panneau sur sa vue plein écran
+    await expect(page.locator('#agent-toggle')).toHaveCount(0);
     await expect(page.getByText('Posez une question sur le projet')).toBeVisible();
     await expectNoA11yViolations(page);
   });

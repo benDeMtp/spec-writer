@@ -53,6 +53,8 @@ final class ChannelServer implements AutoCloseable {
                 SocketChannel client = server.accept();
                 Thread.ofVirtual().start(() -> serve(client));
             } catch (ClosedChannelException e) {
+                // canal fermé par l'arrêt de l'outil : fin normale de l'écoute
+                LOG.tracef("Canal de l'instance fermé (%s)", e.getClass().getSimpleName());
                 return;
             } catch (IOException e) {
                 LOG.debugf("Canal de l'instance : connexion refusée (%s)", e.getClass().getSimpleName());

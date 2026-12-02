@@ -33,17 +33,27 @@ public interface ConversationLlm {
      * Données d'un tour de l'agent (014, research R5). {@code sources} : celles déjà là au début du
      * tour (spécification discutée, documents désignés), numérotées ; les autres arrivent par les
      * outils. {@code memory} : résumé des échanges anciens (vide s'il n'y en a pas), avant
-     * {@code history}, les récents.
+     * {@code history}, les récents. {@code screen} (028) : libellé de ce que la personne regarde
+     * quand elle pose la question, ses éléments en tête des sources ; nul sans contexte d'écran.
      */
     record AgentRequest(Language language, String generalSheet, String memory, List<Exchange> history,
             String question, List<TurnSource> sources, List<String> notCompared, int searchesLeft,
-            Discussed discussed, boolean perimeterAvailable, List<String> lastPerimeterTerms) {
+            Discussed discussed, boolean perimeterAvailable, List<String> lastPerimeterTerms, String screen) {
 
         public AgentRequest {
             history = List.copyOf(history);
             sources = List.copyOf(sources);
             notCompared = List.copyOf(notCompared);
             lastPerimeterTerms = lastPerimeterTerms == null ? List.of() : List.copyOf(lastPerimeterTerms);
+            screen = screen == null || screen.isBlank() ? null : screen.strip();
+        }
+
+        /** Sans contexte d'écran. */
+        public AgentRequest(Language language, String generalSheet, String memory, List<Exchange> history,
+                String question, List<TurnSource> sources, List<String> notCompared, int searchesLeft,
+                Discussed discussed, boolean perimeterAvailable, List<String> lastPerimeterTerms) {
+            this(language, generalSheet, memory, history, question, sources, notCompared, searchesLeft, discussed,
+                    perimeterAvailable, lastPerimeterTerms, null);
         }
     }
 

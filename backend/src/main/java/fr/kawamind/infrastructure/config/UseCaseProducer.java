@@ -20,6 +20,7 @@ import fr.kawamind.application.conversation.ConversationSearch;
 import fr.kawamind.application.conversation.ConversationAttachments;
 import fr.kawamind.application.conversation.ConversationSuggestions;
 import fr.kawamind.application.conversation.Converse;
+import fr.kawamind.application.conversation.ResolveScreenContext;
 import fr.kawamind.application.conversation.DiscussSpecification;
 import fr.kawamind.application.conversation.ProposeRevision;
 import fr.kawamind.application.conversation.DesignatedDocuments;
@@ -331,14 +332,23 @@ public class UseCaseProducer {
             ConsentPolicy consent, OperationRegistry operations, TurnEvents events, ClockPort clock, IdGenerator ids,
             AnalyzeArchitecture analyze, DocSourceRepository docSources, DocumentFolder folder,
             ConversationAttachmentRepository attachments, DiscussSpecification discussions, AnalyzePerimeter perimeter,
-            PerimeterRepository perimeters, ProvenanceResolver provenance, ExploreKnowledge explore) {
+            PerimeterRepository perimeters, ProvenanceResolver provenance, ExploreKnowledge explore,
+            ResolveScreenContext screens) {
         SelectKnowledge select = new SelectKnowledge(projects, index, embedding, analyze, StoryFamily.none(), docSources,
                 folder, capacities, null, provenance);
         return new Converse(projects, conversations, llm,
                 new ConversationSearch(index, embedding, specifications, provenance),
                 new DesignatedDocuments(select, attachments), capacities, consent, operations, events, clock, ids,
                 task -> Thread.ofVirtual().name("conversation").start(task), discussions, perimeter, perimeters,
-                new ExploreDocument(select::wholeDocument, explore, consent));
+                new ExploreDocument(select::wholeDocument, explore, consent), screens);
+    }
+
+    /** Contexte de l'écran d'où part une question (028). */
+    @Produces
+    @ApplicationScoped
+    ResolveScreenContext resolveScreenContext(SessionRepository sessions, SpecificationRepository versions,
+            LinkedTicketRepository linked, KnowledgeIndex index, JiraScope scope) {
+        return new ResolveScreenContext(sessions, versions, linked, index, scope);
     }
 
     /** Analyse de périmètre dans les sources du code (013). */

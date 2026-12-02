@@ -4,6 +4,7 @@ import {
   OnInit,
   afterNextRender,
   computed,
+  effect,
   inject,
   Injector,
   input,
@@ -29,6 +30,8 @@ import { MarkdownComponent } from 'ngx-markdown';
 import { ConsentGate } from '../../shared/ui/consent-gate.service';
 
 /** Questionnaire : lots de questions, conclusion à tout moment, génération (US2). */
+import { AgentContext } from '../../core/agent/agent-context';
+import { AgentPanelStore } from '../../core/agent/agent-panel.store';
 @Component({
   selector: 'sw-questionnaire-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,7 +82,7 @@ import { ConsentGate } from '../../shared/ui/consent-gate.service';
             <button mat-flat-button type="button" [disabled]="busy() || locked()" (click)="startWriting()">
               Rédiger la spécification
             </button>
-            <button mat-button type="button" (click)="discuss(s)">Discuter avec l'IA</button>
+            <button mat-button type="button" (click)="discuss()">Discuter avec l'IA</button>
           </div>
           @if (busy()) {
             <p class="hint">
@@ -358,6 +361,14 @@ import { ConsentGate } from '../../shared/ui/consent-gate.service';
 export class QuestionnairePage implements OnInit {
   private readonly api = inject(SessionsApi);
   private readonly router = inject(Router);
+  private readonly agent = inject(AgentPanelStore);
+  private readonly agentContext = inject(AgentContext);
+  /** 028 : la story affichée est le contexte de l'agent. */
+  private readonly declared = effect((onCleanup) => {
+    const ref = { kind: 'STORY' as const, sessionId: this.id() };
+    this.agentContext.declare(ref);
+    onCleanup(() => this.agentContext.clear(ref));
+  });
   private readonly injector = inject(Injector);
   private readonly conversations = inject(ConversationsApi);
   private readonly follower = inject(ProjectFollower);
@@ -502,10 +513,9 @@ export class QuestionnairePage implements OnInit {
     }
   }
 
-  /** 026 (R6) : nouvelle conversation de l'agent, préremplie avec la story. */
-  protected discuss(s: SessionDetail): Promise<boolean> {
-    const key = s.linkedTicket?.issueKey ?? s.jiraKey;
-    return this.router.navigate(['/conversation'], { state: { prefill: `À propos de la story ${key} : ${s.name}\n\n` } });
+  /** 026 (R6), puis 028 : le panneau de l'agent s'ouvre sur la conversation de la story. */
+  protected discuss(): void {
+    this.agent.openStory(this.id());
   }
 
   protected conclude(): Promise<void> {

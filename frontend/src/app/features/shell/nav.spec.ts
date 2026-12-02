@@ -3,8 +3,6 @@ import { activeEntry } from './nav';
 describe('activeEntry', () => {
   it.each([
     ['/', 'home'],
-    ['/conversation', 'conversation'],
-    ['/conversations/c1', 'conversation'],
     ['/stories', 'stories'],
     ['/stories/tickets', 'stories'],
     ['/sessions/s1', 'stories'],
@@ -22,7 +20,7 @@ describe('activeEntry', () => {
     expect(activeEntry(path)).toBe(entry);
   });
 
-  it.each(['/inconnu', '/sessionsx', '/projetx', '/conversations', '/storiesx'])(
+  it.each(['/inconnu', '/sessionsx', '/projetx', '/conversation', '/conversations/c1', '/storiesx'])(
     '%s → aucune entrée',
     (path) => {
       expect(activeEntry(path)).toBeNull();

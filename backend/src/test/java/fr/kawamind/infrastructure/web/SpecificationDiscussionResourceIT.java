@@ -99,15 +99,35 @@ class SpecificationDiscussionResourceIT {
     }
 
     @Test
-    void specificationImplementeeNeSeDiscutePas() {
+    void storyImplementeeQuestionAccepteePropositionRefusee() {
         String cid = api().body(Map.of()).post(base()).then().statusCode(201).extract().path("conversationId");
         sessions.saveImplementation(session.id(), new Implementation(ImplementationStatus.IMPLEMENTED, T0, null));
 
-        api().body(Map.of()).post(base()).then().statusCode(409).body("code", equalTo("SPECIFICATION_LOCKED"));
-        api().body(Map.of("text", "IT-DISCUSSION Et maintenant ?")).post("/api/conversations/" + cid + "/messages")
-                .then().statusCode(409).body("code", equalTo("SPECIFICATION_LOCKED"));
+        // 028 : la conversation de la story reste ouverte aux questions ; seule la proposition est refusée
+        api().body(Map.of()).post(base()).then().statusCode(201).body("conversationId", equalTo(cid));
+        String turn = api().body(Map.of("text", "IT-DISCUSSION Et maintenant ?"))
+                .post("/api/conversations/" + cid + "/messages").then().statusCode(202).extract().path("turnId");
+        api().accept("text/event-stream").get("/api/conversations/" + cid + "/turns/" + turn + "/events").then()
+                .statusCode(200);
+        api().body(Map.of()).post("/api/conversations/" + cid + "/proposals").then().statusCode(409)
+                .body("code", equalTo("SPECIFICATION_LOCKED"));
         api().delete("/api/conversations/" + cid).then().statusCode(204);
         api().post("/api/sessions/" + UUID.randomUUID() + "/discussion").then().statusCode(404);
+    }
+
+    @Test
+    void storyPasEncoreRedigeeASaConversationSansVersion() {
+        Session unwritten = Session.start(UUID.randomUUID(), Project.DEFAULT_ID,
+                Need.of("Le client doit pouvoir annuler sa commande tant qu'elle n'est pas expédiée."), "Annulation", T0);
+        sessions.save(unwritten, Questionnaire.empty());
+        String path = "/api/sessions/" + unwritten.id() + "/discussion";
+        api().get(path).then().statusCode(204);
+        String cid = api().body(Map.of()).post(path).then().statusCode(201).body("version", equalTo(null))
+                .body("specificationName", equalTo("Annulation")).extract().path("conversationId");
+        api().get(path).then().statusCode(200).body("conversationId", equalTo(cid)).body("version", equalTo(null));
+        api().get("/api/conversations/" + cid).then().statusCode(200).body("name", equalTo("Story : Annulation"));
+        api().delete("/api/conversations/" + cid).then().statusCode(204);
+        sessions.delete(unwritten.id());
     }
 
     /** 011, US3 : le renommage suit, la suppression emporte ou garde les discussions. */

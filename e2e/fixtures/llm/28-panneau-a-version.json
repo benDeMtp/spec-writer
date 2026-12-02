@@ -1,0 +1,10 @@
+{
+  "operation": "converse-agent",
+  "userContains": [
+    "E2E-PANNEAU",
+    "<ecran-regarde>"
+  ],
+  "afterTools": 0,
+  "text": "Cette version décrit la réservation d'une salle de réunion pour un comité [1].",
+  "reasoning": "The user asks about the version shown on screen; its sections are the first sources."
+}

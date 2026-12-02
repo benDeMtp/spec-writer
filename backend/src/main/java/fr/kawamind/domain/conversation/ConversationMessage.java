@@ -11,7 +11,8 @@ import java.util.UUID;
  * réponse de l'agent (100 000 au plus). Le texte n'apparaît jamais dans {@link #toString()}.
  */
 public record ConversationMessage(UUID id, UUID conversationId, int ordinal, MessageRole role, String text,
-        MessageState state, boolean historyTruncated, Instant createdAt, Integer specificationVersion) {
+        MessageState state, boolean historyTruncated, Instant createdAt, Integer specificationVersion,
+        ContextTrace context) {
 
     public static final int MAX_USER = 8_000;
     public static final int MAX_AGENT = 100_000;
@@ -22,9 +23,24 @@ public record ConversationMessage(UUID id, UUID conversationId, int ordinal, Mes
         Objects.requireNonNull(role);
         Objects.requireNonNull(state);
         text = text == null ? "" : text;
+        if (role == MessageRole.AGENT) {
+            context = null;
+        }
+    }
+
+    /** Sans contexte d'écran (avant la 028, ou réponse de l'agent). */
+    public ConversationMessage(UUID id, UUID conversationId, int ordinal, MessageRole role, String text,
+            MessageState state, boolean historyTruncated, Instant createdAt, Integer specificationVersion) {
+        this(id, conversationId, ordinal, role, text, state, historyTruncated, createdAt, specificationVersion, null);
     }
 
     public static ConversationMessage user(UUID id, UUID conversationId, int ordinal, String text, Instant now) {
+        return user(id, conversationId, ordinal, text, now, null);
+    }
+
+    /** Avec le contexte de l'écran d'où part la question (028) ; nul : aucun contexte. */
+    public static ConversationMessage user(UUID id, UUID conversationId, int ordinal, String text, Instant now,
+            ContextTrace context) {
         String kept = text == null ? "" : text.strip();
         if (kept.isEmpty()) {
             throw new DomainException(ErrorCode.VALIDATION_FAILED, "Écrivez un message.");
@@ -33,7 +49,7 @@ public record ConversationMessage(UUID id, UUID conversationId, int ordinal, Mes
             throw new DomainException(ErrorCode.MESSAGE_TOO_LONG);
         }
         return new ConversationMessage(id, conversationId, ordinal, MessageRole.USER, kept, MessageState.COMPLETE, false,
-                now, null);
+                now, null, context);
     }
 
     public static ConversationMessage agentStarted(UUID id, UUID conversationId, int ordinal, Instant now) {
@@ -46,18 +62,18 @@ public record ConversationMessage(UUID id, UUID conversationId, int ordinal, Mes
         String kept = newText == null ? "" : newText;
         return new ConversationMessage(id, conversationId, ordinal, role,
                 kept.length() > MAX_AGENT ? kept.substring(0, MAX_AGENT) : kept, state, historyTruncated, createdAt,
-                specificationVersion);
+                specificationVersion, context);
     }
 
     public ConversationMessage finished(MessageState newState, boolean truncated) {
         return new ConversationMessage(id, conversationId, ordinal, role, text, newState, truncated, createdAt,
-                specificationVersion);
+                specificationVersion, context);
     }
 
     /** Version de la spécification discutée transmise pour ce tour (011) ; nulle hors discussion. */
     public ConversationMessage about(Integer version) {
         return new ConversationMessage(id, conversationId, ordinal, role, text, state, historyTruncated, createdAt,
-                version);
+                version, context);
     }
 
     @Override

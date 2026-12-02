@@ -74,7 +74,6 @@ test.describe.serial('012 navigation par projet', () => {
     await expect(project.getByRole('link')).toHaveText([
       'Accueil',
       'Stories',
-      'Conversation',
       'Connaissance du projet',
       'Réglages du projet',
     ]);
@@ -266,7 +265,7 @@ test.describe.serial('012 navigation par projet', () => {
     });
     expect(saved.status()).toBe(200);
     await page.goto('/configuration');
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Connexions', 'Avancé']);
+    await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(['Connexions', 'Avancé']);
     await expect(page.getByText("S'applique à tous les projets. Changer de modèle demande de réindexer chaque projet.")).toBeVisible();
     await expect(page.getByText('Les agents de code accèdent à tous les projets.')).toBeVisible();
     const states = menu().getByRole('list', { name: 'État des connexions' });

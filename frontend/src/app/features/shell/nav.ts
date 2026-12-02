@@ -2,7 +2,6 @@
 export type NavEntry =
   | 'home'
   | 'stories'
-  | 'conversation'
   | 'knowledge'
   | 'project-settings'
   | 'projects'
@@ -11,8 +10,7 @@ export type NavEntry =
 
 /** Préfixes de chaque entrée : la page elle-même et ses pages filles (research.md R2). */
 const PREFIXES: readonly (readonly [string, NavEntry])[] = [
-  ['/conversation', 'conversation'],
-  ['/conversations/', 'conversation'],
+  // 028 : la conversation n'est plus une entrée du menu, l'agent est dans le panneau de chaque écran
   // 027 : une seule liste des stories ; une story, sa spécification et un ticket Jira en relèvent
   ['/stories', 'stories'],
   ['/sessions', 'stories'],

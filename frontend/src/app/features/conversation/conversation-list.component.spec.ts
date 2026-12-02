@@ -144,8 +144,8 @@ describe('ConversationListComponent', () => {
 
     const about = Array.from(el.querySelectorAll('.about')).map((a) => a.textContent?.trim());
     expect(about).toEqual([
-      'Spécification : Avoirs',
-      'Spécification : Lettrage (spécification supprimée)',
+      'Story : Avoirs',
+      'Story : Lettrage (story supprimée)',
     ]);
   });
 });

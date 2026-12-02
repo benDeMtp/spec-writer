@@ -298,7 +298,8 @@ public final class UserMessages {
      * désignés) portent leur numéro ; les autres arrivent par les outils.
      */
     static String converseAgent(ConversationLlm.AgentRequest r) {
-        return language(r.language()) + "\n" + discussed(r.discussed()) + block("fiche-generale", r.generalSheet()) + "\n"
+        return language(r.language()) + "\n" + discussed(r.discussed()) + screen(r.screen())
+                + block("fiche-generale", r.generalSheet()) + "\n"
                 + block("memoire", r.memory()) + "\n" + exchange(r.history())
                 + "\n" + block("question", r.question()) + "\n" + sources(r.sources(), true) + "\n"
                 + block("non-comparees", String.join("\n", r.notCompared()))
@@ -483,6 +484,11 @@ public final class UserMessages {
     private static String discussed(ConversationLlm.Discussed d) {
         return d == null ? "" : "<specification-discutee nom=\"" + attribute(d.name()) + "\" version=\"" + d.version()
                 + "\"/>\n";
+    }
+
+    /** 028 : ce que la personne regarde en posant la question. */
+    private static String screen(String label) {
+        return label == null ? "" : block("ecran-regarde", label) + "\n";
     }
 
     private static String attribute(String text) {

@@ -50,7 +50,7 @@ class DiscussSpecificationTest {
         assertThat(opened.specificationName()).isEqualTo(session.name());
         assertThat(conversations.find(opened.conversationId())).hasValueSatisfying(c -> {
             assertThat(c.projectId()).isEqualTo(Project.DEFAULT_ID);
-            assertThat(c.name()).startsWith("Discussion : ");
+            assertThat(c.name()).startsWith("Story : ");
         });
         assertThat(discuss.open(session.id()).conversationId()).isEqualTo(opened.conversationId());
         assertThat(discuss.current(session.id())).contains(opened);
@@ -75,15 +75,24 @@ class DiscussSpecificationTest {
     }
 
     @Test
-    void refuseUneSpecificationVerrouilleeSansVersionOuInconnue() {
+    void storyImplementeeOuPasEncoreRedigeeAUneConversationInconnueRefusee() {
         w.sessions.saveImplementation(session.id(), new Implementation(ImplementationStatus.IMPLEMENTED,
                 Instant.parse("2026-11-10T09:00:00Z"), null));
-        refused(() -> discuss.open(session.id()), ErrorCode.SPECIFICATION_LOCKED);
-        refused(() -> discuss.fresh(session.id()), ErrorCode.SPECIFICATION_LOCKED);
+        assertThat(discuss.open(session.id()).version()).isEqualTo(1);
 
-        Session empty = Session.start(w.ids.next(), Project.DEFAULT_ID, Need.of(JiraWorld.NEED), null, w.clock.now());
+        // 028, R6 : une story pas encore rédigée a sa conversation, sans version
+        Session empty = Session.start(w.ids.next(), Project.DEFAULT_ID, Need.of(JiraWorld.NEED), "Salles", w.clock.now());
         w.sessions.save(empty, Questionnaire.empty());
-        refused(() -> discuss.open(empty.id()), ErrorCode.VALIDATION_FAILED);
+        DiscussSpecification.View unwritten = discuss.open(empty.id());
+        assertThat(unwritten.version()).isNull();
+        assertThat(conversations.find(unwritten.conversationId())).hasValueSatisfying(
+                c -> assertThat(c.name()).isEqualTo("Story : Salles"));
+        assertThat(discuss.current(empty.id())).contains(unwritten);
+        assertThat(discuss.of(unwritten.conversationId())).hasValueSatisfying(c -> {
+            assertThat(c.version()).isZero();
+            assertThat(c.markdown()).isEmpty();
+        });
+        assertThat(discuss.fresh(empty.id()).conversationId()).isNotEqualTo(unwritten.conversationId());
 
         refused(() -> discuss.open(UUID.randomUUID()), ErrorCode.NOT_FOUND);
     }

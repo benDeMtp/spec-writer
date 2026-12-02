@@ -7,6 +7,7 @@ import fr.kawamind.domain.conversation.CitedSource;
 import fr.kawamind.domain.knowledge.Provenance;
 import fr.kawamind.domain.knowledge.Reliability;
 import fr.kawamind.domain.knowledge.SourceOrigin;
+import fr.kawamind.domain.conversation.ContextTrace;
 import fr.kawamind.domain.conversation.Conversation;
 import fr.kawamind.domain.conversation.ConversationMemory;
 import fr.kawamind.domain.conversation.ConversationMessage;
@@ -46,10 +47,13 @@ public class ManageConversations {
             Instant updatedAt, Reliability level, boolean local) {
     }
 
-    /** {@code specificationVersion} : version de la spécification discutée transmise pour ce tour (011). */
+    /**
+     * {@code specificationVersion} : version de la spécification discutée transmise pour ce tour (011).
+     * {@code context} : écran d'où est partie une question (028), nul pour une réponse.
+     */
     public record MessageView(UUID id, int ordinal, MessageRole role, String text, MessageState state,
             boolean historyTruncated, Instant createdAt, List<SearchStep> steps, List<SourceView> sources,
-            Thinking thinking, Integer specificationVersion, List<PerimeterView> perimeters) {
+            Thinking thinking, Integer specificationVersion, List<PerimeterView> perimeters, ContextTrace context) {
     }
 
     /** Spécification discutée (011) ; {@code sessionId} nul : la spécification a été supprimée. */
@@ -129,7 +133,8 @@ public class ManageConversations {
                         m.role() == MessageRole.AGENT ? conversations.thinking(m.id()).orElse(null) : null,
                         m.specificationVersion(),
                         m.role() == MessageRole.AGENT && perimeters != null
-                                ? perimeters.list(m.id()).stream().map(PerimeterView::of).toList() : List.of()))
+                                ? perimeters.list(m.id()).stream().map(PerimeterView::of).toList() : List.of(),
+                        m.context()))
                 .toList();
         List<SessionLink> links = conversations.sessions(conversationId).stream()
                 .map(id -> sessions.find(id).map(s -> new SessionLink(id, s.name())))

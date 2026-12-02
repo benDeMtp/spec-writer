@@ -30,7 +30,6 @@ const PROJECT_LINKS: Link[] = [
   // 027 : l'accueil dit où en est le travail ; les stories et les tickets Jira forment une seule page
   { entry: 'home', path: '/', label: 'Accueil' },
   { entry: 'stories', path: '/stories', label: 'Stories' },
-  { entry: 'conversation', path: '/conversation', label: 'Conversation' },
   { entry: 'knowledge', path: '/projet/connaissance', label: 'Connaissance du projet' },
   { entry: 'project-settings', path: '/projet/reglages', label: 'Réglages du projet' },
 ];

@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { AgentContext } from '../../core/agent/agent-context';
+import { AgentPanelStore } from '../../core/agent/agent-panel.store';
 import { Router, provideRouter } from '@angular/router';
 import { provideMarkdown } from 'ngx-markdown';
 import { SessionDetail, Specification } from '../../core/sessions/sessions.model';
@@ -564,112 +566,41 @@ describe('SpecificationPage, connaissance du projet (T116)', () => {
     },
   } as SessionDetail;
 
-  it('discussion avec l’IA à côté du document : contexte, version récente, citation d’une section', async () => {
+  it('028 : « Discuter avec l’IA » ouvre le panneau de l’agent sur la story, la proposition revient au document', async () => {
     await open(SESSION, [{ number: 1 }, { number: 2 }]);
-    // le focus ne se vérifie que sur un élément du document
-    document.body.appendChild(el);
+    const agent = TestBed.inject(AgentPanelStore);
+    const context = TestBed.inject(AgentContext);
+    // la version affichée est le contexte de l'agent, et accueille la discussion de sa story
+    expect(context.ref()).toEqual({ kind: 'VERSION', sessionId: 's1', version: 1 });
+    expect(agent.host()).toMatchObject({ sessionId: 's1', displayedVersion: 1, reviewing: false });
+    expect(agent.host()!.internalLink!('/sessions/s1/versions/1#nulle-part')).toBe(false);
+
     const navigateTo = vi.spyOn(TestBed.inject(Router), 'navigate');
     const discuss = button("Discuter avec l'IA");
+    expect(discuss.getAttribute('aria-controls')).toBe('agent-panel');
     expect(discuss.getAttribute('aria-expanded')).toBe('false');
     discuss.click();
     await settle();
+    ctrl.match((r) => r.url.endsWith('/discussion') || r.url.endsWith('/screen-context') || r.url.includes('/conversations'))
+      .forEach((r) => r.flush(null, { status: 204, statusText: 'No Content' }));
+    await settle();
+    expect(agent.open()).toBe(true);
+    expect(agent.story()).toBe('s1');
+    expect(discuss.getAttribute('aria-expanded')).toBe('true');
     // le panneau ouvert est dans l'adresse : un rechargement le rouvre
     expect(navigateTo.mock.calls[0][1]?.queryParams).toEqual({ discussion: 1, edit: null, tour: null });
 
-    ctrl
-      .expectOne({ method: 'POST', url: '/api/sessions/s1/discussion' })
-      .flush({ conversationId: 'c1', specificationName: 'Avoirs', version: 2 });
+    // la proposition rédigée dans le panneau se relit à côté du document
+    agent.proposal.set({ proposalId: 'p1', baseVersion: 2, proposed: SPEC, unifiedDiff: '' });
     await settle();
-    ctrl.expectOne('/api/conversations/c1').flush({
-      id: 'c1',
-      projectId: 'p1',
-      name: 'Discussion : Avoirs',
-      createdAt: 'x',
-      updatedAt: 'x',
-      sessions: [],
-      memoryUntil: null,
-      specification: { sessionId: 's1', name: 'Avoirs' },
-      messages: [
-        {
-          id: 'u1',
-          ordinal: 1,
-          role: 'USER',
-          text: 'Qui émet ?',
-          state: 'COMPLETE',
-          historyTruncated: false,
-          createdAt: 'x',
-          steps: [],
-          sources: [],
-        },
-        {
-          id: 'a1',
-          ordinal: 2,
-          role: 'AGENT',
-          text: 'Voir [1].',
-          state: 'COMPLETE',
-          historyTruncated: false,
-          createdAt: 'x',
-          steps: [],
-          specificationVersion: 2,
-          sources: [
-            {
-              n: 1,
-              kind: 'SPECIFICATION',
-              ref: 'spec:s1@v2#UC-1',
-              title: 'Avoirs, UC-1',
-              url: '/sessions/s1/versions/2#UC-1',
-            },
-          ],
-        },
-      ],
-    });
-    await settle();
-    ctrl.match((r) => r.url.includes('/attachments')).forEach((r) => r.flush([]));
-    await settle();
+    expect(agent.proposal()).toBeNull();
+    expect(agent.host()?.reviewing).toBe(true);
+    fixture.componentInstance['discussionProposal'].set(null);
 
-    expect(discuss.getAttribute('aria-expanded')).toBe('true');
-    const panel = el.querySelector('sw-discussion-panel')!;
-    expect(text(panel)).toContain('Contexte : Avoirs, version 2');
-    expect(text(panel)).toContain(
-      'Vous consultez la version 1. La discussion porte sur la version 2, la plus récente.',
-    );
-    expect(text(panel)).toContain('Contexte : version 2 de la spécification');
-    expect(document.activeElement?.id).toBe('composer-text');
-
-    // la citation d'une section fait défiler le document jusqu'à elle, sans changer de page
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    panel.querySelector<HTMLAnchorElement>('.note a')!.click();
-    expect(navigate).not.toHaveBeenCalled();
-    expect(document.activeElement?.id).toBe('UC-1');
-
-    // la largeur de la discussion se règle au clavier, bornée, et reste pour la visite suivante
-    const splitter = el.querySelector<HTMLElement>('[role="separator"]')!;
-    expect(splitter.getAttribute('aria-label')).toBe('Largeur de la discussion');
-    const width = () => Number(splitter.getAttribute('aria-valuenow'));
-    const key = async (k: string) => {
-      splitter.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
-      await settle();
-    };
-    await key('Home');
-    expect(width()).toBe(352);
-    await key('ArrowLeft');
-    expect(width()).toBe(384);
-    expect(localStorage.getItem('sw.discussionWidth')).toBe('384');
-    expect(el.querySelector<HTMLElement>('.workspace')!.style.getPropertyValue('--sw-discussion-width')).toBe('384px');
-    await key('ArrowRight');
-    await key('ArrowRight');
-    expect(width()).toBe(352);
-    await key('End');
-    expect(width()).toBe(Number(splitter.getAttribute('aria-valuemax')));
-    localStorage.removeItem('sw.discussionWidth');
-
-    button('Fermer').click();
+    discuss.click();
     await settle();
-    await settle();
-    expect(el.querySelector('sw-discussion-panel')).toBeNull();
-    expect(document.activeElement).toBe(discuss);
+    expect(agent.open()).toBe(false);
     expect(navigateTo.mock.calls.at(-1)![1]?.queryParams).toEqual({ discussion: null, edit: null, tour: null });
-    el.remove();
   });
 
   it('une proposition en attente n’est pas quittée sans confirmation', async () => {
@@ -776,7 +707,10 @@ describe('SpecificationPage, connaissance du projet (T116)', () => {
     expect(text(reason)).toMatch(
       /Implémentée le 2 \S+ 2026 : cette spécification est verrouillée\./,
     );
-    for (const label of ["Discuter avec l'IA", 'Créer un ticket Jira', 'Supprimer cette version']) {
+    // 028 : une story implémentée accepte encore des questions, mais n'accueille pas la proposition
+    expect(button("Discuter avec l'IA").disabled).toBe(false);
+    expect(TestBed.inject(AgentPanelStore).host()).toBeNull();
+    for (const label of ['Créer un ticket Jira', 'Supprimer cette version']) {
       expect(button(label).disabled).toBe(true);
       expect(button(label).getAttribute('aria-describedby')).toBe('locked-reason');
     }

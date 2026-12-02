@@ -3,10 +3,12 @@ package fr.kawamind.infrastructure.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.kawamind.domain.conversation.CitedSource;
+import fr.kawamind.domain.conversation.ContextTrace;
 import fr.kawamind.domain.conversation.Conversation;
 import fr.kawamind.domain.conversation.ConversationMemory;
 import fr.kawamind.domain.conversation.ConversationMessage;
 import fr.kawamind.domain.conversation.MessageState;
+import fr.kawamind.domain.conversation.ScreenRef;
 import fr.kawamind.domain.conversation.SearchStep;
 import fr.kawamind.domain.conversation.SourceKind;
 import fr.kawamind.domain.conversation.Thinking;
@@ -67,6 +69,20 @@ class ConversationPersistenceIT {
         Conversation c = Conversation.start(UUID.randomUUID(), p.id(), "Comment sont émis les avoirs ?", at);
         conversations.save(c);
         return c;
+    }
+
+    @Test
+    void contexteDUnMessageRelu() {
+        Conversation c = conversation(project(), T0);
+        UUID session = UUID.randomUUID();
+        ContextTrace trace = ContextTrace.of(ScreenRef.version(session, 3), "Conflits, v3");
+        ConversationMessage with = ConversationMessage.user(UUID.randomUUID(), c.id(), 1, "Et cette version ?", T0, trace);
+        ConversationMessage without = ConversationMessage.user(UUID.randomUUID(), c.id(), 2, "Et sans ?", T0);
+        conversations.saveMessage(with);
+        conversations.saveMessage(without);
+        List<ConversationMessage> read = conversations.messages(c.id());
+        assertThat(read.get(0).context()).isEqualTo(trace);
+        assertThat(read.get(1).context()).isNull();
     }
 
     @Test

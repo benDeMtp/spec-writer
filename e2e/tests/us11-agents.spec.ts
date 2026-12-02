@@ -101,17 +101,21 @@ test.describe.serial('US11 statut et agents', () => {
     await expect(page.locator('#locked-reason')).toContainText(
       'cette spécification est verrouillée',
     );
-    await expect(page.getByRole('button', { name: "Discuter avec l'IA" })).toBeDisabled();
+    // 028 : une story implémentée accepte encore des questions, sans proposition de version
+    await expect(page.getByRole('button', { name: "Discuter avec l'IA" })).toBeEnabled();
     for (const name of ['Créer un ticket Jira', 'Supprimer cette version']) {
       await expect(await specAction(page, name)).toBeDisabled();
     }
     await closeActions(page);
     await expectNoA11yViolations(page);
 
-    // l'API refuse aussi : génération, discussion (011), suppression de version
+    // l'API refuse aussi : génération, suppression de version ; la conversation de la story s'ouvre
+    // encore (028), seule la proposition de version y est refusée
+    const story = await page.request.post(`/api/sessions/${specId}/discussion`, { headers, data: {} });
+    expect(story.status()).toBe(201);
     for (const [method, url] of [
       ['POST', `/api/sessions/${specId}/versions`],
-      ['POST', `/api/sessions/${specId}/discussion`],
+      ['POST', `/api/conversations/${(await story.json()).conversationId}/proposals`],
       ['DELETE', `/api/sessions/${specId}/versions/1`],
     ] as const) {
       const r = await page.request.fetch(url, {

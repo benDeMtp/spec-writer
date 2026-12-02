@@ -8,6 +8,7 @@ import { JiraIssueView } from '../../core/jira/jira.model';
 import { ConsentGate } from '../../shared/ui/consent-gate.service';
 import { ElapsedComponent } from '../../shared/ui/elapsed.component';
 import { ProjectsStore } from '../../core/projects/projects.store';
+import { AgentContext } from '../../core/agent/agent-context';
 
 /**
  * Ticket Jira (FR-043) : sa description complète, et une seule action. « Importer » reprend le
@@ -112,8 +113,16 @@ export class ItemDetailPage {
   protected readonly importing = signal(false);
   protected readonly status = signal('');
 
+  private readonly agentContext = inject(AgentContext);
+
   constructor() {
     effect(() => void this.load(this.key()));
+    // 028 : le ticket affiché est le contexte de l'agent
+    effect((onCleanup) => {
+      const ref = { kind: 'JIRA_ISSUE' as const, key: this.key() };
+      this.agentContext.declare(ref);
+      onCleanup(() => this.agentContext.clear(ref));
+    });
   }
 
   private async load(key: string): Promise<void> {

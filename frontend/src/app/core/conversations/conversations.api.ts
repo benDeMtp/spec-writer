@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Proposal } from '../jira/jira.model';
@@ -10,6 +10,8 @@ import {
   DiscussionView,
   NeedDraft,
   ProposalStarted,
+  ScreenLabel,
+  ScreenRef,
   Started,
   TurnEvent,
 } from './conversations.model';
@@ -126,13 +128,33 @@ export class ConversationsApi {
     );
   }
 
-  send(id: string, text: string): Promise<Started> {
+  /** `context` (028) : ce que montre l'écran d'où part la question. */
+  send(id: string, text: string, context: ScreenRef | null = null): Promise<Started> {
     return firstValueFrom(
       this.http.post<Started>(
         `/api/conversations/${encodeURIComponent(id)}/messages`,
-        { text },
+        context ? { text, context } : { text },
         { headers: SILENT },
       ),
+    );
+  }
+
+  /** Libellé de ce que l'agent recevra de l'écran (028, FR-007) ; lecture locale. */
+  screenContext(projectId: string, ref: ScreenRef): Promise<ScreenLabel> {
+    let params = new HttpParams().set('kind', ref.kind);
+    if (ref.kind === 'JIRA_ISSUE') {
+      params = params.set('key', ref.key);
+    } else {
+      params = params.set('sessionId', ref.sessionId);
+      if (ref.kind === 'VERSION') {
+        params = params.set('version', ref.version);
+      }
+    }
+    return firstValueFrom(
+      this.http.get<ScreenLabel>(`/api/projects/${encodeURIComponent(projectId)}/screen-context`, {
+        params,
+        headers: SILENT,
+      }),
     );
   }
 

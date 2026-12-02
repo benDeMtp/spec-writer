@@ -27,6 +27,8 @@ import {
   CitedSource,
   ConversationDetail,
   ConversationMessage,
+  ScreenRef,
+  screenKey,
   SourceKind,
   ThinkingPart,
   ThinkingStage,
@@ -87,6 +89,11 @@ const KINDS: Record<SourceKind, string> = {
         @for (m of messages(); track m.id) {
           @if (m.role === 'USER') {
             <li class="question">
+              @if (m.context; as c) {
+                <span class="seen" [attr.data-kind]="c.kind">
+                  <span class="sw-visually-hidden">Contexte de la question : </span>{{ c.label }}
+                </span>
+              }
               <p>{{ m.text }}</p>
             </li>
           } @else {
@@ -284,6 +291,12 @@ const KINDS: Record<SourceKind, string> = {
       margin: 1.75rem 0 0.75rem;
       padding-left: 0.9rem;
       border-left: 3px solid var(--sw-pencil);
+    }
+    .question .seen {
+      display: inline-block;
+      margin-bottom: 0.25rem;
+      font-size: 0.8125rem;
+      color: var(--sw-ink-soft);
     }
     .question p {
       margin: 0;
@@ -543,6 +556,11 @@ export class ConversationThreadComponent implements OnDestroy {
    * ou rien pour ne pas envoyer.
    */
   readonly prepare = input<(() => Promise<string | null>) | null>(null);
+  /**
+   * 028 : ce que montre l'écran d'où part la prochaine question ; elle part avec sa référence et
+   * en garde le libellé. Nul : sans contexte.
+   */
+  readonly screen = input<{ ref: ScreenRef; label: string } | null>(null);
   /** Lien de citation vers l'outil : vrai si l'écran l'a traité lui-même (section affichée). */
   readonly internalLink = input<((href: string) => boolean) | null>(null);
   readonly messages = model<ConversationMessage[]>([]);
@@ -941,12 +959,17 @@ export class ConversationThreadComponent implements OnDestroy {
         return;
       }
       this.turnStart.set(Date.now());
-      const started = await this.api.send(conversationId, text);
+      const screen = this.screen();
+      const started = await this.api.send(conversationId, text, screen?.ref ?? null);
       this.following.set(true);
       this.text.set('');
+      const question = message(started.userMessageId, 'USER', text, 'COMPLETE');
+      if (screen) {
+        question.context = { kind: screen.ref.kind, ref: screenKey(screen.ref), label: screen.label };
+      }
       this.messages.update((list) => [
         ...list,
-        message(started.userMessageId, 'USER', text, 'COMPLETE'),
+        question,
         message(started.turnId, 'AGENT', '', 'RUNNING'),
       ]);
       this.follow(conversationId, started.turnId);

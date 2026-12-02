@@ -7,10 +7,12 @@ import fr.kawamind.application.specification.OperationRegistry;
 import fr.kawamind.domain.consent.ConsentPolicy;
 import fr.kawamind.domain.consent.ConsentService;
 import fr.kawamind.domain.conversation.Citations;
+import fr.kawamind.domain.conversation.ContextTrace;
 import fr.kawamind.domain.conversation.Conversation;
 import fr.kawamind.domain.conversation.ConversationMessage;
 import fr.kawamind.domain.conversation.MessageRole;
 import fr.kawamind.domain.conversation.MessageState;
+import fr.kawamind.domain.conversation.ScreenRef;
 import fr.kawamind.domain.conversation.SearchStep;
 import fr.kawamind.domain.conversation.SourceKind;
 import fr.kawamind.domain.conversation.Thinking;
@@ -82,6 +84,9 @@ public class Converse {
     /** Exploration d'un document par l'agent (025) ; nulle : l'outil répond qu'elle est indisponible. */
     private final fr.kawamind.application.exploration.ExploreDocument explorer;
 
+    /** 028 : contexte de l'écran d'où part une question ; nul pour les tests qui n'en ont pas besoin. */
+    private final ResolveScreenContext screens;
+
     public Converse(ProjectRepository projects, ConversationRepository conversations, ConversationLlm llm,
             ConversationSearch search, ModelCapacities capacities, ConsentPolicy consent, OperationRegistry operations,
             TurnEvents events, ClockPort clock, IdGenerator ids, Executor executor) {
@@ -100,7 +105,7 @@ public class Converse {
 
     /**
      * Avec les discussions des spécifications (011) : la spécification discutée passe en tête des
-     * sources, et une spécification implémentée ne se discute pas.
+     * sources ; sur une story implémentée, seule la proposition de version est refusée (028).
      */
     public Converse(ProjectRepository projects, ConversationRepository conversations, ConversationLlm llm,
             ConversationSearch search, DesignatedDocuments designated, ModelCapacities capacities,
@@ -126,6 +131,18 @@ public class Converse {
             ConsentPolicy consent, OperationRegistry operations, TurnEvents events, ClockPort clock, IdGenerator ids,
             Executor executor, DiscussSpecification discussions, AnalyzePerimeter perimeter,
             PerimeterRepository perimeters, fr.kawamind.application.exploration.ExploreDocument explorer) {
+        this(projects, conversations, llm, search, designated, capacities, consent, operations, events, clock, ids,
+                executor, discussions, perimeter, perimeters, explorer, null);
+    }
+
+    /** Avec le contexte de l'écran d'où part une question (028). */
+    public Converse(ProjectRepository projects, ConversationRepository conversations, ConversationLlm llm,
+            ConversationSearch search, DesignatedDocuments designated, ModelCapacities capacities,
+            ConsentPolicy consent, OperationRegistry operations, TurnEvents events, ClockPort clock, IdGenerator ids,
+            Executor executor, DiscussSpecification discussions, AnalyzePerimeter perimeter,
+            PerimeterRepository perimeters, fr.kawamind.application.exploration.ExploreDocument explorer,
+            ResolveScreenContext screens) {
+        this.screens = screens;
         this.explorer = explorer;
         this.perimeter = perimeter;
         this.perimeters = perimeters;
@@ -154,11 +171,20 @@ public class Converse {
     }
 
     public Started send(UUID conversationId, String text) {
+        return send(conversationId, text, null);
+    }
+
+    /**
+     * Avec le contexte de l'écran d'où part la question (028) : la référence est vérifiée avant tout
+     * enregistrement, et la question en garde la trace.
+     */
+    public Started send(UUID conversationId, String text, ScreenRef screen) {
         Conversation conversation = require(conversationId);
         List<ConversationMessage> messages = conversations.messages(conversationId);
+        ContextTrace trace = screen == null || screens == null ? null
+                : ContextTrace.of(screen, screens.label(conversation.projectId(), screen).label());
         ConversationMessage question = ConversationMessage.user(ids.next(), conversationId, messages.size() + 1, text,
-                clock.now());
-        requireEditable(conversationId);
+                clock.now(), trace);
         consent.requireGranted(ConsentService.COPILOT);
         synchronized (this) {
             requireIdle(conversationId);
@@ -183,7 +209,6 @@ public class Converse {
                 || messages.get(at + 1).state() != MessageState.INCOMPLETE) {
             throw new DomainException(ErrorCode.VALIDATION_FAILED, "Seule une réponse incomplète peut être réessayée.");
         }
-        requireEditable(conversationId);
         consent.requireGranted(ConsentService.COPILOT);
         synchronized (this) {
             requireIdle(conversationId);
@@ -273,31 +298,44 @@ public class Converse {
                     }
                     events.publish(turn, new Event.Memory(phase));
                 });
-        Optional<DiscussSpecification.Context> discussed = discussions == null ? Optional.empty()
+        Optional<DiscussSpecification.Context> story = discussions == null ? Optional.empty()
                 : discussions.of(question.conversationId());
-        ConversationLlm.Discussed about = discussed.map(c -> new ConversationLlm.Discussed(c.specificationName(),
-                c.version())).orElse(null);
+        Optional<ResolveScreenContext.ScreenContext> screen = screen(projectId, question, story, budget);
+        // l'écran prime sur la story discutée quand il montre la même story (028, R6)
+        Optional<DiscussSpecification.Context> discussed = story
+                .filter(c -> screen.map(sc -> !sameStory(sc, c.sessionId())).orElse(true));
+        Integer shownVersion = screen.map(sc -> sc.ref().version()).orElse(null);
+        ConversationLlm.Discussed about = story.filter(c -> c.version() > 0)
+                .map(c -> new ConversationLlm.Discussed(c.specificationName(),
+                        screen.filter(sc -> sameStory(sc, c.sessionId())).map(sc -> sc.ref().version())
+                                .orElse(c.version())))
+                .orElse(null);
         progress.answer = progress.answer.finished(MessageState.RUNNING, history.truncated())
-                .about(discussed.map(DiscussSpecification.Context::version).orElse(null));
+                .about(about == null ? shownVersion : Integer.valueOf(about.version()));
 
         Sources sources = progress.sources = new Sources(budget.conversationSources()
-                + (discussed.isPresent() ? budget.discussedSpecification() : 0));
+                + (discussed.isPresent() ? budget.discussedSpecification() : 0)
+                + (screen.isPresent() ? budget.discussedSpecification() : 0));
+        screen.ifPresent(sc -> {
+            sc.notCompared().forEach(sources::notCompared);
+            sources.add(sc.sources());
+        });
         discussed.ifPresent(c -> DiscussionSources.add(sources, c, budget.discussedSpecification()));
         sources.add(designated.read(projectId, question.conversationId(), question.text(), all.stream()
                 .filter(m -> m.role() == MessageRole.USER && m.ordinal() < question.ordinal())
                 .map(ConversationMessage::text).toList(), budget,
-                discussed.map(DiscussSpecification.Context::attachments).orElse(List.of())));
+                story.map(DiscussSpecification.Context::attachments).orElse(List.of())));
         boolean perimeterAvailable = perimeter != null && perimeter.available(projectId);
         List<String> lastTerms = perimeters == null ? List.of()
                 : perimeters.last(question.conversationId()).map(PerimeterAnalysis::terms).orElse(List.of());
-        Tools tools = new Tools(projectId, question, progress, sources, discussed, language, history.exchanges(),
-                thinking);
+        Tools tools = new Tools(projectId, question, progress, sources, discussed, screen, language,
+                history.exchanges(), thinking);
         thinking.stage(Thinking.Stage.PLAN);
         ConversationMessage saving = progress.answer;
         int[] chunks = {0};
         llm.converse(new ConversationLlm.AgentRequest(language, sheet, history.memory(), history.exchanges(),
                 question.text(), sources.all(), sources.notCompared(), SearchStep.MAX_STEPS, about, perimeterAvailable,
-                lastTerms), tools, delta -> {
+                lastTerms, screen.map(ResolveScreenContext.ScreenContext::label).orElse(null)), tools, delta -> {
                     if (events.cancelled(turn)) {
                         return;
                     }
@@ -324,19 +362,22 @@ public class Converse {
         private final Progress progress;
         private final Sources sources;
         private final Optional<DiscussSpecification.Context> discussed;
+        private final Optional<ResolveScreenContext.ScreenContext> screen;
         private final Language language;
         private final List<Exchange> exchanges;
         private final ThinkingLog thinking;
         private boolean perimeterDone;
 
         Tools(UUID projectId, ConversationMessage question, Progress progress, Sources sources,
-                Optional<DiscussSpecification.Context> discussed, Language language, List<Exchange> exchanges,
+                Optional<DiscussSpecification.Context> discussed, Optional<ResolveScreenContext.ScreenContext> screen,
+                Language language, List<Exchange> exchanges,
                 ThinkingLog thinking) {
             this.projectId = projectId;
             this.question = question;
             this.progress = progress;
             this.sources = sources;
             this.discussed = discussed;
+            this.screen = screen;
             this.language = language;
             this.exchanges = exchanges;
             this.thinking = thinking;
@@ -351,7 +392,7 @@ public class Converse {
             thinking.flush();
             // la spécification discutée est déjà là, entière : ses extraits de recherche sont écartés
             List<ConversationSearch.Found> found = search.run(projectId, query, kinds).stream()
-                    .filter(f -> discussed.map(c -> !DiscussionSources.isDiscussed(f.ref(), c)).orElse(true))
+                    .filter(f -> !alreadyThere(f.ref(), discussed, screen))
                     .toList();
             int before = sources.notCompared().size();
             List<TurnSource> numbered = sources.add(found);
@@ -586,10 +627,40 @@ public class Converse {
                 .orElseThrow(() -> new DomainException(ErrorCode.CONVERSATION_NOT_FOUND));
     }
 
-    private void requireEditable(UUID conversationId) {
-        if (discussions != null) {
-            discussions.requireEditable(conversationId);
+    /**
+     * Contexte du tour : celui de l'écran d'où est partie la question ; à défaut, dans la conversation
+     * d'une story pas encore rédigée, cette story. Un objet supprimé depuis ne donne rien.
+     */
+    private Optional<ResolveScreenContext.ScreenContext> screen(UUID projectId, ConversationMessage question,
+            Optional<DiscussSpecification.Context> story, KnowledgeBudget budget) {
+        if (screens == null) {
+            return Optional.empty();
         }
+        ScreenRef ref = question.context() != null ? question.context().screen()
+                : story.filter(c -> c.version() == 0).map(c -> ScreenRef.story(c.sessionId())).orElse(null);
+        if (ref == null) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(screens.resolve(projectId, ref, budget.discussedSpecification()));
+        } catch (DomainException e) {
+            LOG.infof("Conversation : contexte d'écran %s introuvable, tour sans contexte", ref.kind());
+            return Optional.empty();
+        }
+    }
+
+    private static boolean sameStory(ResolveScreenContext.ScreenContext screen, UUID sessionId) {
+        return sessionId.equals(screen.ref().sessionId());
+    }
+
+    /** Extrait d'une spécification déjà en tête des sources, entière : écarté des recherches. */
+    private static boolean alreadyThere(String ref, Optional<DiscussSpecification.Context> discussed,
+            Optional<ResolveScreenContext.ScreenContext> screen) {
+        if (discussed.map(c -> DiscussionSources.isDiscussed(ref, c)).orElse(false)) {
+            return true;
+        }
+        return screen.map(sc -> sc.ref().sessionId() != null
+                && ref.startsWith(ConversationSearch.SPEC_PREFIX + sc.ref().sessionId())).orElse(false);
     }
 
     private void requireIdle(UUID conversationId) {

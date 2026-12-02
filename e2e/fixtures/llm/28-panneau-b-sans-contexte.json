@@ -1,0 +1,9 @@
+{
+  "operation": "converse-agent",
+  "userContains": [
+    "E2E-PANNEAU"
+  ],
+  "afterTools": 0,
+  "text": "Sans objet affiché, je réponds à partir de la connaissance du projet.",
+  "reasoning": "No screen context was sent with this question."
+}

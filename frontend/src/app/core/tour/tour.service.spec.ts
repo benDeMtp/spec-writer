@@ -8,7 +8,7 @@ import { TOUR_STOPS } from './tour-stops';
 import { TourService } from './tour.service';
 
 /** Écran factice : chaque route expose une cible de la visite, sauf `/stories`, encore vide. */
-@Component({ template: '<section data-tour="home-stories"></section>' })
+@Component({ template: '<section data-tour="home-stories"></section><button data-tour="agent-toggle">Agent</button>' })
 class Home {}
 @Component({ template: '<div data-tour="composer"></div><div data-tour="draft-spec"></div>' })
 class Conversation {}
@@ -80,7 +80,7 @@ describe('TourService', () => {
   it('parcourt les arrêts dans l’ordre d’usage, avec la position et la cible mise en valeur', async () => {
     expect(TOUR_STOPS.map((s) => s.id)).toEqual([
       'home',
-      'conversation',
+      'agent',
       'draft',
       'sessions',
       'specification',
@@ -102,14 +102,16 @@ describe('TourService', () => {
     expect(announced).toContain('Arrêt 1 sur 13 : Où vous en êtes');
     click('Suivant');
     await settle();
-    expect(router.url).toBe('/conversation');
+    // 028 : l'agent sur chaque écran, montré depuis l'accueil
+    expect(router.url).toBe('/');
     expect(bubble()?.textContent).toContain('Arrêt 2 sur 13');
-    expect(bubble()?.textContent).toContain('Converser avec l’agent');
-    expect(document.querySelector('[data-tour="composer"]')?.classList).toContain('sw-tour-target');
+    expect(bubble()?.textContent).toContain('L’agent, sur chaque écran');
+    expect(document.querySelector('[data-tour="agent-toggle"]')?.classList).toContain('sw-tour-target');
     click('Suivant');
     await settle();
+    expect(router.url).toBe('/conversation');
     expect(bubble()?.textContent).toContain('Arrêt 3 sur 13');
-    expect(document.querySelector('[data-tour="composer"]')?.classList).not.toContain('sw-tour-target');
+    expect(document.querySelector('[data-tour="agent-toggle"]')?.classList ?? []).not.toContain('sw-tour-target');
     click('Précédent');
     await settle();
     expect(bubble()?.textContent).toContain('Arrêt 2 sur 13');
