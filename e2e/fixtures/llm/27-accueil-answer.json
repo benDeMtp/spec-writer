@@ -1,0 +1,9 @@
+{
+  "operation": "converse-agent",
+  "userContains": [
+    "E2E-ACCUEIL"
+  ],
+  "afterTools": 0,
+  "text": "La story ACC-2 est importée telle quelle : sa spécification n'est pas encore rédigée.",
+  "reasoning": "The user asks from the home page where the story stands."
+}

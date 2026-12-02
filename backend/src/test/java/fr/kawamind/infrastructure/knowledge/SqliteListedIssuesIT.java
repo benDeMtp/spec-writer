@@ -2,6 +2,7 @@ package fr.kawamind.infrastructure.knowledge;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import fr.kawamind.domain.jira.IssueFilters;
 import fr.kawamind.domain.jira.IssueSort;
 import fr.kawamind.domain.jira.LinkedJiraTicket;
 import fr.kawamind.domain.jira.ListedIssue;
@@ -140,5 +141,15 @@ class SqliteListedIssuesIT {
         assertThat(asc.getLast().written()).isNull();
         assertThat(listed.page(project, new IssueSort(IssueSort.Field.SYNC, IssueSort.Direction.DESC), TOTAL - 1, 1))
                 .extracting(ListedIssue::sync).containsExactly(ListedIssue.Sync.CONFLICT);
+    }
+
+    /** 027 : les tickets arrivés de l'accueil sont ceux qu'aucune story du projet ne reprend. */
+    @Test
+    void sansStoryLiee() {
+        IssueFilters unlinked = new IssueFilters(null, true, true);
+        assertThat(listed.count(project, unlinked)).isEqualTo(TOTAL - 3);
+        List<ListedIssue> page = listed.page(project, IssueSort.DEFAULT, unlinked, 0, 50);
+        assertThat(page).extracting(ListedIssue::key).doesNotContain(key(10), key(20), key(30));
+        assertThat(page).allSatisfy(i -> assertThat(i.sessionId()).isNull());
     }
 }

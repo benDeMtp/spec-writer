@@ -53,10 +53,10 @@ test.describe.serial('US3 reprise et révision', () => {
     page = await context.newPage();
 
     await page.goto('/sessions');
-    await expect(page.getByRole('heading', { level: 1, name: 'Spécifications' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Stories' })).toBeVisible();
     await expectNoA11yViolations(page);
     const item = page.getByRole('listitem').filter({ hasText: 'Les employés doivent pouvoir réserver une place' });
-    await expect(item).toContainText('Questionnaire en cours');
+    await expect(item).toContainText('En questionnaire');
     await item.getByRole('link', { name: 'Reprendre' }).click();
 
     await expect(page).toHaveURL(new RegExp(`${sessionPath}$`));
@@ -114,17 +114,17 @@ test.describe.serial('US3 reprise et révision', () => {
     // le nom tiré du besoin a laissé place au titre de la première version
     const item = page.getByRole('listitem').filter({ hasText: 'Réservation des places de parking' });
     await item.getByRole('button', { name: 'Renommer' }).click();
-    await page.getByLabel('Nom de la spécification').fill('Parking du siège');
+    await page.getByLabel('Nom de la story').fill('Parking du siège');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
-    await expect(page.getByRole('status')).toContainText('Spécification renommée en « Parking du siège »');
+    await expect(page.getByRole('status')).toContainText('Story renommée en « Parking du siège »');
 
     const renamed = page.getByRole('listitem').filter({ hasText: 'Parking du siège' });
-    await renamed.getByRole('button', { name: 'Supprimer la spécification Parking du siège' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Supprimer cette spécification ?' });
+    await renamed.getByRole('button', { name: 'Supprimer la story Parking du siège' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Supprimer cette story ?' });
     await waitForAnimation(page);
     await expectNoA11yViolations(page);
     await dialog.getByRole('button', { name: 'Supprimer définitivement' }).click();
-    await expect(page.getByRole('status')).toContainText('Spécification « Parking du siège » supprimée');
+    await expect(page.getByRole('status')).toContainText('Story « Parking du siège » supprimée');
     await expect(page.getByRole('listitem').filter({ hasText: 'Parking du siège' })).toHaveCount(0);
   });
 });

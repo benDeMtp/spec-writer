@@ -505,7 +505,7 @@ export class QuestionnairePage implements OnInit {
   /** 026 (R6) : nouvelle conversation de l'agent, préremplie avec la story. */
   protected discuss(s: SessionDetail): Promise<boolean> {
     const key = s.linkedTicket?.issueKey ?? s.jiraKey;
-    return this.router.navigate(['/'], { state: { prefill: `À propos de la story ${key} : ${s.name}\n\n` } });
+    return this.router.navigate(['/conversation'], { state: { prefill: `À propos de la story ${key} : ${s.name}\n\n` } });
   }
 
   protected conclude(): Promise<void> {

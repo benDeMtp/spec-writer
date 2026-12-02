@@ -13,9 +13,10 @@ const MANAGE = '__projets__';
  * même entrée du menu s'ouvre (012, research.md R4).
  */
 const LIST_OF: Partial<Record<string, string>> = {
-  '/sessions/': '/sessions',
-  '/conversations/': '/',
-  '/jira/': '/jira',
+  // 027 : une story et un ticket Jira relèvent de la page Stories
+  '/sessions/': '/stories',
+  '/conversations/': '/conversation',
+  '/jira/': '/stories/tickets',
 };
 
 /** Choix du projet courant, en tête du bloc « Projet » du menu (FR-005 de 002, 012). */

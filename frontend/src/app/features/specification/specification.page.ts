@@ -1563,7 +1563,7 @@ export class SpecificationPage {
       return;
     }
     await this.api.delete(session.id, confirmed.keepDiscussions);
-    await this.router.navigate(['/sessions']);
+    await this.router.navigate(['/stories']);
   }
 
   private async confirm(data: ConfirmData): Promise<boolean> {

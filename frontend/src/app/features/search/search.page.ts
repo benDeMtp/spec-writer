@@ -86,15 +86,15 @@ const JIRA_NOTICE: Partial<Record<JiraStatus, string>> = {
             <button mat-stroked-button type="button" (click)="previous()">Page précédente</button>
             <p>Aucun autre résultat pour « {{ q() }} ».</p>
           } @else {
-            <p>Aucun résultat pour « {{ q() }} ». Essayez d'autres mots, ou rédigez une nouvelle spécification.</p>
+            <p>Aucun résultat pour « {{ q() }} ». Essayez d'autres mots, ou commencez une nouvelle story.</p>
           }
-          <a mat-flat-button routerLink="/nouveau">Nouvelle spécification</a>
+          <a mat-flat-button routerLink="/nouveau">Nouvelle story</a>
         </div>
       }
     } @else if (!q() && !embedded()) {
       <div class="empty">
         <p>Cherchez par mots-clés dans le titre, le besoin et le contenu de vos spécifications.</p>
-        <a mat-stroked-button routerLink="/nouveau">Nouvelle spécification</a>
+        <a mat-stroked-button routerLink="/nouveau">Nouvelle story</a>
       </div>
     }
   `,

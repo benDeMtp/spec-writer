@@ -136,6 +136,10 @@ class SearchAndJiraResourceIT {
                 "2026-10-30T09:00:00.000+0000");
         String id = api().post("/api/jira/issues/" + key + "/import").then().statusCode(201).extract().path("id");
         api().get("/api/sessions/" + id).then().body("ticketChanged", equalTo(false));
+        // 027 : la liste dit où en est la story et ce qu'il reste à faire, la dernière travaillée en tête
+        api().get("/api/sessions").then().body("[0].id", equalTo(id))
+                .body("[0].stage", equalTo("NOT_WRITTEN")).body("[0].nextAction", equalTo("WRITE"))
+                .body("[0].lastActivityAt", notNullValue());
 
         api().post("/api/sessions/" + id + "/questioning").then().statusCode(200)
                 .body("state", equalTo("QUESTIONING")).body("currentBatch", hasSize(2));
@@ -146,6 +150,8 @@ class SearchAndJiraResourceIT {
         api().post("/api/sessions/" + id + "/versions").then().statusCode(201).body("number", equalTo(1));
         api().get("/api/sessions/" + id).then().body("written", equalTo(true))
                 .body("linkedTicket.syncState", equalTo("LOCAL_AHEAD"));
+        api().get("/api/sessions").then().body("find { it.id == '" + id + "' }.stage", equalTo("CHANGES_TO_SEND"))
+                .body("find { it.id == '" + id + "' }.nextAction", equalTo("SEND_TO_JIRA"));
         // le texte du ticket ne se reprend plus une fois la story rédigée
         api().post("/api/sessions/" + id + "/ticket-text").then().statusCode(422);
     }

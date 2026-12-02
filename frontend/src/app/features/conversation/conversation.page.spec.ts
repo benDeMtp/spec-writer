@@ -218,6 +218,21 @@ describe('ConversationPage', () => {
     expect(el.textContent).toContain('Envoyer');
   });
 
+  it('027 : une question posée depuis l’accueil est envoyée une seule fois', async () => {
+    history.replaceState({ ask: '  Où en est AUR-7 ?  ' }, '');
+    await open();
+    ctrl
+      .expectOne({ method: 'POST', url: `/api/projects/${P}/conversations` })
+      .flush({ id: 'c1', projectId: P, name: 'Nouvelle conversation', createdAt: 'x', updatedAt: 'x' });
+    await settle(fixture);
+    const send = ctrl.expectOne({ method: 'POST', url: '/api/conversations/c1/messages' });
+    expect(send.request.body).toEqual({ text: 'Où en est AUR-7 ?' });
+    send.flush({ userMessageId: 'u1', turnId: 'a1' });
+    await settle(fixture);
+    expect((history.state as { ask?: string }).ask).toBeUndefined();
+    ctrl.match(() => true).forEach((r) => r.flush([]));
+  });
+
   it('reprise : réponse en cours suivie, arrêt, réponse incomplète réessayée', async () => {
     await open('c1');
     const running = detail();

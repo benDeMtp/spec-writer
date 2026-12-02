@@ -33,11 +33,11 @@ export const MIN_WORDS = 10;
     AttachmentsComponent,
   ],
   template: `
-    <h1>Nouveau besoin</h1>
+    <h1>Nouvelle story</h1>
     <div class="sheet">
       <p class="lead">
         Décrivez ce que vous voulez obtenir, avec vos mots. spec-writer vous posera ensuite quelques
-        questions pour lever les ambiguïtés, puis rédigera la spécification.
+        questions pour lever les ambiguïtés, puis rédigera la spécification de la story.
       </p>
       <form (ngSubmit)="submit()" novalidate>
         <mat-form-field appearance="outline" class="need">

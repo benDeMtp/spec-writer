@@ -90,9 +90,16 @@ public class SessionResource {
     public List<SessionViews.SessionSummary> list() {
         Map<UUID, LinkedJiraTicket> linked = tickets.all().stream()
                 .collect(Collectors.toMap(LinkedJiraTicket::sessionId, Function.identity()));
-        return manageSessions.list().stream().map(e -> SessionViews.summary(e, linked.get(e.session().id()),
-                e.session().readable() && e.latestVersion() > 0
-                        ? prepareInterview.pending(e.session().id()).orElse(null) : null)).toList();
+        java.util.Set<UUID> lost = lostLinks.sessions();
+        // 027 : la liste est déjà triée par dernière activité ; le ticket modifié n'est lu que pour une
+        // story liée sans version (026), la seule à le signaler avant la poussée
+        return manageSessions.list().stream().map(e -> {
+            UUID id = e.session().id();
+            LinkedJiraTicket ticket = linked.get(id);
+            boolean changed = ticket != null && e.latestVersion() == 0 && refreshImportedText.changed(id, ticket);
+            return SessionViews.summary(e, ticket, e.session().readable() && e.latestVersion() > 0
+                    ? prepareInterview.pending(id).orElse(null) : null, changed, lost.contains(id));
+        }).toList();
     }
 
     @PATCH

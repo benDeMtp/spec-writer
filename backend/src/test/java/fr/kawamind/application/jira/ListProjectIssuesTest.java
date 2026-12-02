@@ -136,5 +136,8 @@ class ListProjectIssuesTest {
         assertThat(seen.getLast()).isEqualTo(new fr.kawamind.domain.jira.IssueFilters("spec-writer", false));
         byLabel.run(P, IssueSort.DEFAULT, false, true, 0, 50);
         assertThat(seen.getLast()).isEqualTo(fr.kawamind.domain.jira.IssueFilters.ALL);
+        // 027 : les tickets arrivés de l'accueil, sans story liée
+        byLabel.run(P, IssueSort.DEFAULT, true, false, true, 0, 10);
+        assertThat(seen.getLast()).isEqualTo(new fr.kawamind.domain.jira.IssueFilters("spec-writer", false, true));
     }
 }

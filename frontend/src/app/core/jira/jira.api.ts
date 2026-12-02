@@ -32,18 +32,29 @@ export class JiraApi {
   }
 
   /** Page de la vue Jira, lue dans l'index local (017) ; l'appelant traite lui-même une erreur. */
-  /** 024 : `labelled` garde les tickets qui portent le label du projet ; `done` ajoute les terminés. */
+  /**
+   * 024 : `labelled` garde les tickets qui portent le label du projet ; `done` ajoute les terminés ;
+   * 027 : `unlinked` ne garde que les tickets qu'aucune story ne reprend (tickets arrivés de l'accueil).
+   */
   issues(
     projectId: string,
     sort: IssueSortField,
     dir: SortDirection,
     startAt: number,
     size: number,
-    filters: { labelled: boolean; done: boolean } = { labelled: true, done: false },
+    filters: { labelled: boolean; done: boolean; unlinked?: boolean } = { labelled: true, done: false },
   ): Promise<IssuePage> {
     return firstValueFrom(
       this.http.get<IssuePage>(`/api/projects/${encodeURIComponent(projectId)}/jira-issues`, {
-        params: { sort, dir, startAt, size, labelled: filters.labelled, done: filters.done },
+        params: {
+          sort,
+          dir,
+          startAt,
+          size,
+          labelled: filters.labelled,
+          done: filters.done,
+          ...(filters.unlinked ? { unlinked: true } : {}),
+        },
         headers: new HttpHeaders({ 'X-Sw-Silent': '1' }),
       }),
     );

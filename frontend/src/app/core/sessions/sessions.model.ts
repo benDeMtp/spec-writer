@@ -48,7 +48,39 @@ export interface SessionSummary {
   pending?: PendingPoints | null;
   /** 026 : la story a au moins une version ; faux pour une story reprise telle quelle. */
   written?: boolean;
+  /** 027 : où en est la story (data-model.md). */
+  stage?: StoryStage;
+  /** 027 : ce qu'il reste à faire. */
+  nextAction?: NextAction;
+  /** 027 : dernière modification ou dernière version ; la liste est triée sur cette date. */
+  lastActivityAt?: string;
 }
+
+export type StoryStage =
+  | 'DAMAGED'
+  | 'DONE'
+  | 'JIRA_LINK_LOST'
+  | 'TICKET_CHANGED'
+  | 'QUESTIONING'
+  | 'NOT_WRITTEN'
+  | 'READY_TO_GENERATE'
+  | 'JIRA_CONFLICT'
+  | 'CHANGES_TO_SEND'
+  | 'IN_PROGRESS'
+  | 'READY_TO_IMPLEMENT'
+  | 'WRITTEN';
+
+export type NextAction =
+  | 'NONE'
+  | 'OPEN'
+  | 'REFRESH_TICKET'
+  | 'ANSWER'
+  | 'WRITE'
+  | 'GENERATE'
+  | 'RESOLVE_CONFLICT'
+  | 'SEND_TO_JIRA'
+  | 'FOLLOW_TASKS'
+  | 'REVIEW';
 
 export interface PendingPoints {
   assumptions: number;

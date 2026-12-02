@@ -2,14 +2,15 @@ import { activeEntry } from './nav';
 
 describe('activeEntry', () => {
   it.each([
-    ['/', 'conversation'],
+    ['/', 'home'],
+    ['/conversation', 'conversation'],
     ['/conversations/c1', 'conversation'],
-    ['/sessions', 'specifications'],
-    ['/sessions/s1', 'specifications'],
-    ['/sessions/s1/versions/2?discussion=1', 'specifications'],
-    ['/nouveau', 'specifications'],
-    ['/jira', 'jira'],
-    ['/jira/FACT-1', 'jira'],
+    ['/stories', 'stories'],
+    ['/stories/tickets', 'stories'],
+    ['/sessions/s1', 'stories'],
+    ['/sessions/s1/versions/2?discussion=1', 'stories'],
+    ['/nouveau', 'stories'],
+    ['/jira/FACT-1', 'stories'],
     ['/projet/connaissance', 'knowledge'],
     ['/projet/connaissance/adr', 'knowledge'],
     ['/projet/reglages#jira', 'project-settings'],
@@ -21,7 +22,7 @@ describe('activeEntry', () => {
     expect(activeEntry(path)).toBe(entry);
   });
 
-  it.each(['/inconnu', '/sessionsx', '/projetx', '/conversations'])(
+  it.each(['/inconnu', '/sessionsx', '/projetx', '/conversations', '/storiesx'])(
     '%s → aucune entrée',
     (path) => {
       expect(activeEntry(path)).toBeNull();

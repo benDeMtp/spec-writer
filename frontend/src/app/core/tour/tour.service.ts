@@ -103,7 +103,7 @@ export class TourService {
         this.specification = null;
       }
     }
-    return this.specification ?? '/sessions';
+    return this.specification ?? '/stories';
   }
 
   private async waitFor(target: string): Promise<HTMLElement | null> {

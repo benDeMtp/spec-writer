@@ -5,9 +5,10 @@ import { baseURL } from './support/env';
 /** 018, US2 : visite guidée de l'outil, dans l'ordre d'usage (contracts/tour.md). */
 
 const TITLES = [
+  'Où vous en êtes',
   'Converser avec l’agent',
   'Rédiger depuis la discussion',
-  'Vos spécifications',
+  'Vos stories',
   'Une spécification',
   'Discuter avec l’IA',
   'Relire une spécification',
@@ -21,12 +22,13 @@ const TITLES = [
 
 /** Cibles présentes quel que soit l'état du projet : la visite doit les désigner. */
 const ALWAYS = new Map([
-  [0, 'composer'],
-  [2, 'sessions-list'],
-  [8, 'knowledge-state'],
-  [9, 'doc-sources'],
-  [10, 'advanced'],
-  [11, 'agent-access'],
+  [0, 'home-stories'],
+  [1, 'composer'],
+  [3, 'sessions-list'],
+  [9, 'knowledge-state'],
+  [10, 'doc-sources'],
+  [11, 'advanced'],
+  [12, 'agent-access'],
 ]);
 
 /** Lectures envoyées en POST pour leur corps : l'état des mentions d'une spécification (007). */
@@ -47,7 +49,7 @@ test.describe.serial('018 Visite guidée', () => {
     await page.goto('/journal');
     await page.getByRole('button', { name: 'Visite guidée' }).click();
     for (let i = 0; i < TITLES.length; i++) {
-      await expect(bubble(page)).toContainText(`Arrêt ${i + 1} sur 12`);
+      await expect(bubble(page)).toContainText(`Arrêt ${i + 1} sur 13`);
       await expect(page.getByRole('dialog', { name: TITLES[i] })).toBeVisible();
       const target = ALWAYS.get(i);
       if (target) {
@@ -71,18 +73,18 @@ test.describe.serial('018 Visite guidée', () => {
     try {
       await page.goto('/');
       await page.getByRole('button', { name: 'Visite guidée' }).click();
-      for (let i = 0; i < 3; i++) {
-        await expect(bubble(page)).toContainText(`Arrêt ${i + 1} sur 12`);
+      for (let i = 0; i < 4; i++) {
+        await expect(bubble(page)).toContainText(`Arrêt ${i + 1} sur 13`);
         await bubble(page).getByRole('button', { name: 'Suivant' }).click();
       }
       for (const [i, text] of [
-        [4, 'Une spécification s’ouvre depuis cette liste'],
-        [5, '« Discuter avec l’IA » propose une nouvelle version'],
-        [6, '« Relire » ouvre une relecture'],
-        [7, 'Une spécification se découpe en tâches'],
+        [5, 'La spécification d’une story s’ouvre depuis cette liste'],
+        [6, '« Discuter avec l’IA » propose une nouvelle version'],
+        [7, '« Relire » ouvre une relecture'],
+        [8, 'Une spécification se découpe en tâches'],
       ] as const) {
-        await expect(bubble(page)).toContainText(`Arrêt ${i} sur 12`);
-        await expect(page).toHaveURL(/\/sessions$/);
+        await expect(bubble(page)).toContainText(`Arrêt ${i} sur 13`);
+        await expect(page).toHaveURL(/\/stories$/);
         await expect(bubble(page)).toContainText(text);
         await bubble(page).getByRole('button', { name: 'Suivant' }).click();
       }
@@ -93,15 +95,15 @@ test.describe.serial('018 Visite guidée', () => {
     }
   });
 
-  test("V3 : Échap à l'arrêt 8 ramène à l'écran de départ", async ({ page }) => {
+  test("V3 : Échap à l'arrêt 9 ramène à l'écran de départ", async ({ page }) => {
     await page.goto('/projets');
     await page.getByRole('button', { name: 'Visite guidée' }).click();
-    for (let i = 0; i < 7; i++) {
-      await expect(bubble(page)).toContainText(`Arrêt ${i + 1} sur 12`);
+    for (let i = 0; i < 8; i++) {
+      await expect(bubble(page)).toContainText(`Arrêt ${i + 1} sur 13`);
       await bubble(page).getByRole('button', { name: 'Suivant' }).click();
     }
-    await expect(bubble(page)).toContainText('Arrêt 8 sur 12');
-    await expect(page).toHaveURL(/\/jira$/);
+    await expect(bubble(page)).toContainText('Arrêt 9 sur 13');
+    await expect(page).toHaveURL(/\/stories\/tickets$/);
     await page.keyboard.press('Escape');
     await expect(bubble(page)).toHaveCount(0);
     await expect(page).toHaveURL(/\/projets$/);

@@ -15,7 +15,10 @@ import fr.kawamind.domain.port.SpecificationRepository;
 import fr.kawamind.domain.session.Session;
 import fr.kawamind.domain.session.SessionListing;
 import fr.kawamind.domain.specification.SpecificationVersion;
+import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -24,7 +27,8 @@ import java.util.UUID;
  */
 public class ManageSessions {
 
-    public record Entry(SessionListing session, int latestVersion) {
+    /** {@code lastActivityAt} : la plus récente de la dernière modification et de la dernière version (027). */
+    public record Entry(SessionListing session, int latestVersion, Instant lastActivityAt) {
     }
 
     private final SessionRepository sessions;
@@ -64,10 +68,21 @@ public class ManageSessions {
     /** Sessions du projet courant, les plus récemment modifiées d'abord. */
     public List<Entry> list() {
         UUID current = CurrentProject.resolve(projects).id();
-        return sessions.list().stream()
-                .filter(s -> current.equals(s.projectId()))
-                .map(s -> new Entry(s, s.readable() ? versions.lastNumber(s.id()) : 0))
+        List<SessionListing> listed = sessions.list().stream().filter(s -> current.equals(s.projectId())).toList();
+        Map<UUID, SpecificationRepository.Latest> latest = versions.latest(
+                listed.stream().filter(SessionListing::readable).map(SessionListing::id).toList());
+        return listed.stream().map(s -> entry(s, s.readable() ? latest.get(s.id()) : null))
+                .sorted(Comparator.comparing(Entry::lastActivityAt, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
+    }
+
+    private static Entry entry(SessionListing s, SpecificationRepository.Latest latest) {
+        if (latest == null) {
+            return new Entry(s, 0, s.updatedAt());
+        }
+        Instant activity = s.updatedAt() == null || latest.createdAt().isAfter(s.updatedAt()) ? latest.createdAt()
+                : s.updatedAt();
+        return new Entry(s, latest.number(), activity);
     }
 
     public Session rename(UUID id, String name) {

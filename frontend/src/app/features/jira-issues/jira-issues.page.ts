@@ -11,7 +11,6 @@ import { KnowledgeApi } from '../../core/projects/knowledge.api';
 import { ProjectsStore } from '../../core/projects/projects.store';
 import { SettingsStore } from '../../core/settings/settings.store';
 import { PagerComponent } from '../../shared/ui/pager.component';
-import { ProjectHeadingComponent } from '../../shared/ui/project-heading.component';
 
 export const ISSUES_PAGE_SIZE = 50;
 
@@ -63,9 +62,9 @@ function failure(error: unknown): string {
 @Component({
   selector: 'sw-jira-issues-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SwDatePipe, MatButtonModule, PagerComponent, ProjectHeadingComponent, RouterLink],
+  imports: [SwDatePipe, MatButtonModule, PagerComponent, RouterLink],
   template: `
-    <sw-project-heading label="Tickets Jira" />
+    <h2 class="sw-visually-hidden">Tickets Jira</h2>
     @if (projectKey(); as key) {
       <p class="lead">
         Projet Jira {{ key }}{{ usesDefaultKey() ? " (clé par défaut de l'application)" : '' }}, lu dans l'index local du projet.

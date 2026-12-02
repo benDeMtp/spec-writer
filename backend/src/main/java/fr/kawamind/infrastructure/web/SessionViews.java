@@ -22,6 +22,7 @@ import fr.kawamind.domain.session.ImplementationStatus;
 import fr.kawamind.domain.session.Session;
 import fr.kawamind.domain.session.SessionRelation;
 import fr.kawamind.domain.session.SessionListing;
+import fr.kawamind.domain.session.StoryProgress;
 import fr.kawamind.domain.specification.Assumption;
 import fr.kawamind.domain.specification.Requirement;
 import fr.kawamind.domain.specification.SpecificationVersion;
@@ -43,10 +44,13 @@ final class SessionViews {
 
     /**
      * {@code pending} : points à traiter de la dernière version (021, FR-025) ; nul sans version lisible.
-     * {@code written} : la story a au moins une version (026, R2).
+     * {@code written} : la story a au moins une version (026, R2). {@code stage} et {@code nextAction} :
+     * où en est la story et ce qu'il reste à faire ; {@code lastActivityAt} : dernière modification ou
+     * dernière version (027, data-model.md).
      */
     record SessionSummary(UUID id, String name, String state, Instant updatedAt, Integer latestVersion,
-            String jiraKey, boolean readable, String implementationStatus, PendingPoints pending, boolean written) {
+            String jiraKey, boolean readable, String implementationStatus, PendingPoints pending, boolean written,
+            String stage, String nextAction, Instant lastActivityAt) {
     }
 
     /** Statut d'implémentation (FR-026) ; {@code evolvedFromSessionId} : spécification d'origine d'une évolution. */
@@ -118,16 +122,26 @@ final class SessionViews {
     }
 
     static SessionSummary summary(Session s, int latestVersion, LinkedJiraTicket ticket, ImplementationStatus status) {
+        StoryProgress p = StoryProgress.of(s.state(), latestVersion, ticket == null ? null : ticket.syncState(), false,
+                false, status, true);
         return new SessionSummary(s.id(), s.name(), s.state().name(), s.updatedAt(),
                 latestVersion == 0 ? null : latestVersion, ticket == null ? null : ticket.issueKey(), true, status.name(),
-                null, latestVersion > 0);
+                null, latestVersion > 0, p.stage().name(), p.nextAction().name(), s.updatedAt());
     }
 
-    static SessionSummary summary(ManageSessions.Entry e, LinkedJiraTicket ticket, PendingPoints pending) {
+    /**
+     * @param ticketChanged ticket modifié dans Jira depuis l'import d'une story sans version (026)
+     * @param linkLost      ticket lié supprimé dans Jira (024)
+     */
+    static SessionSummary summary(ManageSessions.Entry e, LinkedJiraTicket ticket, PendingPoints pending,
+            boolean ticketChanged, boolean linkLost) {
         SessionListing s = e.session();
+        StoryProgress p = StoryProgress.of(s.state(), e.latestVersion(), ticket == null ? null : ticket.syncState(),
+                ticketChanged, linkLost, s.implementationStatus(), s.readable());
         return new SessionSummary(s.id(), s.name(), s.state() == null ? null : s.state().name(), s.updatedAt(),
                 e.latestVersion() == 0 ? null : e.latestVersion(), ticket == null ? null : ticket.issueKey(), s.readable(),
-                s.implementationStatus().name(), pending, e.latestVersion() > 0);
+                s.implementationStatus().name(), pending, e.latestVersion() > 0, p.stage().name(), p.nextAction().name(),
+                e.lastActivityAt());
     }
 
     static LinkedTicketView ticket(LinkedJiraTicket t) {

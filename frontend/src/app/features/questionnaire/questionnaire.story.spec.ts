@@ -140,7 +140,7 @@ describe('QuestionnairePage : story non rédigée (026)', () => {
     await open(story());
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     button(el, "Discuter avec l'IA")!.click();
-    expect(navigate).toHaveBeenCalledWith(['/'], {
+    expect(navigate).toHaveBeenCalledWith(['/conversation'], {
       state: { prefill: 'À propos de la story AUR-7 : Conflits d’agenda\n\n' },
     });
   });

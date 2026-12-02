@@ -9,8 +9,16 @@ const PROJECT = { scope: 'project' };
 
 /** Une route chargée à la demande par dossier de features/ (tâche T037). */
 export const routes: Routes = [
+  // 027 : l'outil s'ouvre sur l'accueil « où j'en suis » ; la conversation a sa propre adresse
   {
     path: '',
+    pathMatch: 'full',
+    title: 'Accueil',
+    data: PROJECT,
+    loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage),
+  },
+  {
+    path: 'conversation',
     title: 'Conversation',
     data: PROJECT,
     loadComponent: () => import('./features/conversation/conversation.page').then((m) => m.ConversationPage),
@@ -21,22 +29,17 @@ export const routes: Routes = [
     data: PROJECT,
     loadComponent: () => import('./features/conversation/conversation.page').then((m) => m.ConversationPage),
   },
-  // la recherche est dans l'écran des spécifications (010, US5) ; l'ancienne adresse mène à l'accueil
-  { path: 'recherche', redirectTo: '' },
-  {
-    path: 'jira',
-    pathMatch: 'full',
-    title: 'Tickets Jira',
-    data: PROJECT,
-    loadComponent: () => import('./features/jira-issues/jira-issues.page').then((m) => m.JiraIssuesPage),
-  },
+  // la recherche est dans la liste des stories (010, US5) ; l'ancienne adresse y mène
+  { path: 'recherche', redirectTo: 'stories' },
+  // 027 : la vue Jira est un onglet de la page Stories
+  { path: 'jira', pathMatch: 'full', redirectTo: 'stories/tickets' },
   {
     path: 'jira/:key',
     title: 'Ticket Jira',
     data: PROJECT,
     loadComponent: () => import('./features/search/item-detail.page').then((m) => m.ItemDetailPage),
   },
-  { path: 'nouveau', title: 'Nouvelle spécification', data: PROJECT, canActivate: [copilotRequiredGuard], loadComponent: () => import('./features/need/need.page').then((m) => m.NeedPage) },
+  { path: 'nouveau', title: 'Nouvelle story', data: PROJECT, canActivate: [copilotRequiredGuard], loadComponent: () => import('./features/need/need.page').then((m) => m.NeedPage) },
   {
     path: 'sessions/:id',
     title: 'Questionnaire',
@@ -69,7 +72,28 @@ export const routes: Routes = [
     title: 'Récapitulatif de la séance',
     loadComponent: () => import('./features/interview/interview-recap.page').then((m) => m.InterviewRecapPage),
   },
-  { path: 'sessions', title: 'Spécifications', data: PROJECT, loadComponent: () => import('./features/sessions/sessions.page').then((m) => m.SessionsPage) },
+  // 027 : une seule liste des stories, à deux onglets ; l'ancienne adresse y mène
+  { path: 'sessions', pathMatch: 'full', redirectTo: 'stories' },
+  {
+    path: 'stories',
+    data: PROJECT,
+    loadComponent: () => import('./features/stories/stories.page').then((m) => m.StoriesPage),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'Stories',
+        data: PROJECT,
+        loadComponent: () => import('./features/stories/stories-list.page').then((m) => m.StoriesListPage),
+      },
+      {
+        path: 'tickets',
+        title: 'Tickets Jira',
+        data: PROJECT,
+        loadComponent: () => import('./features/jira-issues/jira-issues.page').then((m) => m.JiraIssuesPage),
+      },
+    ],
+  },
   {
     path: 'projet/reglages',
     title: 'Réglages du projet',

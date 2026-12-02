@@ -72,9 +72,9 @@ test.describe.serial('012 navigation par projet', () => {
     await expect(project).toHaveAccessibleName('Projet Aurora E2E');
     await expect(switcher()).toContainText('Aurora E2E');
     await expect(project.getByRole('link')).toHaveText([
+      'Accueil',
+      'Stories',
       'Conversation',
-      'Spécifications',
-      'Tickets Jira, projet FACT',
       'Connaissance du projet',
       'Réglages du projet',
     ]);
@@ -84,15 +84,14 @@ test.describe.serial('012 navigation par projet', () => {
   });
 
   test('N2 : les pages du projet le nomment, et suivent le changement de projet', async () => {
-    await menu().getByRole('link', { name: 'Spécifications' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Spécifications\s*· Aurora E2E$/);
-    await expect(page).toHaveTitle('Spécifications · Aurora E2E · spec-writer');
+    await menu().getByRole('link', { name: 'Stories' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Stories\s*· Aurora E2E$/);
+    await expect(page).toHaveTitle('Stories · Aurora E2E · spec-writer');
 
     await switcher().click();
     await page.getByRole('option', { name: 'Recette E2E' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Spécifications\s*· Recette E2E$/);
-    await expect(page).toHaveTitle('Spécifications · Recette E2E · spec-writer');
-    await expect(menu().getByRole('link', { name: /^Tickets Jira/ })).toHaveText('Tickets Jira');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Stories\s*· Recette E2E$/);
+    await expect(page).toHaveTitle('Stories · Recette E2E · spec-writer');
 
     await menu().getByRole('link', { name: 'Journal' }).click();
     await expect(page).toHaveTitle('Journal · spec-writer');
@@ -100,10 +99,11 @@ test.describe.serial('012 navigation par projet', () => {
   });
 
   test('N3 : l’entrée du menu reste marquée sur ses pages filles', async () => {
+    // 027 : un ticket Jira, une story et sa spécification relèvent de la page Stories
     await page.goto('/jira/FACT-1');
-    await expect(menu().locator('[aria-current="page"]')).toHaveText(/^Tickets Jira/);
+    await expect(menu().locator('[aria-current="page"]')).toHaveText('Stories');
     await page.goto(`/sessions/${sessionId}/versions/1`);
-    await expect(menu().locator('[aria-current="page"]')).toHaveText('Spécifications');
+    await expect(menu().locator('[aria-current="page"]')).toHaveText('Stories');
   });
 
   test('N4 : sur petit écran, le menu se replie derrière un bouton', async () => {
@@ -125,7 +125,7 @@ test.describe.serial('012 navigation par projet', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
   });
 
-  test('N5 : un seul écran règle le projet, et le menu suit sa clé Jira', async () => {
+  test('N5 : un seul écran règle le projet, et la vue Jira suit sa clé', async () => {
     await menu().getByRole('link', { name: 'Réglages du projet' }).click();
     await expect(page).toHaveURL(/\/projet\/reglages$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Réglages du projet · Aurora E2E');
@@ -144,7 +144,11 @@ test.describe.serial('012 navigation par projet', () => {
     await identity.getByLabel('Clé Jira (facultative)').fill('AUR');
     await identity.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Projet « Aurora E2E » enregistré.' })).toBeVisible();
-    await expect(menu().getByRole('link', { name: /^Tickets Jira/ })).toHaveText('Tickets Jira, projet AUR');
+    // 027 : la clé n'est plus dans le menu ; l'onglet Tickets Jira la dit dans son introduction
+    await page.goto('/stories/tickets');
+    await expect(page.locator('.lead')).toContainText('Projet Jira AUR');
+    // N6 reprend sur les réglages du projet
+    await page.goto('/projet/reglages');
   });
 
   test('N6 : une saisie non enregistrée retient le changement de projet', async () => {
@@ -178,7 +182,8 @@ test.describe.serial('012 navigation par projet', () => {
   });
 
   test('N9 : Tickets Jira sans Jira mène à la configuration', async () => {
-    await menu().getByRole('link', { name: 'Tickets Jira' }).click();
+    await menu().getByRole('link', { name: 'Stories' }).click();
+    await page.getByRole('tab', { name: 'Tickets Jira' }).click();
     await expect(page.getByText("Jira n'est pas configuré.")).toBeVisible();
     await expect(page.getByRole('main').getByRole('link', { name: 'Ouvrir la configuration' })).toHaveAttribute(
       'href',
@@ -213,8 +218,8 @@ test.describe.serial('012 navigation par projet', () => {
     await expect(switcher()).toContainText('Aurora E2E');
     await expectNoA11yViolations(page);
 
-    await menu().getByRole('link', { name: 'Spécifications' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Spécifications · Aurora E2E');
+    await menu().getByRole('link', { name: 'Stories' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Stories · Aurora E2E');
     await expect(page.locator('sw-project-notice .notice')).toHaveCount(0);
 
     await page.goto(`/sessions/${sessionId}/versions/1`);
@@ -287,7 +292,6 @@ test.describe.serial('012 navigation par projet', () => {
     });
     await page.goto('/jira');
     await expect(page.locator('.lead')).toContainText("Projet Jira PROJ (clé par défaut de l'application)");
-    await expect(menu().getByRole('link', { name: /^Tickets Jira/ })).toHaveText('Tickets Jira, projet PROJ');
 
     await page.request.delete('/api/settings/jira', { headers });
     await page.request.put('/api/consents/JIRA', { headers, data: { granted: false } });

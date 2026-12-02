@@ -47,14 +47,14 @@ test.describe.serial('010 agent conversationnel', () => {
   const composer = () => page.getByLabel('Votre question');
   const answers = () => page.locator('li.answer');
 
-  test('C1 : accueil sur la conversation, nouveau menu', async () => {
-    await page.goto('/');
+  test('C1 : la conversation a son adresse et son entrée du menu (027)', async () => {
+    await page.goto('/conversation');
     await expect(page.getByRole('heading', { level: 1, name: 'Conversation' })).toBeVisible();
     const menu = page.getByRole('navigation', { name: 'Navigation principale' });
     await expect(menu.getByRole('link')).toHaveText([
+      'Accueil',
+      'Stories',
       'Conversation',
-      'Spécifications',
-      /^Tickets Jira/,
       'Connaissance du projet',
       'Réglages du projet',
       'Projets',
@@ -146,19 +146,19 @@ test.describe.serial('010 agent conversationnel', () => {
     await list.getByRole('button', { name: 'Supprimer Parking' }).click();
     await expectNoA11yViolations(page);
     await list.getByRole('button', { name: 'Supprimer', exact: true }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/conversation$/);
     await expect(list.getByRole('link', { name: 'Parking' })).toHaveCount(0);
     // la spécification reste
     expect((await page.request.get(`/api/sessions/${sessionId}`)).status()).toBe(200);
   });
 
-  test('C7 : les spécifications portent la recherche et la nouvelle spécification', async () => {
-    await page.getByRole('link', { name: 'Spécifications' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Spécifications' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Nouvelle spécification' })).toBeVisible();
+  test('C7 : la page Stories porte la recherche et la nouvelle story', async () => {
+    await page.getByRole('link', { name: 'Stories', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Stories' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Nouvelle story' })).toBeVisible();
     await expect(page.getByRole('search')).toBeVisible();
     await page.goto('/recherche');
-    await expect(page.getByRole('heading', { level: 1, name: 'Conversation' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Stories' })).toBeVisible();
     await expectNoA11yViolations(page);
   });
 });

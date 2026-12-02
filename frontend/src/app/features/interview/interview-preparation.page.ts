@@ -23,7 +23,7 @@ interface PrepSpec {
 
 /**
  * Préparation d'une séance (021, US5, contracts/ui.md) : ordre de passage, participants, points
- * écartés ; « Enregistrer » ramène aux spécifications, « Démarrer maintenant » ouvre la séance.
+ * écartés ; « Enregistrer » ramène à la liste des stories, « Démarrer maintenant » ouvre la séance.
  */
 @Component({
   selector: 'sw-interview-preparation-page',
@@ -97,7 +97,7 @@ interface PrepSpec {
       <div class="actions">
         <button mat-flat-button type="button" [disabled]="busy()" (click)="save(true)">Démarrer maintenant</button>
         <button mat-stroked-button type="button" [disabled]="busy()" (click)="save(false)">Enregistrer</button>
-        <a mat-button routerLink="/sessions">Annuler</a>
+        <a mat-button routerLink="/stories">Annuler</a>
       </div>
     } @else if (!problem()) {
       <p role="status">Chargement…</p>
@@ -211,7 +211,7 @@ export class InterviewPreparationPage {
         await this.api.start(this.id());
         await this.router.navigate(['/seances', this.id()]);
       } else {
-        await this.router.navigate(['/sessions']);
+        await this.router.navigate(['/stories']);
       }
     } catch (e) {
       this.problem.set(reason(e, 'La séance n’a pas pu être enregistrée. Réessayez.'));
