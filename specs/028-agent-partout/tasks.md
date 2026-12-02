@@ -272,7 +272,7 @@ nouvelle version », relire, accepter : v3 créée.
 - [X] T035 Gates : `quarkus_stop` ; supprimer `backend/target/jacoco.exec` et
   `backend/target/test-data` ; `./mvnw -B verify -DskipDependencyCheck` ; E2E complets sur le
   jar ; taille du bundle initial ≤ 500 ko.
-- [ ] T036 Évaluation LLM : **demander l'accord du mainteneur**, puis `./mvnw -pl backend verify
+- [X] T036 Évaluation LLM : **demander l'accord du mainteneur**, puis `./mvnw -pl backend verify
   -Peval` (vrai Copilot), committer `last-run.json` ; `ci/check-eval.sh` vert.
 
 ## Dependencies & Execution Order
