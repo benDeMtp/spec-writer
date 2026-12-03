@@ -219,7 +219,7 @@ Copilot (`-Peval`), **avec l'accord du mainteneur**, avant le commit final (T037
 - [X] T035 Gates : `rm -rf backend/target/jacoco.exec backend/target/test-data`, `./mvnw -B verify
   -DskipDependencyCheck` (JaCoCo, ArchUnit, SpotBugs, PMD, front), puis les E2E sur le jar.
 - [X] T036 Relever les écarts à l'implémentation en fin de ce fichier.
-- [ ] T037 Évaluation LLM (`./mvnw -pl backend test -Peval`) **avec l'accord du mainteneur**, puis
+- [X] T037 Évaluation LLM (`./mvnw -pl backend test -Peval`) **avec l'accord du mainteneur**, puis
   `ci/check-eval.sh` et commit de `last-run.json`.
 
 ## Dependencies & Execution Order
