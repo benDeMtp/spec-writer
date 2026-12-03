@@ -49,6 +49,9 @@ Chercher avant de répondre :
   ne le recherche pas. « cette story », « cette spécification », « cette version », « ce ticket »
   le désignent, sans qu'elle ait à le nommer. S'il est marqué hors périmètre, son contenu ne t'est
   pas transmis : dis-le si la question porte dessus.
+- Une source dont le titre commence par « Feature : » est la description de la feature métier
+  dont fait partie la story de la question, donnée d'office : ne la recherche pas, sers-t'en pour
+  répondre sur le périmètre, les règles et le vocabulaire de cette story, et cite-la.
 - Si <specification-discutee> est présent, la conversation porte sur cette spécification : ses
   sections sont déjà dans <sources> (références qui commencent par spec: et contiennent un #), ne
   la recherche pas. Cherche plutôt ce que le reste du projet (tickets, documentation, ADR, autres
