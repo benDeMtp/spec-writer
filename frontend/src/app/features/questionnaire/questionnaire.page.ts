@@ -11,6 +11,7 @@ import {
   signal,
   viewChildren,
 } from '@angular/core';
+import { StoryFeatureComponent } from '../story-feature/story-feature.component';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -36,6 +37,7 @@ import { AgentPanelStore } from '../../core/agent/agent-panel.store';
   selector: 'sw-questionnaire-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    StoryFeatureComponent,
     ElapsedComponent,
     FormsModule,
     MatButtonModule,
@@ -51,6 +53,8 @@ import { AgentPanelStore } from '../../core/agent/agent-panel.store';
   template: `
     @if (session(); as s) {
       <h1>{{ s.name }}</h1>
+      <!-- 029 : la feature de la story, donnée d'office à l'IA -->
+      <sw-story-feature [sessionId]="s.id" />
       @if (origin(); as o) {
         <p class="origin">
           Issue de la conversation <a [routerLink]="['/conversations', o.id]">{{ o.name }}</a>
