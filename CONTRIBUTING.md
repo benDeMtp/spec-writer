@@ -181,6 +181,18 @@ puis le déclarer dans la page. Le bouton et le panneau sont chargés à part pa
 (`features/agent/agent-shell.ts`) : rien du panneau ne doit être importé statiquement par `app.ts`,
 le bundle initial est au seuil de 500 ko.
 
+### Feature d'une story (029)
+
+La feature d'une story est résolue par `ResolveStoryFeature` (`application/feature`) : lien d'Epic
+du ticket lié (`EpicLookup`, champ « Epic Link » retrouvé par `GET /rest/api/2/field`), Epic lu
+seul, liens distants puis adresses de sa description, page lue par `ReadFeaturePage` (cache
+`feature_page`, version vérifiée au plus une fois par minute). Le résultat est gardé dans
+`story_feature` ; un choix ou un écart (`ChooseStoryFeature`) l'emporte sur l'automatique.
+`StoryFeatures` (`StoryFeatureKnowledge`) la rend prête à transmettre, avec `SourceOrigin.FEATURE` :
+`SelectKnowledge` la place avant les documents désignés (`KnowledgeBudget.feature()`), `Converse`
+juste après l'écran. L'Epic ne doit jamais entrer dans l'index, `ticket_link` ou la passerelle MCP
+(règle ArchUnit `featureHorsDesAgentsDeCode`).
+
 ### Sécurité
 
 - Aucun jeton dans le code, les journaux, la base ou les fixtures : les jetons vivent dans le
