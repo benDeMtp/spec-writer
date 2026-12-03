@@ -10,6 +10,8 @@ import fr.kawamind.domain.error.ErrorCode;
 import fr.kawamind.domain.jira.LinkedJiraTicket;
 import fr.kawamind.domain.knowledge.KnowledgeItem;
 import fr.kawamind.domain.knowledge.KnowledgeKind;
+import fr.kawamind.domain.feature.StoryFeature;
+import fr.kawamind.domain.port.StoryFeatureRepository;
 import fr.kawamind.domain.port.KnowledgeIndex;
 import fr.kawamind.domain.port.LinkedTicketRepository;
 import fr.kawamind.domain.port.SessionRepository;
@@ -55,6 +57,10 @@ public class ResolveScreenContext {
     private final KnowledgeIndex index;
     private final JiraScope scope;
 
+    /** Suffixe du libellé d'une story qui a une feature (029). */
+    public static final String FEATURE_SUFFIX = " · feature : ";
+    private StoryFeatureRepository features;
+
     public ResolveScreenContext(SessionRepository sessions, SpecificationRepository versions,
             LinkedTicketRepository linked, KnowledgeIndex index, JiraScope scope) {
         this.sessions = sessions;
@@ -69,12 +75,12 @@ public class ResolveScreenContext {
         return switch (ref.kind()) {
             case STORY -> {
                 Session s = session(projectId, ref.sessionId());
-                yield new Label(ref, storyLabel(s), false);
+                yield new Label(ref, storyLabel(s) + featureSuffix(s.id()), false);
             }
             case VERSION -> {
                 Session s = session(projectId, ref.sessionId());
                 version(s, ref.version());
-                yield new Label(ref, versionLabel(s, ref.version()), false);
+                yield new Label(ref, versionLabel(s, ref.version()) + featureSuffix(s.id()), false);
             }
             case JIRA_ISSUE -> {
                 KnowledgeItem item = ticket(projectId, ref.key());
@@ -82,6 +88,21 @@ public class ResolveScreenContext {
                 yield new Label(ref, issueLabel(item) + (in ? "" : OUT_OF_SCOPE), !in);
             }
         };
+    }
+
+    /** Feature des stories, pour le libellé de la ligne « L'agent voit » (029, FR-011). */
+    public ResolveScreenContext withFeatures(StoryFeatureRepository storyFeatures) {
+        this.features = storyFeatures;
+        return this;
+    }
+
+    /** « · feature : <titre> » quand la story a une feature transmise. */
+    private String featureSuffix(UUID sessionId) {
+        if (features == null) {
+            return "";
+        }
+        return features.find(sessionId).filter(StoryFeature::transmissible)
+                .map(f -> FEATURE_SUFFIX + f.page().title()).orElse("");
     }
 
     /** Contexte complet : {@code room} caractères pour son contenu. */

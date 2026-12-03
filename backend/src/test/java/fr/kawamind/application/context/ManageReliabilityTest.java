@@ -24,7 +24,8 @@ class ManageReliabilityTest {
     @Test
     void defautsSharePointReferenceLeResteInterpretation() {
         ManageReliability.Levels levels = reliability.get(P);
-        assertThat(levels.levels()).hasSize(6).containsEntry(SourceOrigin.DOCUMENTS, Reliability.REFERENCE)
+        assertThat(levels.levels()).hasSize(7).containsEntry(SourceOrigin.DOCUMENTS, Reliability.REFERENCE)
+                .containsEntry(SourceOrigin.FEATURE, Reliability.REFERENCE)
                 .containsEntry(SourceOrigin.CONFLUENCE, Reliability.INTERPRETATION)
                 .containsEntry(SourceOrigin.JIRA, Reliability.INTERPRETATION);
         assertThat(levels.defaults()).isEqualTo(levels.levels());

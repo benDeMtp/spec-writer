@@ -11,6 +11,7 @@ import fr.kawamind.domain.jira.JiraSearchPage;
 import fr.kawamind.domain.jira.LinkedJiraTicket;
 import fr.kawamind.domain.jira.RequiredField;
 import fr.kawamind.domain.port.ClockPort;
+import fr.kawamind.domain.port.EpicLookup;
 import fr.kawamind.domain.port.IssueTracker;
 import fr.kawamind.domain.port.WikiMarkup;
 import fr.kawamind.domain.jira.IssueLinkType;
@@ -55,12 +56,14 @@ import java.util.function.Function;
  * réponse n'est journalisé ni repris dans les erreurs.
  */
 @ApplicationScoped
-public class JiraRestClient implements IssueTracker {
+public class JiraRestClient implements IssueTracker, EpicLookup {
 
     private static final Logger LOG = Logger.getLogger(JiraRestClient.class);
     private static final DateTimeFormatter JIRA_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSZ");
     static final String SEARCH_FIELDS = "summary,status,issuetype,updated";
     static final String ISSUE_FIELDS = "summary,description,updated";
+    /** Type du champ « Epic Link » de Jira Software (029, R1). */
+    static final String EPIC_LINK_SCHEMA = "com.pyxis.greenhopper.jira:gh-epic-link";
     static final String TRACKED_FIELDS = "summary,description,status,issuetype,updated,parent,subtasks,issuelinks,labels";
     static final String STATUS_FIELDS = "status,updated,assignee";
     static final String PARENT_FIELDS = "summary,status,issuetype,subtasks";
@@ -288,6 +291,95 @@ public class JiraRestClient implements IssueTracker {
         String description = text(fields.get("description"));
         return new JiraIssue(String.valueOf(body.get("key")), text(fields.get("summary")),
                 description == null ? "" : description, date(fields.get("updated")));
+    }
+
+    /** Champ du lien d'Epic de chaque instance, retrouvé une fois ; vide si l'instance n'en a pas (R1). */
+    private final Map<String, Optional<String>> epicLinkFields = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @Override
+    public Optional<String> epicKeyOf(JiraEndpoint endpoint, String issueKey) {
+        requireKey(issueKey);
+        Optional<String> field = epicLinkField(endpoint);
+        String current = issueKey;
+        // une sous-tâche porte l'Epic par son ticket parent : deux niveaux au plus (FR-002)
+        for (int level = 0; level < 2 && current != null; level++) {
+            String key = current;
+            String wanted = "parent,issuetype" + field.map(f -> "," + f).orElse("");
+            Map<String, Object> body = call(endpoint, api -> api.issue(key, wanted));
+            Map<?, ?> fields = map(body.get("fields"));
+            String linked = field.map(f -> text(fields.get(f))).orElse(null);
+            if (linked != null && LinkedJiraTicket.KEY.matcher(linked).matches()) {
+                return Optional.of(linked);
+            }
+            Map<?, ?> parent = map(fields.get("parent"));
+            String parentKey = text(parent.get("key"));
+            Map<?, ?> parentType = map(map(parent.get("fields")).get("issuetype"));
+            if (parentKey != null && isEpic(parentType)) {
+                return Optional.of(parentKey);
+            }
+            boolean subtask = Boolean.TRUE.equals(map(fields.get("issuetype")).get("subtask"));
+            current = subtask ? parentKey : null;
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public EpicLookup.Epic epic(JiraEndpoint endpoint, String epicKey) {
+        requireKey(epicKey);
+        Map<String, Object> body = call(endpoint, api -> api.issue(epicKey, "summary,description,issuetype"));
+        Map<?, ?> fields = map(body.get("fields"));
+        String description = text(fields.get("description"));
+        return new EpicLookup.Epic(String.valueOf(body.get("key")), text(fields.get("summary")),
+                description == null ? "" : description);
+    }
+
+    @Override
+    public List<String> remoteLinks(JiraEndpoint endpoint, String epicKey) {
+        requireKey(epicKey);
+        List<Map<String, Object>> links = call(endpoint, api -> api.remoteLinks(epicKey));
+        List<String> out = new ArrayList<>();
+        for (Map<String, Object> link : links == null ? List.<Map<String, Object>>of() : links) {
+            String url = text(map(link.get("object")).get("url"));
+            if (url != null && !url.isBlank()) {
+                out.add(url.strip());
+            }
+        }
+        return out;
+    }
+
+    private Optional<String> epicLinkField(JiraEndpoint endpoint) {
+        return epicLinkFields.computeIfAbsent(endpoint.serverUrl(), k -> {
+            List<Map<String, Object>> all = call(endpoint, JiraApi::fields);
+            String byName = null;
+            for (Map<String, Object> f : all == null ? List.<Map<String, Object>>of() : all) {
+                String id = text(f.get("id"));
+                if (id == null) {
+                    continue;
+                }
+                if (EPIC_LINK_SCHEMA.equals(text(map(f.get("schema")).get("custom")))) {
+                    LOG.infof("Jira : lien d'Epic lu dans le champ %s", id);
+                    return Optional.of(id);
+                }
+                if (byName == null && "Epic Link".equalsIgnoreCase(text(f.get("name")))) {
+                    byName = id;
+                }
+            }
+            if (byName != null) {
+                LOG.infof("Jira : lien d'Epic lu dans le champ %s (par son nom)", byName);
+            }
+            return Optional.ofNullable(byName);
+        });
+    }
+
+    /** Oublie les champs retrouvés (tests : un même serveur simulé change de champs). */
+    void forgetEpicLinkFields() {
+        epicLinkFields.clear();
+    }
+
+    private static boolean isEpic(Map<?, ?> issueType) {
+        // nom du type sur Jira Server, niveau de hiérarchie 1 sur Jira récent
+        return "epic".equalsIgnoreCase(text(issueType.get("name")))
+                || issueType.get("hierarchyLevel") instanceof Number n && n.intValue() == 1;
     }
 
     @Override

@@ -86,6 +86,8 @@ public class Converse {
 
     /** 028 : contexte de l'écran d'où part une question ; nul pour les tests qui n'en ont pas besoin. */
     private final ResolveScreenContext screens;
+    private fr.kawamind.application.feature.StoryFeatures features =
+            fr.kawamind.application.feature.StoryFeatures.NONE;
 
     public Converse(ProjectRepository projects, ConversationRepository conversations, ConversationLlm llm,
             ConversationSearch search, ModelCapacities capacities, ConsentPolicy consent, OperationRegistry operations,
@@ -162,6 +164,12 @@ public class Converse {
         this.executor = executor;
     }
 
+    /** Feature des stories, donnée d'office avec la story de la question (029, R9). */
+    public Converse withFeatures(fr.kawamind.application.feature.StoryFeatures storyFeatures) {
+        this.features = storyFeatures == null ? fr.kawamind.application.feature.StoryFeatures.NONE : storyFeatures;
+        return this;
+    }
+
     /** Nouvelle conversation dans le projet ; elle prend le nom de son premier message. */
     public Conversation create(UUID projectId) {
         projects.find(projectId).orElseThrow(() -> new DomainException(ErrorCode.PROJECT_NOT_FOUND));
@@ -179,10 +187,23 @@ public class Converse {
      * enregistrement, et la question en garde la trace.
      */
     public Started send(UUID conversationId, String text, ScreenRef screen) {
+        return send(conversationId, text, screen, false);
+    }
+
+    /**
+     * {@code withoutContext} : l'utilisateur a retiré le contexte dans le panneau ; ni l'écran ni la
+     * feature ne partent avec la question (029, FR-017).
+     */
+    public Started send(UUID conversationId, String text, ScreenRef screen, boolean withoutContext) {
+        if (withoutContext && screen != null) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED,
+                    "Une question sans contexte ne désigne pas d'écran.");
+        }
         Conversation conversation = require(conversationId);
         List<ConversationMessage> messages = conversations.messages(conversationId);
-        ContextTrace trace = screen == null || screens == null ? null
-                : ContextTrace.of(screen, screens.label(conversation.projectId(), screen).label());
+        ContextTrace trace = withoutContext ? ContextTrace.withdrawnTrace()
+                : screen == null || screens == null ? null
+                        : ContextTrace.of(screen, screens.label(conversation.projectId(), screen).label());
         ConversationMessage question = ConversationMessage.user(ids.next(), conversationId, messages.size() + 1, text,
                 clock.now(), trace);
         consent.requireGranted(ConsentService.COPILOT);
@@ -313,13 +334,19 @@ public class Converse {
         progress.answer = progress.answer.finished(MessageState.RUNNING, history.truncated())
                 .about(about == null ? shownVersion : Integer.valueOf(about.version()));
 
+        Optional<fr.kawamind.application.feature.StoryFeatures.FeatureText> feature = feature(projectId, question,
+                screen, story, budget);
         Sources sources = progress.sources = new Sources(budget.conversationSources()
                 + (discussed.isPresent() ? budget.discussedSpecification() : 0)
-                + (screen.isPresent() ? budget.discussedSpecification() : 0));
+                + (screen.isPresent() ? budget.discussedSpecification() : 0)
+                + (feature.isPresent() ? budget.feature() : 0));
         screen.ifPresent(sc -> {
             sc.notCompared().forEach(sources::notCompared);
             sources.add(sc.sources());
         });
+        // la feature de la story, juste après l'écran (029, R9)
+        feature.ifPresent(f -> sources.add(List.of(new ConversationSearch.Found(SourceKind.DOC_SECTION, f.ref(),
+                "Feature : " + f.title(), f.text(), f.provenance()))));
         discussed.ifPresent(c -> DiscussionSources.add(sources, c, budget.discussedSpecification()));
         sources.add(designated.read(projectId, question.conversationId(), question.text(), all.stream()
                 .filter(m -> m.role() == MessageRole.USER && m.ordinal() < question.ordinal())
@@ -645,6 +672,29 @@ public class Converse {
             return Optional.of(screens.resolve(projectId, ref, budget.discussedSpecification()));
         } catch (DomainException e) {
             LOG.infof("Conversation : contexte d'écran %s introuvable, tour sans contexte", ref.kind());
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Feature de la story de la question : celle de l'écran (story ou version), sinon celle de la
+     * conversation de story ; rien pour une question partie sans contexte (029, R9, FR-017).
+     */
+    private Optional<fr.kawamind.application.feature.StoryFeatures.FeatureText> feature(UUID projectId,
+            ConversationMessage question, Optional<ResolveScreenContext.ScreenContext> screen,
+            Optional<DiscussSpecification.Context> story, KnowledgeBudget budget) {
+        if (question.context() != null && question.context().withdrawn()) {
+            return Optional.empty();
+        }
+        UUID storyId = screen.map(sc -> sc.ref().sessionId())
+                .orElseGet(() -> story.map(DiscussSpecification.Context::sessionId).orElse(null));
+        if (storyId == null) {
+            return Optional.empty();
+        }
+        try {
+            return features.forStory(projectId, storyId, budget.feature());
+        } catch (RuntimeException e) {
+            LOG.infof("Conversation : feature indisponible (%s), tour sans elle", e.getClass().getSimpleName());
             return Optional.empty();
         }
     }
