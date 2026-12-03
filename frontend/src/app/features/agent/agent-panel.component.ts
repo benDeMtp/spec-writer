@@ -95,6 +95,7 @@ import { AgentContextLineComponent } from './agent-context-line.component';
         [reviewing]="h.reviewing"
         [turn]="h.turn"
         [screen]="context.screen()"
+        [withoutContext]="context.withdrawn()"
         (opened)="onDiscussionOpened($event)"
         (proposed)="store.proposal.set($event)"
         (drafting)="store.drafting.set($event)"
@@ -110,6 +111,7 @@ import { AgentContextLineComponent } from './agent-context-line.component';
         [memoryUntil]="memoryUntil()"
         [prepare]="prepare"
         [screen]="context.screen()"
+        [withoutContext]="context.withdrawn()"
         [(messages)]="messages"
         (finished)="onFinished($event)"
       >

@@ -2,6 +2,7 @@ package fr.kawamind.application.knowledge;
 
 import fr.kawamind.domain.attachment.Attachment;
 import fr.kawamind.domain.error.DomainException;
+import fr.kawamind.application.feature.StoryFeatures;
 import fr.kawamind.domain.exploration.ExplorationRequest;
 import fr.kawamind.domain.knowledge.AdrNumber;
 import fr.kawamind.domain.knowledge.AdrStatus;
@@ -105,6 +106,8 @@ public class SelectKnowledge implements SessionKnowledge {
     /** Source, date et niveau de chaque élément transmis (016). */
     private final ProvenanceResolver provenance;
 
+    private StoryFeatures features = StoryFeatures.NONE;
+
     public SelectKnowledge(ProjectRepository projects, KnowledgeIndex index, EmbeddingPort embedding,
             AnalyzeArchitecture analyze, StoryFamily families, DocSourceRepository docSources, DocumentFolder folder,
             ModelCapacities capacities, AttachmentRepository attachments, ProvenanceResolver provenance) {
@@ -179,13 +182,26 @@ public class SelectKnowledge implements SessionKnowledge {
                 : List.of(search(query(instruction, "", List.of())), combined);
         StoryFamily.Family family = families.of(session);
         List<ProjectKnowledge.Entry> entries = new ArrayList<>(roles(session.projectId(), budget));
-        // les documents désignés avec @ passent avant la recherche, après la fiche générale (007)
         List<Pending> pending = new ArrayList<>();
+        // la page de la feature de la story, en place réservée avant les documents désignés (029, R6)
+        Optional<StoryFeatures.FeatureText> feature = features.forStory(session.projectId(), session.id(),
+                Math.min(budget.feature(), left(budget, sheet, entries)));
+        if (feature.isPresent()) {
+            StoryFeatures.FeatureText f = feature.get();
+            entries.add(featureEntry(f, f.text()));
+            if (f.truncated()) {
+                pending.add(new Pending(featureEntry(f, f.fullText()), ExplorationRequest.Kind.FOUND, budget.feature(),
+                        true));
+            }
+        }
+        // les documents désignés avec @ passent avant la recherche, après la fiche générale (007)
         List<ProjectKnowledge.Entry> mentioned = mentioned(session.projectId(), session.need().text(),
                 answers.stream().map(QuestionAndAnswer::answer).toList(), instruction, attached(session.id()), budget,
                 Math.min(budget.mentionedText(), left(budget, sheet, entries)), pending);
         entries.addAll(mentioned);
         Set<String> designated = new LinkedHashSet<>(mentioned.stream().map(ProjectKnowledge.Entry::ref).toList());
+        // une page de feature aussi indexée n'est pas redonnée par la recherche (029, FR-016)
+        feature.ifPresent(f -> designated.add(f.ref()));
         // la fiche générale l'emporte : les ADR prennent ce qui reste sous le plafond (004, FR-017)
         int adrBudget = Math.min(budget.adrText(), left(budget, sheet, entries));
         entries.addAll(adrs(session, searches, cited, budget.adrPart(), adrBudget, designated));
@@ -391,6 +407,21 @@ public class SelectKnowledge implements SessionKnowledge {
                 .map(e -> withProvenance(projectId, List.of(e)).getFirst())
                 .map(e -> new ExplorationRequest(e.ref(), e.title(), ExplorationRequest.Kind.FOUND, e.text(),
                         e.provenance(), part, false, e.contentHash()));
+    }
+
+    /** Entrée de la page de la feature, avec sa source et sa fiabilité (029, R5). */
+    private static ProjectKnowledge.Entry featureEntry(StoryFeatures.FeatureText f, String text) {
+        return new ProjectKnowledge.Entry(KnowledgeKind.DOC_SECTION, null, f.ref(), 0, "Feature : " + f.title(), null,
+                false, text, KnowledgeItem.hash(f.title(), text)).withProvenance(f.provenance());
+    }
+
+    /**
+     * Feature des stories (029) : posée par la configuration ; sans elle, aucune feature n'est
+     * transmise.
+     */
+    public SelectKnowledge withFeatures(StoryFeatures storyFeatures) {
+        this.features = storyFeatures == null ? StoryFeatures.NONE : storyFeatures;
+        return this;
     }
 
     /** Document à explorer, avant sa provenance (025). */

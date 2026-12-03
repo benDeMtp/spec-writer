@@ -1,3 +1,4 @@
+import { StoryFeatureComponent } from '../story-feature/story-feature.component';
 import { ExplorationsComponent } from './explorations.component';
 import { SwDatePipe } from '../../shared/ui/sw-date.pipe';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
@@ -116,6 +117,7 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
   selector: 'sw-specification-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    StoryFeatureComponent,
     ExplorationsComponent,
     ElapsedComponent,
     ProposalReviewComponent,
@@ -360,6 +362,8 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
               }
             }
           </header>
+          <!-- 029 : la feature de la story, donnée d'office à l'IA -->
+          <sw-story-feature [sessionId]="id()" />
           <div class="layout">
             <div class="sheet document">
               @if (v.story; as story) {

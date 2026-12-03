@@ -40,7 +40,9 @@ public record ReliabilitySettings(UUID projectId, Map<SourceOrigin, Reliability>
         if (!origin.adjustable()) {
             return null;
         }
-        return origin == SourceOrigin.DOCUMENTS ? Reliability.REFERENCE : Reliability.INTERPRETATION;
+        // les documents SharePoint et la page de la feature (029, R5) sont la référence par défaut
+        return origin == SourceOrigin.DOCUMENTS || origin == SourceOrigin.FEATURE ? Reliability.REFERENCE
+                : Reliability.INTERPRETATION;
     }
 
     public Reliability level(SourceOrigin origin) {

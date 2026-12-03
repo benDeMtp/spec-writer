@@ -32,6 +32,11 @@ import fr.kawamind.application.jira.CreateJiraTicket;
 import fr.kawamind.application.jira.GetJiraIssue;
 import fr.kawamind.application.jira.ImportJiraIssue;
 import fr.kawamind.application.jira.RefreshImportedText;
+import fr.kawamind.application.feature.ChooseStoryFeature;
+import fr.kawamind.application.feature.StoryFeatureKnowledge;
+import fr.kawamind.application.feature.FeatureViews;
+import fr.kawamind.application.feature.ReadFeaturePage;
+import fr.kawamind.application.feature.ResolveStoryFeature;
 import fr.kawamind.application.jira.JiraAccess;
 import fr.kawamind.application.jira.ListProjectIssues;
 import fr.kawamind.application.jira.PreviewJiraTicket;
@@ -127,6 +132,9 @@ import fr.kawamind.domain.port.ArchitectureReader;
 import fr.kawamind.domain.port.AttachmentReader;
 import fr.kawamind.domain.port.AttachmentRepository;
 import fr.kawamind.domain.port.ClockPort;
+import fr.kawamind.domain.port.StoryFeatureRepository;
+import fr.kawamind.domain.port.FeaturePageRepository;
+import fr.kawamind.domain.port.EpicLookup;
 import fr.kawamind.domain.port.ConsentRepository;
 import fr.kawamind.domain.port.ConversationAttachmentRepository;
 import fr.kawamind.domain.port.ConversationLlm;
@@ -333,22 +341,57 @@ public class UseCaseProducer {
             AnalyzeArchitecture analyze, DocSourceRepository docSources, DocumentFolder folder,
             ConversationAttachmentRepository attachments, DiscussSpecification discussions, AnalyzePerimeter perimeter,
             PerimeterRepository perimeters, ProvenanceResolver provenance, ExploreKnowledge explore,
-            ResolveScreenContext screens) {
+            ResolveScreenContext screens, StoryFeatureKnowledge features) {
         SelectKnowledge select = new SelectKnowledge(projects, index, embedding, analyze, StoryFamily.none(), docSources,
                 folder, capacities, null, provenance);
         return new Converse(projects, conversations, llm,
                 new ConversationSearch(index, embedding, specifications, provenance),
                 new DesignatedDocuments(select, attachments), capacities, consent, operations, events, clock, ids,
                 task -> Thread.ofVirtual().name("conversation").start(task), discussions, perimeter, perimeters,
-                new ExploreDocument(select::wholeDocument, explore, consent), screens);
+                new ExploreDocument((project, ref) -> select.wholeDocument(project, ref)
+                        .or(() -> features.whole(project, ref)), explore, consent), screens).withFeatures(features);
     }
 
     /** Contexte de l'écran d'où part une question (028). */
     @Produces
     @ApplicationScoped
     ResolveScreenContext resolveScreenContext(SessionRepository sessions, SpecificationRepository versions,
-            LinkedTicketRepository linked, KnowledgeIndex index, JiraScope scope) {
-        return new ResolveScreenContext(sessions, versions, linked, index, scope);
+            LinkedTicketRepository linked, KnowledgeIndex index, JiraScope scope, StoryFeatureRepository features) {
+        return new ResolveScreenContext(sessions, versions, linked, index, scope).withFeatures(features);
+    }
+
+    /** Page de feature lue hors index, en cache par version (029, R3, R8). */
+    @Produces
+    @ApplicationScoped
+    ReadFeaturePage readFeaturePage(ConfluenceAccess confluence, ConfluenceClient client, FeaturePageRepository pages,
+            ClockPort clock) {
+        return new ReadFeaturePage(confluence, client, pages, clock);
+    }
+
+    /** Feature d'une story par l'Epic du ticket lié (029, R1, R2, R7). */
+    @Produces
+    @ApplicationScoped
+    ResolveStoryFeature resolveStoryFeature(SessionRepository sessions, LinkedTicketRepository linked, JiraAccess jira,
+            EpicLookup epics, ConfluenceAccess confluence, ConfluenceClient client, ReadFeaturePage pages,
+            StoryFeatureRepository features, ClockPort clock) {
+        return new ResolveStoryFeature(sessions, linked, jira, epics, confluence, client, pages, features, clock,
+                task -> Thread.ofVirtual().name("feature").start(task));
+    }
+
+    /** Choix, écart ou retour à l'automatique de la feature d'une story (029, US3). */
+    @Produces
+    @ApplicationScoped
+    ChooseStoryFeature chooseStoryFeature(ResolveStoryFeature resolve, ConfluenceAccess confluence,
+            ConfluenceClient client, ReadFeaturePage pages, StoryFeatureRepository features, ClockPort clock) {
+        return new ChooseStoryFeature(resolve, confluence, client, pages, features, clock);
+    }
+
+    /** Vue de la feature d'une story (029). */
+    @Produces
+    @ApplicationScoped
+    FeatureViews featureViews(JiraAccess jira, ReadFeaturePage pages, FeaturePageRepository read,
+            ReliabilityRepository reliability) {
+        return new FeatureViews(jira, pages, read, reliability);
     }
 
     /** Analyse de périmètre dans les sources du code (013). */
@@ -522,9 +565,18 @@ public class UseCaseProducer {
     @ApplicationScoped
     SessionKnowledge sessionKnowledge(ProjectRepository projects, KnowledgeIndex index, EmbeddingPort embedding,
             AnalyzeArchitecture analyze, StoryFamily families, DocSourceRepository docSources, DocumentFolder folder,
-            ModelCapacities capacities, AttachmentRepository attachments, ProvenanceResolver provenance) {
+            ModelCapacities capacities, AttachmentRepository attachments, ProvenanceResolver provenance,
+            StoryFeatureKnowledge features) {
         return new SelectKnowledge(projects, index, embedding, analyze, families, docSources, folder, capacities,
-                attachments, provenance);
+                attachments, provenance).withFeatures(features);
+    }
+
+    /** Page de la feature d'une story, prête à transmettre (029, R6). */
+    @Produces
+    @ApplicationScoped
+    StoryFeatureKnowledge storyFeatures(StoryFeatureRepository features, ReadFeaturePage pages,
+            ReliabilityRepository reliability, ClockPort clock, FeaturePageRepository read) {
+        return new StoryFeatureKnowledge(features, pages, reliability, clock, read);
     }
 
     /** Connaissance des opérations qui rédigent : la sélection, puis l'exploration (025, research.md R1). */

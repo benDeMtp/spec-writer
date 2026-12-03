@@ -1,0 +1,10 @@
+{
+  "operation": "converse-agent",
+  "userContains": [
+    "E2E-FEATURE",
+    "Feature : Feature — Réservation de salles"
+  ],
+  "afterTools": 0,
+  "text": "La feature fixe l'annulation au plus tard 24 heures avant le comité [1].",
+  "reasoning": "The feature page of the story is among the sources; it answers the question."
+}

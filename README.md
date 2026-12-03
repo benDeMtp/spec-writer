@@ -295,6 +295,27 @@ renommer ou les supprimer. **Agrandir** ouvre la vue plein écran de la conversa
 gauche) ; **Réduire** revient à l'écran précédent, panneau ouvert. Une story implémentée accepte
 encore des questions.
 
+### La feature de la story
+
+Une story fait souvent partie d'une **feature métier** décrite dans Confluence. L'outil la retrouve
+seul : le ticket Jira de la story est rattaché par son lien d'Epic (« Epic Link ») à un Epic, même
+rangé dans un autre projet Jira, et cet Epic pointe vers la page Confluence de la feature (lien de
+l'Epic, sinon adresse citée dans sa description). La page est lue même si elle n'est sous aucune
+racine Confluence du projet ; l'Epic, lui, n'entre ni dans l'index ni dans la vue Jira du projet.
+
+La ligne **Feature** sous le titre de la story dit quelle page est prise en compte, par quel Epic,
+sa version et sa fiabilité, ou pourquoi aucune ne l'est (pas de ticket, pas d'Epic, Epic sans page…).
+Quand l'Epic pointe vers **plusieurs pages**, aucune n'est retenue d'office : un clic choisit la
+bonne. **Changer de page** accepte l'adresse d'une autre page, **Écarter** retire la feature, et
+**Revenir à l'automatique** reprend celle de l'Epic ; ce choix est gardé avec la story.
+
+La page de la feature est ensuite **donnée d'office** à l'IA, avant les autres documents : questions,
+spécification, révision, et la conversation de la story dans le panneau de l'agent (la ligne « L'agent
+voit » la nomme ; **Retirer** l'écarte avec l'écran). Sa version est vérifiée avant chaque usage :
+une page modifiée part dans sa nouvelle version ; Confluence injoignable, la dernière version lue
+sert, marquée « non vérifiée » ; une page supprimée ou protégée n'est plus transmise. Sa fiabilité
+se règle dans les réglages du projet (ligne **Feature**, « Référence » par défaut).
+
 ### La conversation
 
 La conversation porte sur le projet courant. Posez une question : l'agent fait jusqu'à 5

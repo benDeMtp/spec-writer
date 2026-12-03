@@ -103,6 +103,7 @@ import { AgentContextLineComponent } from '../agent/agent-context-line.component
         [internalLink]="internalLink()"
         [(messages)]="messages"
         [screen]="screen()"
+        [withoutContext]="withoutContext()"
         placeholder="Votre question sur la spécification…"
         (finished)="onFinished($event)"
       >
@@ -267,6 +268,8 @@ export class DiscussionPanelComponent implements OnInit, OnDestroy {
   readonly embedded = input(false);
   /** 028 : ce que montre l'écran, envoyé avec chaque question. */
   readonly screen = input<{ ref: ScreenRef; label: string } | null>(null);
+  /** 029 : contexte retiré dans le panneau de l'agent. */
+  readonly withoutContext = input(false);
   /** Conversation de la story ouverte (ou recommencée). */
   readonly opened = output<DiscussionView>();
 

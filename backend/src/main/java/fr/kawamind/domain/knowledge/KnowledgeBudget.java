@@ -52,6 +52,14 @@ public record KnowledgeBudget(int total, int roles, int adrText, int adrPart, in
         return (int) Math.floor((double) DISCUSSED_SPECIFICATION * total / STANDARD.total);
     }
 
+    /**
+     * Place réservée à la page de la feature de la story (029, R6) : celle d'un document désigné avec
+     * @, proportionnée au modèle comme elle.
+     */
+    public int feature() {
+        return mentionedPart;
+    }
+
     public boolean isStandard() {
         return equals(STANDARD);
     }

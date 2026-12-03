@@ -18,7 +18,10 @@ class ReliabilitySettingsTest {
     void defautsSharePointReferenceLeResteInterpretation() {
         ReliabilitySettings s = ReliabilitySettings.defaults(P);
         assertThat(s.level(SourceOrigin.DOCUMENTS)).isEqualTo(Reliability.REFERENCE);
-        Arrays.stream(SourceOrigin.values()).filter(o -> o.adjustable() && o != SourceOrigin.DOCUMENTS)
+        // 029 (R5) : la page de la feature est la référence par défaut
+        assertThat(s.level(SourceOrigin.FEATURE)).isEqualTo(Reliability.REFERENCE);
+        Arrays.stream(SourceOrigin.values())
+                .filter(o -> o.adjustable() && o != SourceOrigin.DOCUMENTS && o != SourceOrigin.FEATURE)
                 .forEach(o -> assertThat(s.level(o)).as(o.name()).isEqualTo(Reliability.INTERPRETATION));
         assertThat(s.level(SourceOrigin.SHEET)).isNull();
         assertThat(s.uniform()).isFalse();
@@ -38,7 +41,8 @@ class ReliabilitySettingsTest {
 
     @Test
     void niveauxUniformes() {
-        ReliabilitySettings s = ReliabilitySettings.defaults(P).with(SourceOrigin.DOCUMENTS, Reliability.INTERPRETATION);
+        ReliabilitySettings s = ReliabilitySettings.defaults(P).with(SourceOrigin.DOCUMENTS, Reliability.INTERPRETATION)
+                .with(SourceOrigin.FEATURE, Reliability.INTERPRETATION);
         assertThat(s.uniform()).isTrue();
     }
 

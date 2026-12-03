@@ -151,6 +151,18 @@ final class DiscussionRuns {
             Converse converse = new Converse(projects, conversations, llm, everything, DesignatedDocuments.NONE,
                     ModelCapacities.UNKNOWN, consent, operations, events, clock, ids, Runnable::run, discussions, null,
                     null, null, screens);
+            // 029 : « feature » donne d'office la page de la feature de la story
+            JsonNode feature = c.path("feature");
+            if (feature.isObject()) {
+                String text = feature.path("text").asString();
+                converse.withFeatures((projectId, storyId, room) -> java.util.Optional.of(
+                        new fr.kawamind.application.feature.StoryFeatures.FeatureText(feature.path("ref").asString(),
+                                feature.path("title").asString(), text, false, text,
+                                new fr.kawamind.domain.knowledge.Provenance(
+                                        fr.kawamind.domain.knowledge.SourceOrigin.FEATURE, Instant.EPOCH,
+                                        fr.kawamind.domain.knowledge.Reliability.REFERENCE),
+                                true)));
+            }
             UUID asked = fromScreen ? converse.create(Project.DEFAULT_ID).id() : conversationId;
             Converse.Started started = converse.send(asked, c.path("question").asString(),
                     fromScreen ? ScreenRef.version(session.id(), 1) : null);

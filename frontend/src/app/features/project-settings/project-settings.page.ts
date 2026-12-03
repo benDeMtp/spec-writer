@@ -178,6 +178,8 @@ export class ProjectSettingsPage {
     if (p.architectureWorkspace) {
       out.push('ARCHITECTURE');
     }
+    // 029 : la page de la feature d'une story, lue dans Confluence même hors des racines du projet
+    out.push('FEATURE');
     out.push('SPECIFICATIONS');
     return out;
   });

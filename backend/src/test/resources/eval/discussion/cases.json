@@ -190,6 +190,19 @@
       ]
     },
     {
+      "name": "feature-de-la-story",
+      "kind": "QUESTION",
+      "feature": {
+        "ref": "https://wiki.aurora.example/pages/viewpage.action?pageId=4200",
+        "title": "Recouvrement des factures",
+        "text": "## Objectif\n\nLa feature Recouvrement des factures encadre toutes les stories de relance et de contentieux.\n\n## Règles\n\nUne créance n'est plus poursuivie au-delà de cinq ans après la date d'échéance de la facture : passé ce délai, le dossier est classé et aucune relance n'est envoyée."
+      },
+      "question": "Au-delà de quel délai une créance n'est-elle plus poursuivie ?",
+      "expected": [
+        "https://wiki.aurora.example/pages/viewpage.action?pageId=4200"
+      ]
+    },
+    {
       "name": "incoherence-relance-postale",
       "kind": "INCONSISTENCY",
       "question": "La spécification est-elle cohérente avec les décisions d'architecture du projet ?",

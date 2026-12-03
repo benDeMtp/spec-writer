@@ -8,17 +8,17 @@ import org.junit.jupiter.api.Test;
 class SourceOriginTest {
 
     @Test
-    void huitOriginesDontSixReglables() {
-        assertThat(SourceOrigin.values()).hasSize(8);
+    void neufOriginesDontSeptReglables() {
+        assertThat(SourceOrigin.values()).hasSize(9);
         assertThat(Arrays.stream(SourceOrigin.values()).filter(SourceOrigin::adjustable)).containsExactly(
                 SourceOrigin.JIRA, SourceOrigin.ANTORA, SourceOrigin.DOCUMENTS, SourceOrigin.CONFLUENCE,
-                SourceOrigin.ARCHITECTURE, SourceOrigin.SPECIFICATIONS);
+                SourceOrigin.ARCHITECTURE, SourceOrigin.SPECIFICATIONS, SourceOrigin.FEATURE);
     }
 
     @Test
     void valeursTransmisesAuModele() {
         assertThat(Arrays.stream(SourceOrigin.values()).map(SourceOrigin::tag)).containsExactly("jira", "antora",
-                "sharepoint", "confluence", "architecture", "specification", "fiche-generale", "document-joint");
+                "sharepoint", "confluence", "architecture", "specification", "feature", "fiche-generale", "document-joint");
     }
 
     @Test
