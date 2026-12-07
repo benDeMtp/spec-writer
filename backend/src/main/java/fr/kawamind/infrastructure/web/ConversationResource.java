@@ -43,8 +43,15 @@ public class ConversationResource {
 
     private static final Logger LOG = Logger.getLogger(ConversationResource.class);
 
-    /** {@code context} (028) : ce que montre l'écran d'où part la question, facultatif. */
-    public record MessageInput(String text, ContextInput context) {
+    /**
+     * {@code context} (028) : ce que montre l'écran d'où part la question, facultatif ;
+     * {@code withoutContext} (029) : contexte retiré dans le panneau, ni écran ni feature.
+     */
+    public record MessageInput(String text, ContextInput context, Boolean withoutContext) {
+
+        public MessageInput(String text, ContextInput context) {
+            this(text, context, null);
+        }
     }
 
     /** Référence de l'écran : {@code kind} STORY ({@code sessionId}), VERSION ({@code + version}), JIRA_ISSUE ({@code key}). */
@@ -131,7 +138,8 @@ public class ConversationResource {
     @Consumes(MediaType.APPLICATION_JSON)
     public Response send(@PathParam("cid") String cid, MessageInput input) {
         Converse.Started started = converse.send(id(cid), input == null ? null : input.text(),
-                input == null || input.context() == null ? null : input.context().toRef());
+                input == null || input.context() == null ? null : input.context().toRef(),
+                input != null && Boolean.TRUE.equals(input.withoutContext()));
         return Response.accepted(started).build();
     }
 

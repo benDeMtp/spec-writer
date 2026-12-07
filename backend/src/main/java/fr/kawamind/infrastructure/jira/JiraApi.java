@@ -9,6 +9,7 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
+import java.util.List;
 import java.util.Map;
 
 /** API REST v2 de Jira Server / Data Center (research.md R10). Complétée par US6 et US5. */
@@ -63,6 +64,16 @@ public interface JiraApi extends AutoCloseable {
     @Path("/issue/createmeta/{project}/issuetypes/{issueTypeId}")
     Map<String, Object> createMetaFields(@PathParam("project") String project, @PathParam("issueTypeId") String issueTypeId,
             @QueryParam("startAt") int startAt, @QueryParam("maxResults") int maxResults);
+
+    /** Champs de l'instance, pour retrouver le lien d'Epic (029, R1). */
+    @GET
+    @Path("/field")
+    List<Map<String, Object>> fields();
+
+    /** Liens distants d'un ticket (029, R2). */
+    @GET
+    @Path("/issue/{key}/remotelink")
+    List<Map<String, Object>> remoteLinks(@PathParam("key") String key);
 
     @GET
     @Path("/issueLinkType")

@@ -83,7 +83,7 @@ public class SqliteConversationRepository implements ConversationRepository {
     public List<ConversationMessage> messages(UUID conversationId) {
         List<Object[]> rows = em.createNativeQuery("""
                 select id, ordinal, role, text, state, history_truncated, created_at, specification_version,
-                    context_kind, context_ref, context_label
+                    context_kind, context_ref, context_label, context_withdrawn
                 from conversation_message
                 where conversation_id = ?1 order by ordinal""")
                 .setParameter(1, conversationId.toString()).getResultList();
@@ -91,7 +91,7 @@ public class SqliteConversationRepository implements ConversationRepository {
                 ((Number) r[1]).intValue(), MessageRole.valueOf((String) r[2]), (String) r[3],
                 MessageState.valueOf((String) r[4]), ((Number) r[5]).intValue() != 0, Instant.parse((String) r[6]),
                 r[7] == null ? null : ((Number) r[7]).intValue(),
-                r[8] == null ? null : new ContextTrace(ScreenKind.valueOf((String) r[8]), (String) r[9], (String) r[10])))
+                trace(r)))
                 .toList();
     }
 
@@ -100,8 +100,8 @@ public class SqliteConversationRepository implements ConversationRepository {
     public void saveMessage(ConversationMessage m) {
         em.createNativeQuery("""
                 insert into conversation_message (id, conversation_id, ordinal, role, text, state, history_truncated,
-                    created_at, specification_version, context_kind, context_ref, context_label)
-                    values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+                    created_at, specification_version, context_kind, context_ref, context_label, context_withdrawn)
+                    values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
                 on conflict (id) do update set text = excluded.text, state = excluded.state,
                     history_truncated = excluded.history_truncated,
                     specification_version = excluded.specification_version""")
@@ -109,9 +109,18 @@ public class SqliteConversationRepository implements ConversationRepository {
                 .setParameter(3, m.ordinal()).setParameter(4, m.role().name()).setParameter(5, m.text())
                 .setParameter(6, m.state().name()).setParameter(7, m.historyTruncated() ? 1 : 0)
                 .setParameter(8, m.createdAt().toString()).setParameter(9, m.specificationVersion())
-                .setParameter(10, m.context() == null ? null : m.context().kind().name())
+                .setParameter(10, m.context() == null || m.context().withdrawn() ? null : m.context().kind().name())
                 .setParameter(11, m.context() == null ? null : m.context().ref())
-                .setParameter(12, m.context() == null ? null : m.context().label()).executeUpdate();
+                .setParameter(12, m.context() == null || m.context().withdrawn() ? null : m.context().label())
+                .setParameter(13, m.context() != null && m.context().withdrawn() ? 1 : 0).executeUpdate();
+    }
+
+    /** Contexte relu (028) ; une question partie sans contexte n'a que la marque (029, R9). */
+    private static ContextTrace trace(Object[] r) {
+        if (r[11] != null && ((Number) r[11]).intValue() == 1) {
+            return ContextTrace.withdrawnTrace();
+        }
+        return r[8] == null ? null : new ContextTrace(ScreenKind.valueOf((String) r[8]), (String) r[9], (String) r[10]);
     }
 
     @Override

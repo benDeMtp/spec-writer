@@ -7,7 +7,7 @@ golden set inchangé (SC-006). Ses attributs sont des données (valeurs échapp�
 autre (`<` échappé). Un extrait sans provenance (module, spécification discutée) n'a pas cette
 ligne. Valeurs :
 
-- `source` : `jira`, `antora`, `sharepoint`, `confluence`, `architecture`, `specification`,
+- `source` : `jira`, `antora`, `sharepoint`, `confluence`, `feature` (029), `architecture`, `specification`,
   `fiche-generale`, `document-joint` ;
 - `maj` : date `AAAA-MM-JJ` de la dernière mise à jour à la source, ou `inconnue` ;
 - `fiabilite` : `reference`, `interpretation`, `a-confirmer` ; absent pour la fiche générale et les

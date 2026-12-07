@@ -9,6 +9,7 @@ export type SourceOrigin =
   | 'CONFLUENCE'
   | 'ARCHITECTURE'
   | 'SPECIFICATIONS'
+  | 'FEATURE'
   | 'SHEET'
   | 'ATTACHMENT';
 
@@ -21,6 +22,7 @@ export const ORIGIN_LABELS: Record<SourceOrigin, string> = {
   CONFLUENCE: 'Confluence',
   ARCHITECTURE: 'Modèle d’architecture',
   SPECIFICATIONS: 'Spécifications',
+  FEATURE: 'Feature',
   SHEET: 'Fiche générale',
   ATTACHMENT: 'Document joint',
 };

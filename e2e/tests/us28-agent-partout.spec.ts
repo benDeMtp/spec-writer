@@ -81,7 +81,7 @@ test.describe.serial('028 agent sur tous les écrans', () => {
     const conversation = await (await page.request.get(`/api/sessions/${sessionId}/discussion`)).json();
     const detail = await (await page.request.get(`/api/conversations/${conversation.conversationId}`)).json();
     expect(detail.name).toBe(`Story : ${storyName}`);
-    expect(detail.messages[0].context).toEqual({ kind: 'VERSION', ref: `${sessionId}@v1`, label: `${storyName}, v1` });
+    expect(detail.messages[0].context).toEqual({ kind: 'VERSION', ref: `${sessionId}@v1`, label: `${storyName}, v1`, withdrawn: false });
   });
 
   test('A3 : le panneau reste ouvert d’une page à l’autre, et après rechargement', async () => {

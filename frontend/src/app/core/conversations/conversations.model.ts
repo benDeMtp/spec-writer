@@ -47,9 +47,12 @@ export interface ScreenLabel {
 
 /** Contexte avec lequel une question est partie (FR-010). */
 export interface ContextTrace {
-  kind: ScreenKind;
-  ref: string;
+  /** Nuls pour une question partie sans contexte (029). */
+  kind: ScreenKind | null;
+  ref: string | null;
   label: string;
+  /** 029 : contexte retiré dans le panneau, ni écran ni feature transmis. */
+  withdrawn?: boolean;
 }
 
 /** Même objet : même type et mêmes identifiants. */

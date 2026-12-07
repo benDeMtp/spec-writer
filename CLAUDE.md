@@ -1,7 +1,12 @@
 # spec-writer
 
 Outil local de rédaction de spécifications : front Angular 22, backend Quarkus 4 (Java 25), SQLite.
-La feature en cours est `specs/028-agent-partout/` (chantier 3 de la refonte UX : panneau de l'agent
+La feature en cours est `specs/029-feature-contexte/` (chantier 4 de la refonte UX : feature
+d'une story retrouvée par le lien d'Epic du ticket lié (« Epic Link », Epic lu seul même dans un
+autre projet Jira, `EpicLookup`) puis par les liens de l'Epic vers Confluence ; page lue hors index
+et gardée par version (`feature_page`, V40), choix ou écart dans `story_feature` ; transmise d'office
+par `StoryFeatures` à la rédaction et à la conversation, sorte de source `FEATURE`, « Référence » par
+défaut ; plusieurs pages : aucune retenue d'office), après `specs/028-agent-partout/` (chantier 3 de la refonte UX : panneau de l'agent
 dans la coquille sur tous les écrans du projet ; contexte d'écran déclaré par les pages
 (`AgentContext`), résolu par `ResolveScreenContext`, gardé sur le message (V39) ; une conversation
 par story, la discussion 011 en devient une ; `/conversation` vue plein écran hors du menu),

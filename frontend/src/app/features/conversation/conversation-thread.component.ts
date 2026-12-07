@@ -89,7 +89,7 @@ const KINDS: Record<SourceKind, string> = {
         @for (m of messages(); track m.id) {
           @if (m.role === 'USER') {
             <li class="question">
-              @if (m.context; as c) {
+              @if (m.context && !m.context.withdrawn ? m.context : null; as c) {
                 <span class="seen" [attr.data-kind]="c.kind">
                   <span class="sw-visually-hidden">Contexte de la question : </span>{{ c.label }}
                 </span>
@@ -561,6 +561,8 @@ export class ConversationThreadComponent implements OnDestroy {
    * en garde le libellé. Nul : sans contexte.
    */
   readonly screen = input<{ ref: ScreenRef; label: string } | null>(null);
+  /** 029 : contexte retiré par l'utilisateur ; la question part sans écran ni feature. */
+  readonly withoutContext = input(false);
   /** Lien de citation vers l'outil : vrai si l'écran l'a traité lui-même (section affichée). */
   readonly internalLink = input<((href: string) => boolean) | null>(null);
   readonly messages = model<ConversationMessage[]>([]);
@@ -960,7 +962,7 @@ export class ConversationThreadComponent implements OnDestroy {
       }
       this.turnStart.set(Date.now());
       const screen = this.screen();
-      const started = await this.api.send(conversationId, text, screen?.ref ?? null);
+      const started = await this.api.send(conversationId, text, screen?.ref ?? null, !screen && this.withoutContext());
       this.following.set(true);
       this.text.set('');
       const question = message(started.userMessageId, 'USER', text, 'COMPLETE');

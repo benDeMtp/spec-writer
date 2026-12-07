@@ -129,11 +129,13 @@ export class ConversationsApi {
   }
 
   /** `context` (028) : ce que montre l'écran d'où part la question. */
-  send(id: string, text: string, context: ScreenRef | null = null): Promise<Started> {
+  send(id: string, text: string, context: ScreenRef | null = null, withoutContext = false): Promise<Started> {
+    // 029 : contexte retiré dans le panneau, ni l'écran ni la feature de la story ne partent
+    const body = context ? { text, context } : withoutContext ? { text, withoutContext: true } : { text };
     return firstValueFrom(
       this.http.post<Started>(
         `/api/conversations/${encodeURIComponent(id)}/messages`,
-        context ? { text, context } : { text },
+        body,
         { headers: SILENT },
       ),
     );

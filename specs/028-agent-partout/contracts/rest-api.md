@@ -13,6 +13,10 @@
 - 404 `NOT_FOUND` : objet absent ou d'un autre projet que la conversation.
 - Ticket hors périmètre (024) : 202 comme d'habitude, message gardé avec son contexte ;
   l'agent ne reçoit pas le ticket ; `context.label` finit par « (hors périmètre) ».
+- **029** : `withoutContext: true` (contexte retiré dans le panneau) envoie la question sans écran
+  ni feature ; refusé (422) avec `context`. La trace porte `withdrawn: true`, sans `kind` ni `ref`.
+  Pour `STORY` et `VERSION`, le libellé finit par « · feature : <titre> » quand la story a une
+  feature transmise.
 - **Changement** : la conversation d'une story implémentée accepte les messages (plus de
   `SPECIFICATION_LOCKED` à l'envoi). La proposition de nouvelle version (`ProposeRevision`) le refuse toujours.
 

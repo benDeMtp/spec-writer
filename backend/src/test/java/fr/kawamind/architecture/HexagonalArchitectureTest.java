@@ -63,6 +63,11 @@ class HexagonalArchitectureTest {
             .that().resideOutsideOfPackage("fr.kawamind.infrastructure.llm..")
             .should().dependOnClassesThat().resideInAnyPackage("dev.langchain4j.service..");
 
+    /** 029 (R11) : la feature d'une story ne passe ni par les agents de code ni par la passerelle MCP. */
+    @ArchTest
+    static final ArchRule featureHorsDesAgentsDeCode = noClasses().that().resideInAPackage("fr.kawamind.application.feature..")
+            .should().dependOnClassesThat().resideInAnyPackage("fr.kawamind.application.agent..", "fr.kawamind.mcp..");
+
     @ArchTest
     static final ArchRule copilotSdkDansLesAdaptateurs = noClasses()
             .that().resideOutsideOfPackage("fr.kawamind.infrastructure.llm..")
