@@ -276,6 +276,8 @@ public class FakeIssueTracker implements IssueTracker {
     public final Map<String, List<String>> children = new LinkedHashMap<>();
     /** Transitions propres à une sous-tâche ; sinon le workflow simple. */
     public final Map<String, List<Transition>> workflows = new LinkedHashMap<>();
+    /** Transitions offertes selon le statut courant : {@code clé|statut}, prioritaires sur {@link #workflows}. */
+    public final Map<String, List<Transition>> workflowsByStatus = new LinkedHashMap<>();
     /** Commentaires ajoutés : {@code clé : texte}. */
     public final List<String> comments = new ArrayList<>();
     /** Refus de Jira (droits, champ requis) à la transition ou au commentaire. */
@@ -412,6 +414,11 @@ public class FakeIssueTracker implements IssueTracker {
     public List<Transition> transitions(JiraEndpoint endpoint, String issueKey) {
         calls.add("transitions " + issueKey);
         fail();
+        List<Transition> byStatus = tracked.containsKey(issueKey)
+                ? workflowsByStatus.get(issueKey + "|" + tracked.get(issueKey).status()) : null;
+        if (byStatus != null) {
+            return byStatus;
+        }
         if (workflows.containsKey(issueKey)) {
             return workflows.get(issueKey);
         }

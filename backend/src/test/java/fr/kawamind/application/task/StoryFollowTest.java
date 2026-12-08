@@ -83,6 +83,34 @@ class StoryFollowTest {
     }
 
     @Test
+    void uneStoryResteeAFaireDansJiraPasseParEnCoursAvantLArrivee() {
+        // statut mis « en cours » dans l'outil, sans écho dans Jira : la story est encore « Créée »
+        w.workflows.save(session.projectId(), AURORA, w.clock.now());
+        story("Créée", "new");
+        w.tracker.workflowsByStatus.put("FACT-120|Créée", List.of(new Transition("21", "Démarrer", "indeterminate",
+                "En Cours"), new Transition("81", "Annuler", "done", "Annulée")));
+        w.tracker.workflowsByStatus.put("FACT-120|En Cours", List.of(new Transition("31", "Réaliser",
+                "indeterminate", "Réalisée")));
+        assertThat(follow.allDone(session.id()))
+                .isEqualTo(new StoryMove("FACT-120", StoryMove.Outcome.MOVED, "Réalisée", null));
+        assertThat(w.tracker.tracked.get("FACT-120").status()).isEqualTo("Réalisée");
+        assertThat(w.tracker.calls).containsSubsequence("transition FACT-120 21", "transition FACT-120 31")
+                .doesNotContain("transition FACT-120 81");
+    }
+
+    @Test
+    void uneStoryAFaireSansCheminVersLArriveeResteEtLeDit() {
+        w.workflows.save(session.projectId(), AURORA, w.clock.now());
+        story("Créée", "new");
+        w.tracker.workflowsByStatus.put("FACT-120|Créée", List.of(new Transition("21", "Démarrer", "indeterminate",
+                "En Cours")));
+        w.tracker.workflowsByStatus.put("FACT-120|En Cours", List.of(new Transition("61", "Fermer", "done", "Fermée")));
+        StoryMove failed = follow.allDone(session.id());
+        assertThat(failed.status()).isEqualTo(StoryMove.Outcome.FAILED);
+        assertThat(failed.message()).contains("« En Cours » vers « Réalisée »").contains("Faites-la dans Jira");
+    }
+
+    @Test
     void sansReglageLaStoryNEstPasDeplaceeALaFin() {
         story("En Cours", "indeterminate");
         assertThat(follow.allDone(session.id()))

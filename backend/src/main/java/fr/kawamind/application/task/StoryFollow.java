@@ -1,6 +1,7 @@
 package fr.kawamind.application.task;
 
 import fr.kawamind.domain.error.DomainException;
+import fr.kawamind.domain.error.ErrorCode;
 import fr.kawamind.domain.jira.JiraEndpoint;
 import fr.kawamind.domain.jira.LinkedJiraTicket;
 import fr.kawamind.domain.task.TaskWorkflow;
@@ -60,7 +61,8 @@ public class StoryFollow {
         }
         String to = workflow.arrivalStatus();
         try {
-            TaskJira.Move moved = jira.move(desk.endpoint(featureId), key.get(), workflow.completion());
+            JiraEndpoint endpoint = desk.endpoint(featureId);
+            TaskJira.Move moved = arrive(endpoint, key.get(), workflow);
             return switch (moved.result()) {
                 // 023 (US5) : une affectation refusée est dite dans le message, la story a bougé
                 case SENT -> new StoryMove(key.get(), StoryMove.Outcome.MOVED, to, moved.assignProblem());
@@ -69,6 +71,27 @@ public class StoryFollow {
             };
         } catch (DomainException e) {
             return failed(key.get(), to, e.userMessage());
+        }
+    }
+
+    /**
+     * Vers le statut d'arrivée ; sans transition directe, une story encore « à faire » dans Jira
+     * (statut changé dans l'outil seulement, démarrage manqué) passe d'abord en cours, comme au
+     * démarrage, puis repart vers l'arrivée. Aucun autre détour.
+     */
+    private TaskJira.Move arrive(JiraEndpoint endpoint, String key, TaskWorkflow workflow) {
+        try {
+            return jira.move(endpoint, key, workflow.completion());
+        } catch (DomainException direct) {
+            if (direct.code() != ErrorCode.NO_TRANSITION) {
+                throw direct;
+            }
+            TaskJira.Started started = jira.start(endpoint, key, workflow);
+            return switch (started.result()) {
+                case SENT -> jira.move(endpoint, key, workflow.completion());
+                case UNREACHABLE -> new TaskJira.Move(TaskJira.Result.UNREACHABLE, null);
+                case ALREADY -> throw direct;
+            };
         }
     }
 

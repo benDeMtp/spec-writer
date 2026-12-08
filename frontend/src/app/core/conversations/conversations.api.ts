@@ -43,18 +43,26 @@ const NAMES = [
 export const TURN_STREAM = new InjectionToken<TurnStreamOpener>('TURN_STREAM', {
   factory: () => (url, onEvent) => {
     const source = new EventSource(url, { withCredentials: true });
+    let ended = false;
     for (const name of NAMES) {
       source.addEventListener(name, (e) => {
+        // une coupure arrive aussi sur « error », sans données : ce n'est pas l'erreur du serveur
+        if (ended || !(e instanceof MessageEvent)) {
+          return;
+        }
         const data = JSON.parse((e as MessageEvent<string>).data || '{}');
-        onEvent({ type: name, ...data } as TurnEvent);
         if (name === 'done' || name === 'error' || name === 'gone') {
+          ended = true;
           source.close();
         }
+        onEvent({ type: name, ...data } as TurnEvent);
       });
     }
-    // coupure réseau : l'écran relit la conversation enregistrée
+    // coupure réseau : l'écran relit la conversation enregistrée. Un événement « error » du serveur
+    // passe aussi par ici, après l'écouteur qui a fini le tour.
     source.onerror = () => {
-      if (source.readyState === EventSource.CLOSED) {
+      if (!ended && source.readyState === EventSource.CLOSED) {
+        ended = true;
         onEvent({ type: 'gone' });
       }
     };
