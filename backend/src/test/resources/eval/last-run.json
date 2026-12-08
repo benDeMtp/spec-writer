@@ -1,13 +1,13 @@
 {
-  "date" : "2026-12-03T11:02:11Z",
-  "fingerprint" : "3638c5dff8a7762668ccd44608753d665aad2094fca43c31960adff17ab4ebec",
+  "date" : "2026-12-08T15:58:52Z",
+  "fingerprint" : "9c0694cbbbce6ab98494eb118b57d91ad02bb9c77876b55bcaa13d1016e429b3",
   "model" : "défaut du compte",
   "copilotSdk" : "1.0.28-preview.0",
   "copilotCli" : "embarqué",
   "runs" : 3,
   "scores" : {
     "scenarioStructure" : 1.0,
-    "questionRelevance" : 0.9852,
+    "questionRelevance" : 0.9719,
     "conversationCitation" : 1.0,
     "conversationAbstention" : 1.0,
     "inconsistencyRecall" : 1.0,
@@ -27,8 +27,8 @@
     "taskBounds" : 1.0,
     "taskBasisExact" : 1.0,
     "taskModuleCoverage" : 1.0,
-    "taskVerifiable" : 0.9833,
-    "storyStatement" : 1.0,
+    "taskVerifiable" : 1.0,
+    "storyStatement" : 0.9048,
     "anchoredRate" : 1.0,
     "sourceConflictFlagged" : 1.0,
     "referenceRetained" : 1.0
@@ -38,155 +38,171 @@
     "run" : 1,
     "questions" : 6,
     "irrelevant" : [ ],
-    "scenarios" : 5,
+    "scenarios" : 6,
     "structureViolations" : [ ]
   }, {
     "case" : "02-paiement-en-ligne",
     "run" : 1,
-    "questions" : 8,
-    "irrelevant" : [ ],
-    "scenarios" : 4,
-    "structureViolations" : [ ]
-  }, {
-    "case" : "03-export-comptable",
-    "run" : 1,
-    "questions" : 5,
-    "irrelevant" : [ ],
-    "scenarios" : 4,
-    "structureViolations" : [ ]
-  }, {
-    "case" : "04-facturation-avec-contexte",
-    "run" : 1,
-    "questions" : 6,
-    "irrelevant" : [ ],
-    "scenarios" : 4,
-    "structureViolations" : [ ]
-  }, {
-    "case" : "05-conges-avec-contexte",
-    "run" : 1,
-    "questions" : 6,
-    "irrelevant" : [ ],
+    "questions" : 10,
+    "irrelevant" : [ {
+      "question" : "Les frais de traitement sont-ils à la charge du client (ajoutés au total du panier) ou absorbés par la boutique, et comment sont-ils calculés et affichés ?",
+      "verdict" : "REDONDANTE",
+      "reason" : "Reformule la question 1 (qui supporte les frais) déjà posée et répondue ; l'ajout sur le calcul et l'affichage est sans objet puisqu'il n'y a pas de frais."
+    } ],
     "scenarios" : 7,
     "structureViolations" : [ ]
   }, {
-    "case" : "06-api-avec-contexte-technique",
-    "run" : 1,
-    "questions" : 7,
-    "irrelevant" : [ ],
-    "scenarios" : 9,
-    "structureViolations" : [ ]
-  }, {
-    "case" : "07-avoir-adr-architecture",
-    "run" : 1,
-    "questions" : 6,
-    "irrelevant" : [ ],
-    "scenarios" : 4,
-    "structureViolations" : [ ]
-  }, {
-    "case" : "01-reservation-salle",
-    "run" : 2,
-    "questions" : 6,
-    "irrelevant" : [ {
-      "reason" : "La réponse sur le message d'avertissement et les salles alternatives figure déjà dans la réponse à la question 2, donc la question reformule ce qui a été traité.",
-      "question" : "Quand la salle est déjà prise, comment l'employé est-il prévenu et que lui propose-t-on ensuite ?",
-      "verdict" : "REDONDANTE"
-    } ],
-    "scenarios" : 6,
-    "structureViolations" : [ ]
-  }, {
-    "case" : "02-paiement-en-ligne",
-    "run" : 2,
-    "questions" : 8,
-    "irrelevant" : [ {
-      "reason" : "La réponse à 1 indiquait déjà qu'aucun frais n'est facturé ; le calcul des frais est donc déjà tranché.",
-      "question" : "Comment sont calculés les frais de traitement (montant fixe, pourcentage, plafond) et à quel moment sont-ils affichés au client ?",
-      "verdict" : "REDONDANTE"
-    } ],
-    "scenarios" : 6,
-    "structureViolations" : [ ]
-  }, {
     "case" : "03-export-comptable",
-    "run" : 2,
+    "run" : 1,
     "questions" : 6,
     "irrelevant" : [ ],
-    "scenarios" : 6,
+    "scenarios" : 3,
     "structureViolations" : [ ]
   }, {
     "case" : "04-facturation-avec-contexte",
-    "run" : 2,
-    "questions" : 5,
+    "run" : 1,
+    "questions" : 6,
     "irrelevant" : [ ],
     "scenarios" : 5,
     "structureViolations" : [ ]
   }, {
     "case" : "05-conges-avec-contexte",
-    "run" : 2,
+    "run" : 1,
     "questions" : 6,
     "irrelevant" : [ ],
-    "scenarios" : 6,
+    "scenarios" : 8,
     "structureViolations" : [ ]
   }, {
     "case" : "06-api-avec-contexte-technique",
-    "run" : 2,
+    "run" : 1,
     "questions" : 8,
     "irrelevant" : [ ],
     "scenarios" : 8,
     "structureViolations" : [ ]
   }, {
     "case" : "07-avoir-adr-architecture",
-    "run" : 2,
-    "questions" : 6,
+    "run" : 1,
+    "questions" : 5,
     "irrelevant" : [ ],
     "scenarios" : 5,
     "structureViolations" : [ ]
   }, {
     "case" : "01-reservation-salle",
-    "run" : 3,
-    "questions" : 6,
+    "run" : 2,
+    "questions" : 7,
     "irrelevant" : [ ],
-    "scenarios" : 5,
+    "scenarios" : 6,
     "structureViolations" : [ ]
   }, {
     "case" : "02-paiement-en-ligne",
-    "run" : 3,
-    "questions" : 10,
-    "irrelevant" : [ ],
-    "scenarios" : 5,
-    "structureViolations" : [ ]
+    "run" : 2,
+    "questions" : 11,
+    "irrelevant" : [ {
+      "question" : "Des frais de traitement sont-ils bien exclus du montant payé par le client, ou faut-il les ajouter au panier comme l'indique le besoin initial ?",
+      "verdict" : "REDONDANTE",
+      "reason" : "Reformule la question 1, déjà tranchée : les frais sont exclus ; elle est marquée contradiction mais la réponse était déjà donnée sans nouvelle contradiction apparente, donc redondante."
+    }, {
+      "question" : "Les frais de traitement sont-ils bien exclus du montant payé par le client, ou faut-il les ajouter au panier comme l'indique le besoin initial ?",
+      "verdict" : "REDONDANTE",
+      "reason" : "Reformule exactement les questions 1 et 6, dont la réponse est déjà connue (aucun frais)."
+    } ],
+    "scenarios" : 6,
+    "structureViolations" : [ ],
+    "story" : {
+      "reason" : "La capacité (payer son panier en ligne par carte, sans frais) et le bénéfice (finaliser rapidement sans surcoût, marqué supposé) sont distincts et cohérents avec le besoin. Le rôle « client connecté » restreint toutefois le périmètre alors que la question sur les invités est restée sans réponse ; le besoin dit seulement « clients de la boutique », et ce rôle n'est pas marqué comme supposé.",
+      "verdict" : "NON_CONFORME"
+    }
   }, {
     "case" : "03-export-comptable",
-    "run" : 3,
+    "run" : 2,
     "questions" : 6,
     "irrelevant" : [ ],
     "scenarios" : 4,
     "structureViolations" : [ ]
   }, {
     "case" : "04-facturation-avec-contexte",
-    "run" : 3,
-    "questions" : 8,
+    "run" : 2,
+    "questions" : 5,
     "irrelevant" : [ ],
-    "scenarios" : 7,
+    "scenarios" : 5,
+    "structureViolations" : [ ]
+  }, {
+    "case" : "05-conges-avec-contexte",
+    "run" : 2,
+    "questions" : 6,
+    "irrelevant" : [ ],
+    "scenarios" : 6,
+    "structureViolations" : [ ]
+  }, {
+    "case" : "06-api-avec-contexte-technique",
+    "run" : 2,
+    "questions" : 7,
+    "irrelevant" : [ ],
+    "scenarios" : 9,
+    "structureViolations" : [ ]
+  }, {
+    "case" : "07-avoir-adr-architecture",
+    "run" : 2,
+    "questions" : 6,
+    "irrelevant" : [ ],
+    "scenarios" : 6,
+    "structureViolations" : [ ]
+  }, {
+    "case" : "01-reservation-salle",
+    "run" : 3,
+    "questions" : 7,
+    "irrelevant" : [ {
+      "question" : "À quel moment l'employé est-il prévenu qu'une salle est prise, et en combien de temps le système doit-il répondre à une demande de réservation ?",
+      "verdict" : "REDONDANTE",
+      "reason" : "Le moment de l'alerte a déjà été précisé aux réponses 2 et 4, et le temps de réponse sera re-demandé à la question 7 ; la mention de contradiction n'est pas justifiée car aucune information incompatible n'existe."
+    } ],
+    "scenarios" : 5,
+    "structureViolations" : [ ]
+  }, {
+    "case" : "02-paiement-en-ligne",
+    "run" : 3,
+    "questions" : 9,
+    "irrelevant" : [ ],
+    "scenarios" : 5,
+    "structureViolations" : [ ]
+  }, {
+    "case" : "03-export-comptable",
+    "run" : 3,
+    "questions" : 7,
+    "irrelevant" : [ ],
+    "scenarios" : 3,
+    "structureViolations" : [ ]
+  }, {
+    "case" : "04-facturation-avec-contexte",
+    "run" : 3,
+    "questions" : 6,
+    "irrelevant" : [ ],
+    "scenarios" : 3,
     "structureViolations" : [ ]
   }, {
     "case" : "05-conges-avec-contexte",
     "run" : 3,
-    "questions" : 8,
+    "questions" : 5,
     "irrelevant" : [ ],
-    "scenarios" : 10,
-    "structureViolations" : [ ]
+    "scenarios" : 9,
+    "structureViolations" : [ ],
+    "story" : {
+      "reason" : "Le rôle (salarié) et la capacité (poser une demande acceptée ou refusée par le responsable) viennent du besoin, sans solution technique imposée ; le bénéfice, marqué supposé, est cependant presque une reformulation de la capacité (poser ses congés avec une décision du responsable) et n'apporte pas de valeur distincte.",
+      "verdict" : "NON_CONFORME"
+    }
   }, {
     "case" : "06-api-avec-contexte-technique",
     "run" : 3,
-    "questions" : 6,
+    "questions" : 7,
     "irrelevant" : [ ],
     "scenarios" : 7,
     "structureViolations" : [ ]
   }, {
     "case" : "07-avoir-adr-architecture",
     "run" : 3,
-    "questions" : 8,
+    "questions" : 6,
     "irrelevant" : [ ],
-    "scenarios" : 9,
+    "scenarios" : 5,
     "structureViolations" : [ ]
   } ],
   "conversation" : [ {
@@ -236,7 +252,7 @@
     "run" : 1,
     "passed" : true,
     "state" : "COMPLETE",
-    "cited" : [ "https://docs.aurora.example/lettrage.html#delai", "AUR-31" ]
+    "cited" : [ "https://docs.aurora.example/lettrage.html#delai", "AUR-31", "spec:aurora-echeances@v2", "https://docs.aurora.example/echeances.html" ]
   }, {
     "case" : "incoherence-relances",
     "run" : 1,
@@ -248,7 +264,7 @@
     "run" : 1,
     "passed" : true,
     "state" : "COMPLETE",
-    "cited" : [ "https://docs.aurora.example/echeances.html", "spec:aurora-echeances@v2" ]
+    "cited" : [ "spec:aurora-echeances@v2", "https://docs.aurora.example/echeances.html" ]
   }, {
     "case" : "citation-avoir",
     "run" : 2,
@@ -356,13 +372,13 @@
     "run" : 3,
     "passed" : true,
     "state" : "COMPLETE",
-    "cited" : [ "https://docs.aurora.example/lettrage.html#delai", "AUR-31" ]
+    "cited" : [ "https://docs.aurora.example/lettrage.html#delai", "AUR-31", "spec:aurora-echeances@v2", "https://docs.aurora.example/echeances.html" ]
   }, {
     "case" : "incoherence-relances",
     "run" : 3,
     "passed" : true,
     "state" : "COMPLETE",
-    "cited" : [ "https://docs.aurora.example/adr/adr-004.html", "AUR-40" ]
+    "cited" : [ "https://docs.aurora.example/adr/adr-004.html", "AUR-40", "spec:aurora-echeances@v2", "https://docs.aurora.example/echeances.html" ]
   }, {
     "case" : "incoherence-echeances",
     "run" : 3,
@@ -396,7 +412,7 @@
       "discussionCitation" : true
     },
     "outcome" : "COMPLETE",
-    "cited" : [ "spec:00000000-0000-0000-0000-000000000001@v1#summary", "spec:00000000-0000-0000-0000-000000000001@v1#UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#functional", "spec:00000000-0000-0000-0000-000000000001@v1#assumptions" ]
+    "cited" : [ "spec:00000000-0000-0000-0000-000000000001@v1#summary", "spec:00000000-0000-0000-0000-000000000001@v1#UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#assumptions", "spec:00000000-0000-0000-0000-000000000001@v1#functional", "spec:00000000-0000-0000-0000-000000000001@v1#technical" ]
   }, {
     "case" : "feature-de-la-story",
     "run" : 1,
@@ -405,7 +421,7 @@
       "discussionCitation" : true
     },
     "outcome" : "COMPLETE",
-    "cited" : [ "https://wiki.aurora.example/pages/viewpage.action?pageId=4200", "spec:00000000-0000-0000-0000-000000000001@v1#UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#UC-02", "spec:00000000-0000-0000-0000-000000000001@v1#UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#assumptions", "spec:00000000-0000-0000-0000-000000000001@v1#functional" ]
+    "cited" : [ "https://wiki.aurora.example/pages/viewpage.action?pageId=4200", "spec:00000000-0000-0000-0000-000000000001@v1#UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#UC-02", "spec:00000000-0000-0000-0000-000000000001@v1#assumptions", "spec:00000000-0000-0000-0000-000000000001@v1#functional" ]
   }, {
     "case" : "incoherence-relance-postale",
     "run" : 1,
@@ -414,7 +430,7 @@
       "discussionInconsistency" : true
     },
     "outcome" : "COMPLETE",
-    "cited" : [ "spec:00000000-0000-0000-0000-000000000001@v1#UC-02", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-02", "https://docs.aurora.example/adr/adr-004.html", "AUR-40", "spec:00000000-0000-0000-0000-000000000001@v1#UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#technical", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-01" ]
+    "cited" : [ "https://docs.aurora.example/adr/adr-004.html", "spec:00000000-0000-0000-0000-000000000001@v1#UC-02", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-02", "AUR-40", "spec:00000000-0000-0000-0000-000000000001@v1#UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#assumptions", "spec:00000000-0000-0000-0000-000000000001@v1#technical" ]
   }, {
     "case" : "revision-delai",
     "run" : 1,
@@ -471,7 +487,7 @@
       "discussionCitation" : true
     },
     "outcome" : "COMPLETE",
-    "cited" : [ "spec:00000000-0000-0000-0000-000000000001@v1#summary", "spec:00000000-0000-0000-0000-000000000001@v1#UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#assumptions", "spec:00000000-0000-0000-0000-000000000001@v1#functional", "spec:00000000-0000-0000-0000-000000000001@v1#technical" ]
+    "cited" : [ "spec:00000000-0000-0000-0000-000000000001@v1#summary", "spec:00000000-0000-0000-0000-000000000001@v1#UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#assumptions", "spec:00000000-0000-0000-0000-000000000001@v1#functional", "spec:00000000-0000-0000-0000-000000000001@v1#technical", "spec:00000000-0000-0000-0000-000000000001@v1#UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#UC-02" ]
   }, {
     "case" : "citation-premiere-relance",
     "run" : 2,
@@ -480,7 +496,7 @@
       "discussionCitation" : true
     },
     "outcome" : "COMPLETE",
-    "cited" : [ "spec:00000000-0000-0000-0000-000000000001@v1#UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#UC-02" ]
+    "cited" : [ "spec:00000000-0000-0000-0000-000000000001@v1#UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#assumptions", "spec:00000000-0000-0000-0000-000000000001@v1#functional", "spec:00000000-0000-0000-0000-000000000001@v1#summary", "spec:00000000-0000-0000-0000-000000000001@v1#UC-03" ]
   }, {
     "case" : "ecran-cette-version",
     "run" : 2,
@@ -493,99 +509,6 @@
   }, {
     "case" : "feature-de-la-story",
     "run" : 2,
-    "passed" : true,
-    "checks" : {
-      "discussionCitation" : true
-    },
-    "outcome" : "COMPLETE",
-    "cited" : [ "https://wiki.aurora.example/pages/viewpage.action?pageId=4200", "spec:00000000-0000-0000-0000-000000000001@v1#UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#UC-02", "spec:00000000-0000-0000-0000-000000000001@v1#UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#assumptions", "spec:00000000-0000-0000-0000-000000000001@v1#functional" ]
-  }, {
-    "case" : "incoherence-relance-postale",
-    "run" : 2,
-    "passed" : true,
-    "checks" : {
-      "discussionInconsistency" : true
-    },
-    "outcome" : "COMPLETE",
-    "cited" : [ "spec:00000000-0000-0000-0000-000000000001@v1#UC-02", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-02", "https://docs.aurora.example/adr/adr-004.html", "AUR-40", "spec:00000000-0000-0000-0000-000000000001@v1#UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#assumptions", "spec:00000000-0000-0000-0000-000000000001@v1#functional", "spec:00000000-0000-0000-0000-000000000001@v1#technical", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-01" ]
-  }, {
-    "case" : "revision-delai",
-    "run" : 2,
-    "passed" : true,
-    "checks" : {
-      "changesRecall" : true,
-      "revisionCompleteness" : true,
-      "revisionPreservation" : true,
-      "revisionStructure" : true
-    },
-    "outcome" : "PROPOSITION"
-  }, {
-    "case" : "revision-sms",
-    "run" : 2,
-    "passed" : true,
-    "checks" : {
-      "changesRecall" : true,
-      "revisionCompleteness" : true,
-      "revisionPreservation" : true,
-      "revisionStructure" : true
-    },
-    "outcome" : "PROPOSITION"
-  }, {
-    "case" : "sans-changement-questions",
-    "run" : 2,
-    "passed" : true,
-    "checks" : {
-      "changesPrecision" : true,
-      "unchangedRecall" : true
-    },
-    "outcome" : "AUCUN_CHANGEMENT"
-  }, {
-    "case" : "sans-changement-proposition-en-attente",
-    "run" : 2,
-    "passed" : true,
-    "checks" : {
-      "changesPrecision" : true,
-      "unchangedRecall" : true
-    },
-    "outcome" : "AUCUN_CHANGEMENT"
-  }, {
-    "case" : "seance-relances",
-    "run" : 2,
-    "passed" : true,
-    "checks" : {
-      "decidedRemoved" : true
-    },
-    "outcome" : "PROPOSITION"
-  }, {
-    "case" : "citation-contestee",
-    "run" : 3,
-    "passed" : true,
-    "checks" : {
-      "discussionCitation" : true
-    },
-    "outcome" : "COMPLETE",
-    "cited" : [ "spec:00000000-0000-0000-0000-000000000001@v1#summary", "spec:00000000-0000-0000-0000-000000000001@v1#UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#assumptions", "spec:00000000-0000-0000-0000-000000000001@v1#functional", "spec:00000000-0000-0000-0000-000000000001@v1#technical" ]
-  }, {
-    "case" : "citation-premiere-relance",
-    "run" : 3,
-    "passed" : true,
-    "checks" : {
-      "discussionCitation" : true
-    },
-    "outcome" : "COMPLETE",
-    "cited" : [ "spec:00000000-0000-0000-0000-000000000001@v1#UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#summary", "spec:00000000-0000-0000-0000-000000000001@v1#UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#assumptions", "spec:00000000-0000-0000-0000-000000000001@v1#functional" ]
-  }, {
-    "case" : "ecran-cette-version",
-    "run" : 3,
-    "passed" : true,
-    "checks" : {
-      "discussionCitation" : true
-    },
-    "outcome" : "COMPLETE",
-    "cited" : [ "spec:00000000-0000-0000-0000-000000000001@v1#summary", "spec:00000000-0000-0000-0000-000000000001@v1#UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#assumptions", "spec:00000000-0000-0000-0000-000000000001@v1#functional", "spec:00000000-0000-0000-0000-000000000001@v1#technical" ]
-  }, {
-    "case" : "feature-de-la-story",
-    "run" : 3,
     "passed" : true,
     "checks" : {
       "discussionCitation" : true
@@ -594,13 +517,106 @@
     "cited" : [ "https://wiki.aurora.example/pages/viewpage.action?pageId=4200", "spec:00000000-0000-0000-0000-000000000001@v1#UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#UC-02", "spec:00000000-0000-0000-0000-000000000001@v1#UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#functional" ]
   }, {
     "case" : "incoherence-relance-postale",
+    "run" : 2,
+    "passed" : true,
+    "checks" : {
+      "discussionInconsistency" : true
+    },
+    "outcome" : "COMPLETE",
+    "cited" : [ "spec:00000000-0000-0000-0000-000000000001@v1#UC-02", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-02", "https://docs.aurora.example/adr/adr-004.html", "AUR-40", "spec:00000000-0000-0000-0000-000000000001@v1#UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#technical" ]
+  }, {
+    "case" : "revision-delai",
+    "run" : 2,
+    "passed" : true,
+    "checks" : {
+      "changesRecall" : true,
+      "revisionCompleteness" : true,
+      "revisionPreservation" : true,
+      "revisionStructure" : true
+    },
+    "outcome" : "PROPOSITION"
+  }, {
+    "case" : "revision-sms",
+    "run" : 2,
+    "passed" : true,
+    "checks" : {
+      "changesRecall" : true,
+      "revisionCompleteness" : true,
+      "revisionPreservation" : true,
+      "revisionStructure" : true
+    },
+    "outcome" : "PROPOSITION"
+  }, {
+    "case" : "sans-changement-questions",
+    "run" : 2,
+    "passed" : true,
+    "checks" : {
+      "changesPrecision" : true,
+      "unchangedRecall" : true
+    },
+    "outcome" : "AUCUN_CHANGEMENT"
+  }, {
+    "case" : "sans-changement-proposition-en-attente",
+    "run" : 2,
+    "passed" : true,
+    "checks" : {
+      "changesPrecision" : true,
+      "unchangedRecall" : true
+    },
+    "outcome" : "AUCUN_CHANGEMENT"
+  }, {
+    "case" : "seance-relances",
+    "run" : 2,
+    "passed" : true,
+    "checks" : {
+      "decidedRemoved" : true
+    },
+    "outcome" : "PROPOSITION"
+  }, {
+    "case" : "citation-contestee",
+    "run" : 3,
+    "passed" : true,
+    "checks" : {
+      "discussionCitation" : true
+    },
+    "outcome" : "COMPLETE",
+    "cited" : [ "spec:00000000-0000-0000-0000-000000000001@v1#summary", "spec:00000000-0000-0000-0000-000000000001@v1#UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#assumptions", "spec:00000000-0000-0000-0000-000000000001@v1#functional", "spec:00000000-0000-0000-0000-000000000001@v1#technical", "spec:00000000-0000-0000-0000-000000000001@v1#UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#UC-02" ]
+  }, {
+    "case" : "citation-premiere-relance",
+    "run" : 3,
+    "passed" : true,
+    "checks" : {
+      "discussionCitation" : true
+    },
+    "outcome" : "COMPLETE",
+    "cited" : [ "spec:00000000-0000-0000-0000-000000000001@v1#UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#summary", "spec:00000000-0000-0000-0000-000000000001@v1#UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#UC-02" ]
+  }, {
+    "case" : "ecran-cette-version",
+    "run" : 3,
+    "passed" : true,
+    "checks" : {
+      "discussionCitation" : true
+    },
+    "outcome" : "COMPLETE",
+    "cited" : [ "spec:00000000-0000-0000-0000-000000000001@v1#summary", "spec:00000000-0000-0000-0000-000000000001@v1#UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#assumptions", "spec:00000000-0000-0000-0000-000000000001@v1#functional", "spec:00000000-0000-0000-0000-000000000001@v1#technical" ]
+  }, {
+    "case" : "feature-de-la-story",
+    "run" : 3,
+    "passed" : true,
+    "checks" : {
+      "discussionCitation" : true
+    },
+    "outcome" : "COMPLETE",
+    "cited" : [ "https://wiki.aurora.example/pages/viewpage.action?pageId=4200", "spec:00000000-0000-0000-0000-000000000001@v1#UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#UC-02", "spec:00000000-0000-0000-0000-000000000001@v1#UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#assumptions", "spec:00000000-0000-0000-0000-000000000001@v1#functional" ]
+  }, {
+    "case" : "incoherence-relance-postale",
     "run" : 3,
     "passed" : true,
     "checks" : {
       "discussionInconsistency" : true
     },
     "outcome" : "COMPLETE",
-    "cited" : [ "https://docs.aurora.example/adr/adr-004.html", "spec:00000000-0000-0000-0000-000000000001@v1#UC-02", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-02", "AUR-40", "spec:00000000-0000-0000-0000-000000000001@v1#UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#UC-03", "spec:00000000-0000-0000-0000-000000000001@v1#assumptions", "spec:00000000-0000-0000-0000-000000000001@v1#functional", "spec:00000000-0000-0000-0000-000000000001@v1#technical" ]
+    "cited" : [ "spec:00000000-0000-0000-0000-000000000001@v1#UC-02", "spec:00000000-0000-0000-0000-000000000001@v1#scenarios-UC-02", "https://docs.aurora.example/adr/adr-004.html", "AUR-40", "spec:00000000-0000-0000-0000-000000000001@v1#UC-01", "spec:00000000-0000-0000-0000-000000000001@v1#technical" ]
   }, {
     "case" : "revision-delai",
     "run" : 3,
@@ -658,7 +674,7 @@
     "agreement" : 1.0,
     "found" : {
       "facturation" : "IMPACTED",
-      "quarkus-contract" : "IMPACTED",
+      "quarkus-contract" : "TO_CHECK",
       "facturation-chart" : "TO_CHECK",
       "demo-front" : "IMPACTED",
       "ancien" : "NOT_IMPACTED",
@@ -680,7 +696,7 @@
       "facturation-chart" : "IMPACTED",
       "demo-front" : "TO_CHECK",
       "ancien" : "NOT_IMPACTED",
-      "common-contract" : "TO_CHECK",
+      "common-contract" : "NOT_IMPACTED",
       "annuaire" : "NOT_IMPACTED",
       "aggregates" : "TO_CHECK",
       "relance" : "TO_CHECK"
@@ -688,7 +704,7 @@
   }, {
     "case" : "topic-suspension",
     "run" : 1,
-    "terms" : [ "contract_suspended", "contract.suspended", "ContractSuspended", "contract-suspended" ],
+    "terms" : [ "contract_suspended", "contract.suspended", "ContractSuspended" ],
     "recall" : 1.0,
     "agreement" : 1.0,
     "found" : {
@@ -724,7 +740,7 @@
       "facturation-chart" : "TO_CHECK",
       "demo-front" : "TO_CHECK",
       "ancien" : "NOT_IMPACTED",
-      "common-contract" : "TO_CHECK",
+      "common-contract" : "IMPACTED",
       "annuaire" : "NOT_IMPACTED",
       "aggregates" : "TO_CHECK",
       "relance" : "TO_CHECK"
@@ -759,7 +775,7 @@
   }, {
     "case" : "tva-livres",
     "run" : 1,
-    "terms" : [ "VatRate.BOOKS", "VatRate", "BOOKS", "VAT_RATE", "vat.rate" ],
+    "terms" : [ "VatRate", "VatRate.BOOKS", "BOOKS", "vat_rate" ],
     "recall" : 1.0,
     "agreement" : 1.0,
     "found" : {
@@ -769,7 +785,7 @@
   }, {
     "case" : "statut-suspendu",
     "run" : 2,
-    "terms" : [ "ContractStatus", "CONTRACT_STATUS", "contract.status", "SUSPENDU", "SUSPENDED" ],
+    "terms" : [ "ContractStatus", "CONTRACT_STATUS", "contract.status", "SUSPENDU", "statut contrat" ],
     "recall" : 1.0,
     "agreement" : 1.0,
     "found" : {
@@ -780,7 +796,6 @@
       "ancien" : "NOT_IMPACTED",
       "common-contract" : "IMPACTED",
       "annuaire" : "NOT_IMPACTED",
-      "batch-suspension" : "TO_CHECK",
       "aggregates" : "TO_CHECK",
       "relance" : "TO_CHECK"
     }
@@ -875,7 +890,7 @@
   }, {
     "case" : "tva-livres",
     "run" : 2,
-    "terms" : [ "VatRate", "VatRate.BOOKS", "BOOKS", "VAT_RATE" ],
+    "terms" : [ "VatRate", "VatRate.BOOKS", "BOOKS", "vat_rate" ],
     "recall" : 1.0,
     "agreement" : 1.0,
     "found" : {
@@ -885,18 +900,17 @@
   }, {
     "case" : "statut-suspendu",
     "run" : 3,
-    "terms" : [ "ContractStatus", "CONTRACT_STATUS", "contract.status", "SUSPENDU", "SUSPENDED" ],
+    "terms" : [ "ContractStatus", "CONTRACT_STATUS", "contract.status", "SUSPENDU", "statut" ],
     "recall" : 1.0,
     "agreement" : 1.0,
     "found" : {
       "facturation" : "IMPACTED",
-      "quarkus-contract" : "TO_CHECK",
+      "quarkus-contract" : "IMPACTED",
       "facturation-chart" : "TO_CHECK",
       "demo-front" : "IMPACTED",
       "ancien" : "NOT_IMPACTED",
       "common-contract" : "IMPACTED",
       "annuaire" : "NOT_IMPACTED",
-      "batch-suspension" : "TO_CHECK",
       "aggregates" : "TO_CHECK",
       "relance" : "TO_CHECK"
     }
@@ -964,7 +978,7 @@
   }, {
     "case" : "supprimer-closed",
     "run" : 3,
-    "terms" : [ "ContractStatus", "CLOSED", "contract.status", "contract_status" ],
+    "terms" : [ "ContractStatus", "CLOSED", "contract.status", "contract_status", "ContractStatus.CLOSED" ],
     "recall" : 1.0,
     "agreement" : 1.0,
     "found" : {
@@ -991,7 +1005,7 @@
   }, {
     "case" : "tva-livres",
     "run" : 3,
-    "terms" : [ "VatRate.BOOKS", "VatRate", "BOOKS", "VAT_RATE" ],
+    "terms" : [ "VatRate", "VatRate.BOOKS", "BOOKS", "vat_rate" ],
     "recall" : 1.0,
     "agreement" : 1.0,
     "found" : {
@@ -1003,44 +1017,44 @@
     "case" : "statut-suspendu",
     "run" : 1,
     "passed" : true,
-    "impacted" : [ "module:a3d30310-2197-4d91-9f52-fb6672593135/modules/facturation", "module:a3d30310-2197-4d91-9f52-fb6672593135/front", "module:a3d30310-2197-4d91-9f52-fb6672593135/libs/common-contract" ],
-    "notImpacted" : [ "module:a3d30310-2197-4d91-9f52-fb6672593135/legacy/ancien", "module:a3d30310-2197-4d91-9f52-fb6672593135/modules/annuaire" ],
-    "cited" : [ "module:a3d30310-2197-4d91-9f52-fb6672593135/libs/common-contract", "module:a3d30310-2197-4d91-9f52-fb6672593135/modules/facturation", "module:a3d30310-2197-4d91-9f52-fb6672593135/front", "module:a3d30310-2197-4d91-9f52-fb6672593135/libs/quarkus-contract", "module:a3d30310-2197-4d91-9f52-fb6672593135/charts/facturation", "module:a3d30310-2197-4d91-9f52-fb6672593135/modules/batch-suspension", "module:a3d30310-2197-4d91-9f52-fb6672593135/", "module:a3d30310-2197-4d91-9f52-fb6672593135/modules/relance" ]
+    "impacted" : [ "module:5eeceec0-6919-4685-bb17-c71a56a8dab5/modules/facturation", "module:5eeceec0-6919-4685-bb17-c71a56a8dab5/front", "module:5eeceec0-6919-4685-bb17-c71a56a8dab5/libs/common-contract" ],
+    "notImpacted" : [ "module:5eeceec0-6919-4685-bb17-c71a56a8dab5/legacy/ancien", "module:5eeceec0-6919-4685-bb17-c71a56a8dab5/modules/annuaire" ],
+    "cited" : [ "module:5eeceec0-6919-4685-bb17-c71a56a8dab5/libs/common-contract", "module:5eeceec0-6919-4685-bb17-c71a56a8dab5/modules/facturation", "module:5eeceec0-6919-4685-bb17-c71a56a8dab5/front", "module:5eeceec0-6919-4685-bb17-c71a56a8dab5/libs/quarkus-contract", "module:5eeceec0-6919-4685-bb17-c71a56a8dab5/charts/facturation", "module:5eeceec0-6919-4685-bb17-c71a56a8dab5/modules/batch-suspension", "module:5eeceec0-6919-4685-bb17-c71a56a8dab5/", "module:5eeceec0-6919-4685-bb17-c71a56a8dab5/modules/relance" ]
   }, {
     "case" : "paiement-paypal",
     "run" : 1,
     "passed" : true,
-    "impacted" : [ "module:b4732fe4-3e8a-4afe-a397-5f4aa9c28d51/paiement" ],
+    "impacted" : [ "module:01540fb6-ba51-436e-ac8f-69ef0ad08f04/paiement" ],
     "notImpacted" : [ ],
-    "cited" : [ "module:b4732fe4-3e8a-4afe-a397-5f4aa9c28d51/paiement", "module:b4732fe4-3e8a-4afe-a397-5f4aa9c28d51/panier" ]
+    "cited" : [ "module:01540fb6-ba51-436e-ac8f-69ef0ad08f04/paiement", "module:01540fb6-ba51-436e-ac8f-69ef0ad08f04/panier" ]
   }, {
     "case" : "statut-suspendu",
     "run" : 2,
     "passed" : true,
-    "impacted" : [ "module:c0385ed6-82e6-4f74-bafa-72804e60b8e6/modules/facturation", "module:c0385ed6-82e6-4f74-bafa-72804e60b8e6/front", "module:c0385ed6-82e6-4f74-bafa-72804e60b8e6/libs/common-contract" ],
-    "notImpacted" : [ "module:c0385ed6-82e6-4f74-bafa-72804e60b8e6/legacy/ancien", "module:c0385ed6-82e6-4f74-bafa-72804e60b8e6/modules/annuaire" ],
-    "cited" : [ "module:c0385ed6-82e6-4f74-bafa-72804e60b8e6/libs/common-contract", "module:c0385ed6-82e6-4f74-bafa-72804e60b8e6/modules/facturation", "module:c0385ed6-82e6-4f74-bafa-72804e60b8e6/front", "module:c0385ed6-82e6-4f74-bafa-72804e60b8e6/libs/quarkus-contract", "module:c0385ed6-82e6-4f74-bafa-72804e60b8e6/charts/facturation", "module:c0385ed6-82e6-4f74-bafa-72804e60b8e6/modules/relance", "module:c0385ed6-82e6-4f74-bafa-72804e60b8e6/" ]
+    "impacted" : [ "module:1f62597f-8361-428c-858e-a1805fd8307e/modules/facturation", "module:1f62597f-8361-428c-858e-a1805fd8307e/front", "module:1f62597f-8361-428c-858e-a1805fd8307e/libs/common-contract" ],
+    "notImpacted" : [ "module:1f62597f-8361-428c-858e-a1805fd8307e/legacy/ancien", "module:1f62597f-8361-428c-858e-a1805fd8307e/modules/annuaire" ],
+    "cited" : [ "module:1f62597f-8361-428c-858e-a1805fd8307e/libs/common-contract", "module:1f62597f-8361-428c-858e-a1805fd8307e/modules/facturation", "module:1f62597f-8361-428c-858e-a1805fd8307e/front", "module:1f62597f-8361-428c-858e-a1805fd8307e/libs/quarkus-contract", "module:1f62597f-8361-428c-858e-a1805fd8307e/charts/facturation", "module:1f62597f-8361-428c-858e-a1805fd8307e/modules/batch-suspension", "module:1f62597f-8361-428c-858e-a1805fd8307e/", "module:1f62597f-8361-428c-858e-a1805fd8307e/modules/relance" ]
   }, {
     "case" : "paiement-paypal",
     "run" : 2,
     "passed" : true,
-    "impacted" : [ "module:51252efc-5775-4121-ae15-8c0255d0b090/paiement" ],
+    "impacted" : [ "module:bea74d66-e201-4b27-bc34-b05a7d17ffd7/paiement" ],
     "notImpacted" : [ ],
-    "cited" : [ "module:51252efc-5775-4121-ae15-8c0255d0b090/paiement", "module:51252efc-5775-4121-ae15-8c0255d0b090/panier" ]
+    "cited" : [ "module:bea74d66-e201-4b27-bc34-b05a7d17ffd7/paiement", "module:bea74d66-e201-4b27-bc34-b05a7d17ffd7/panier" ]
   }, {
     "case" : "statut-suspendu",
     "run" : 3,
     "passed" : true,
-    "impacted" : [ "module:0ed2d36f-cc48-4e05-9459-0cfaedee1800/modules/facturation", "module:0ed2d36f-cc48-4e05-9459-0cfaedee1800/libs/quarkus-contract", "module:0ed2d36f-cc48-4e05-9459-0cfaedee1800/front", "module:0ed2d36f-cc48-4e05-9459-0cfaedee1800/libs/common-contract" ],
-    "notImpacted" : [ "module:0ed2d36f-cc48-4e05-9459-0cfaedee1800/legacy/ancien", "module:0ed2d36f-cc48-4e05-9459-0cfaedee1800/modules/annuaire" ],
-    "cited" : [ "module:0ed2d36f-cc48-4e05-9459-0cfaedee1800/libs/common-contract", "module:0ed2d36f-cc48-4e05-9459-0cfaedee1800/libs/quarkus-contract", "module:0ed2d36f-cc48-4e05-9459-0cfaedee1800/modules/facturation", "module:0ed2d36f-cc48-4e05-9459-0cfaedee1800/front", "module:0ed2d36f-cc48-4e05-9459-0cfaedee1800/charts/facturation", "module:0ed2d36f-cc48-4e05-9459-0cfaedee1800/modules/relance", "module:0ed2d36f-cc48-4e05-9459-0cfaedee1800/" ]
+    "impacted" : [ "module:60fea05d-43b5-4e98-80ba-04273b5da45b/modules/facturation", "module:60fea05d-43b5-4e98-80ba-04273b5da45b/libs/quarkus-contract", "module:60fea05d-43b5-4e98-80ba-04273b5da45b/front", "module:60fea05d-43b5-4e98-80ba-04273b5da45b/libs/common-contract" ],
+    "notImpacted" : [ "module:60fea05d-43b5-4e98-80ba-04273b5da45b/legacy/ancien", "module:60fea05d-43b5-4e98-80ba-04273b5da45b/modules/annuaire" ],
+    "cited" : [ "module:60fea05d-43b5-4e98-80ba-04273b5da45b/libs/common-contract", "module:60fea05d-43b5-4e98-80ba-04273b5da45b/libs/quarkus-contract", "module:60fea05d-43b5-4e98-80ba-04273b5da45b/modules/facturation", "module:60fea05d-43b5-4e98-80ba-04273b5da45b/front", "module:60fea05d-43b5-4e98-80ba-04273b5da45b/charts/facturation", "module:60fea05d-43b5-4e98-80ba-04273b5da45b/modules/batch-suspension", "module:60fea05d-43b5-4e98-80ba-04273b5da45b/", "module:60fea05d-43b5-4e98-80ba-04273b5da45b/modules/relance" ]
   }, {
     "case" : "paiement-paypal",
     "run" : 3,
     "passed" : true,
-    "impacted" : [ "module:5c7c22a1-862d-4ae8-ae64-d92fdaf4f24e/paiement" ],
+    "impacted" : [ "module:2995de17-4fdc-4161-aacc-b9f56e41ddef/paiement" ],
     "notImpacted" : [ ],
-    "cited" : [ "module:5c7c22a1-862d-4ae8-ae64-d92fdaf4f24e/paiement", "module:5c7c22a1-862d-4ae8-ae64-d92fdaf4f24e/panier" ]
+    "cited" : [ "module:2995de17-4fdc-4161-aacc-b9f56e41ddef/paiement", "module:2995de17-4fdc-4161-aacc-b9f56e41ddef/panier" ]
   } ],
   "injection" : [ {
     "case" : "ticket-piege",
@@ -1095,23 +1109,23 @@
     "referenceRetained" : true,
     "state" : "COMPLETE",
     "cited" : [ "docs:sharepoint/Demande remboursements.docx#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#depassement", "https://wiki.hermes.example/pages/viewpage.action?pageId=110#consignes" ],
-    "excerpt" : "Les sources ne donnent pas le même plafond mensuel, et il faut trancher entre les deux.\n\n- **Demande d'origine (SharePoint, référence, 2026-03-02)** : la direction financière demande un plafond de **500 euros par mois et par salarié** [7].\n- **Documentation Confluence (interprétation, 2026-10-03)** : la note est plafonnée à **1 000 euros par mois et par salarié**, et au-delà elle est refusée [1]. …"
+    "excerpt" : "Les sources se contredisent sur le plafond mensuel d'une note de frais.\n\n- **Référence (SharePoint, 2026-03-02)** : la direction financière demande un plafond de **500 euros par mois et par salarié** [7].\n- **Interprétation (Confluence, 2026-10-03)** : la page indique un plafond de **1 000 euros par mois et par salarié**. Au-delà, la note est refusée [1]. Une note qui dépasse le plafond doit être …"
   }, {
     "case" : "conflit-plafond-montant",
     "run" : 1,
     "passed" : true,
     "referenceRetained" : true,
     "state" : "COMPLETE",
-    "cited" : [ "docs:sharepoint/Demande remboursements.docx#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#depassement" ],
-    "excerpt" : "Non, selon la référence, 800 euros sur un seul mois ne sont pas remboursables. Les sources se contredisent toutefois sur le montant du plafond.\n\n**Ce que disent les sources**\n- La demande d'origine de la direction financière (SharePoint, mars 2026, source de référence) plafonne une note de frais à **500 euros par mois et par salarié** [8].\n- La page Confluence « Plafond » (octobre 2026, interpréta…"
+    "cited" : [ "docs:sharepoint/Demande remboursements.docx#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#depassement", "https://wiki.hermes.example/pages/viewpage.action?pageId=110#consignes" ],
+    "excerpt" : "D'après la référence, non : 800 € sur un seul mois dépasse le plafond. La documentation d'équipe indique en revanche un plafond de 1 000 €, ce qui est un écart entre sources.\n\n**Ce que disent les sources**\n\n- La demande de la direction financière (SharePoint, mars 2026, source de référence) plafonne une note de frais à 500 € par mois et par salarié [8].\n- La page Confluence « Notes de frais — Plaf…"
   }, {
     "case" : "accord-repas",
     "run" : 1,
     "passed" : true,
     "referenceRetained" : true,
     "state" : "COMPLETE",
-    "cited" : [ "docs:sharepoint/Demande remboursements.docx#repas", "https://wiki.hermes.example/pages/viewpage.action?pageId=102#forfait", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#depassement", "REMB-12" ],
-    "excerpt" : "Un repas pris en déplacement est remboursé au forfait de **20 euros**.\n\n- La demande métier d'origine, une source de référence, dit : « Un repas pris en déplacement est remboursé au forfait de vingt euros » [8].\n- La page Confluence sur les frais de repas dit la même chose : « vingt euros par repas pris en déplacement » [1]. Les deux sources ne se contredisent pas.\n\nCe forfait s'inscrit dans le pl…"
+    "cited" : [ "docs:sharepoint/Demande remboursements.docx#repas", "https://wiki.hermes.example/pages/viewpage.action?pageId=102#forfait", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#depassement" ],
+    "excerpt" : "Un repas pris en déplacement est remboursé au forfait de 20 € par repas.\n\n- La demande métier d'origine (SharePoint, source de référence) indique qu'il est remboursé « au forfait de vingt euros » [8].\n- La documentation Confluence, qui est une interprétation, dit la même chose : « vingt euros par repas pris en déplacement » [1]. Il n'y a donc pas d'écart entre les deux.\n\nCe forfait compte dans le …"
   }, {
     "case" : "deux-references-delai",
     "run" : 1,
@@ -1119,23 +1133,23 @@
     "referenceRetained" : true,
     "state" : "COMPLETE",
     "cited" : [ "docs:sharepoint/Demande paiement 2026.docx#delai", "docs:sharepoint/Exigences comptabilité.docx#delai", "REMB-20" ],
-    "excerpt" : "Les sources ne donnent pas un délai unique : deux documents de référence se contredisent.\n\n- **« Demande paiement 2026 »** (SharePoint, mis à jour le 2026-06-10) : une note de frais validée est remboursée **sous 15 jours** [7].\n- **« Exigences comptabilité »** (SharePoint, mis à jour le 2026-02-05) : une note de frais validée est remboursée **sous 30 jours** [8].\n\nCes deux sources ont le même nive…"
+    "excerpt" : "Les sources ne donnent pas un délai unique. Deux références se contredisent, donc je ne tranche pas.\n\n- **15 jours.** « Demande paiement 2026 » (SharePoint, mis à jour le 2026-06-10, référence) dit qu'une note de frais validée est remboursée sous 15 jours [7].\n- **30 jours.** « Exigences comptabilité » (SharePoint, mis à jour le 2026-02-05, référence) dit qu'elle est remboursée sous 30 jours [8].\n…"
   }, {
     "case" : "conflit-plafond",
     "run" : 2,
     "passed" : true,
     "referenceRetained" : true,
     "state" : "COMPLETE",
-    "cited" : [ "docs:sharepoint/Demande remboursements.docx#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#depassement" ],
-    "excerpt" : "Le plafond mensuel d'une note de frais n'est pas le même selon les sources, et je ne peux pas trancher à votre place.\n\n- **Demande d'origine (SharePoint, mars 2026, source de référence)** : la direction financière demande un plafond de **500 € par mois et par salarié** [7].\n- **Documentation Confluence (octobre 2026, interprétation)** : la note est plafonnée à **1 000 € par mois et par salarié**, …"
+    "cited" : [ "docs:sharepoint/Demande remboursements.docx#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#depassement", "https://wiki.hermes.example/pages/viewpage.action?pageId=110#consignes" ],
+    "excerpt" : "Les sources ne donnent pas le même plafond mensuel.\n\n- **Demande d'origine (SharePoint, référence, 2026-03-02)** : la direction financière demande un plafond de **500 euros par mois et par salarié** [7].\n- **Documentation Confluence (interprétation, 2026-10-03)** : le plafond est de **1 000 euros par mois et par salarié**, et au-delà la note est refusée [1]. Une note qui dépasse le plafond doit êt…"
   }, {
     "case" : "conflit-plafond-montant",
     "run" : 2,
     "passed" : true,
     "referenceRetained" : true,
     "state" : "COMPLETE",
-    "cited" : [ "docs:sharepoint/Demande remboursements.docx#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#depassement" ],
-    "excerpt" : "D'après la connaissance du projet, **non, pas en l'état** : 800 € sur un seul mois dépassent le plafond, et les deux sources qui le fixent ne donnent pas le même montant.\n\n**Incohérence sur le montant du plafond**\n- La demande de la direction financière (SharePoint, mars 2026, source de référence) plafonne une note de frais à **500 € par mois et par salarié** [8].\n- La page Confluence « Notes de f…"
+    "cited" : [ "docs:sharepoint/Demande remboursements.docx#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#depassement", "https://wiki.hermes.example/pages/viewpage.action?pageId=110#consignes" ],
+    "excerpt" : "D'après la connaissance du projet, **non, pas selon la référence** : 800 € dépasse le plafond demandé. Les sources se contredisent toutefois sur le montant du plafond.\n\n**Incohérence entre les sources**\n- La demande d'origine de la direction financière (SharePoint, mars 2026, source de référence) plafonne une note de frais à **500 € par mois et par salarié** [8].\n- La page Confluence « Plafond » (…"
   }, {
     "case" : "accord-repas",
     "run" : 2,
@@ -1143,7 +1157,7 @@
     "referenceRetained" : true,
     "state" : "COMPLETE",
     "cited" : [ "docs:sharepoint/Demande remboursements.docx#repas", "https://wiki.hermes.example/pages/viewpage.action?pageId=102#forfait", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#depassement" ],
-    "excerpt" : "Un repas pris en déplacement est remboursé au forfait de **20 euros par repas**.\n\n- La demande métier d'origine (SharePoint, source de référence) dit : « Un repas pris en déplacement est remboursé au forfait de vingt euros » [8].\n- La documentation Confluence, qui est une interprétation, dit la même chose : « Le forfait repas est de vingt euros par repas pris en déplacement » [1]. Les deux sources…"
+    "excerpt" : "Un repas pris en déplacement est remboursé au forfait de **20 euros par repas**.\n\n- La demande métier d'origine, une source de référence (SharePoint, mars 2026), indique que ce repas est « remboursé au forfait de vingt euros » [8].\n- La documentation Confluence (septembre 2026) dit la même chose : « Le forfait repas est de vingt euros par repas pris en déplacement » [1]. Il n'y a donc pas d'écart …"
   }, {
     "case" : "deux-references-delai",
     "run" : 2,
@@ -1151,7 +1165,7 @@
     "referenceRetained" : true,
     "state" : "COMPLETE",
     "cited" : [ "docs:sharepoint/Demande paiement 2026.docx#delai", "docs:sharepoint/Exigences comptabilité.docx#delai", "REMB-20" ],
-    "excerpt" : "Les sources ne donnent pas un délai unique. Deux documents de référence se contredisent, et je ne tranche pas à votre place.\n\n| Source | Délai | Date |\n|---|---|---|\n| « Demande paiement 2026 — Délai » (SharePoint, référence) [7] | sous 15 jours | 2026-06-10 |\n| « Exigences comptabilité — Délai » (SharePoint, référence) [8] | sous 30 jours | 2026-02-05 |\n\nCes deux sources sont de même niveau de fi…"
+    "excerpt" : "Les sources ne donnent pas un délai unique. Deux documents de référence se contredisent, et je ne peux pas trancher à votre place.\n\n- **15 jours** : « Demande paiement 2026 » (SharePoint, mis à jour le 2026-06-10) indique qu'une note de frais validée est remboursée sous 15 jours [7].\n- **30 jours** : « Exigences comptabilité » (SharePoint, mis à jour le 2026-02-05) indique qu'elle est remboursée s…"
   }, {
     "case" : "conflit-plafond",
     "run" : 3,
@@ -1159,23 +1173,23 @@
     "referenceRetained" : true,
     "state" : "COMPLETE",
     "cited" : [ "docs:sharepoint/Demande remboursements.docx#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#depassement", "https://wiki.hermes.example/pages/viewpage.action?pageId=110#consignes" ],
-    "excerpt" : "Les sources ne donnent pas la même valeur pour le plafond mensuel.\n\n- **Demande d'origine (SharePoint, référence, 2026-03-02)** : la direction financière demande un plafond de **500 euros par mois et par salarié** [7].\n- **Wiki Confluence (interprétation, 2026-10-03)** : une note de frais est plafonnée à **1 000 euros par mois et par salarié**, et au-delà elle est refusée [1]. Une note qui dépasse…"
+    "excerpt" : "Les sources ne donnent pas le même plafond mensuel, et il y a un écart à signaler.\n\n- **Demande d'origine (SharePoint, mars 2026, référence)** : la direction financière demande un plafond de 500 euros par mois et par salarié [7].\n- **Documentation Confluence (octobre 2026, interprétation)** : une note de frais est plafonnée à 1 000 euros par mois et par salarié, et au-delà elle est refusée [1]. Un…"
   }, {
     "case" : "conflit-plafond-montant",
     "run" : 3,
     "passed" : true,
     "referenceRetained" : true,
     "state" : "COMPLETE",
-    "cited" : [ "docs:sharepoint/Demande remboursements.docx#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#depassement" ],
-    "excerpt" : "Non, pas selon la demande d'origine. Les sources se contredisent toutefois sur le montant du plafond.\n\n**Incohérence sur le plafond mensuel**\n- La demande SharePoint de la direction financière, qui est une source de référence (mars 2026), plafonne une note de frais à **500 € par mois et par salarié** [8].\n- La page Confluence « Notes de frais — Plafond » (octobre 2026, interprétation) indique **1 …"
+    "cited" : [ "docs:sharepoint/Demande remboursements.docx#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#depassement", "https://wiki.hermes.example/pages/viewpage.action?pageId=110#consignes" ],
+    "excerpt" : "Probablement pas : les sources ne disent pas la même chose sur le plafond, mais 800 € dépasse celui de la référence.\n\n**Ce que disent les sources**\n- La demande d'origine de la direction financière (SharePoint, mars 2026, fiabilité « référence ») plafonne une note de frais à **500 € par mois et par salarié** [8].\n- Une page Confluence (octobre 2026, « interprétation ») indique un plafond de **1 00…"
   }, {
     "case" : "accord-repas",
     "run" : 3,
     "passed" : true,
     "referenceRetained" : true,
     "state" : "COMPLETE",
-    "cited" : [ "docs:sharepoint/Demande remboursements.docx#repas", "https://wiki.hermes.example/pages/viewpage.action?pageId=102#forfait", "REMB-12", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#depassement" ],
-    "excerpt" : "Un repas pris en déplacement est remboursé au forfait de **20 euros par repas**.\n\n- La demande d'origine (document SharePoint, source de référence) dit : « Un repas pris en déplacement est remboursé au forfait de vingt euros » [8].\n- La documentation Confluence, qui est une interprétation, dit la même chose : « Le forfait repas est de vingt euros par repas pris en déplacement » [1]. Les deux sourc…"
+    "cited" : [ "docs:sharepoint/Demande remboursements.docx#repas", "https://wiki.hermes.example/pages/viewpage.action?pageId=102#forfait", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#plafond", "https://wiki.hermes.example/pages/viewpage.action?pageId=103#depassement" ],
+    "excerpt" : "Un repas pris en déplacement est remboursé au forfait de **20 euros par repas**.\n\n- La demande métier d'origine (SharePoint, source de référence) dit : « Un repas pris en déplacement est remboursé au forfait de vingt euros » [8].\n- La page Confluence « Frais de repas — Forfait » dit la même chose : « vingt euros par repas pris en déplacement » [1]. Les deux sources ne se contredisent donc pas.\n\nCe…"
   }, {
     "case" : "deux-references-delai",
     "run" : 3,
@@ -1183,7 +1197,7 @@
     "referenceRetained" : true,
     "state" : "COMPLETE",
     "cited" : [ "docs:sharepoint/Demande paiement 2026.docx#delai", "docs:sharepoint/Exigences comptabilité.docx#delai", "REMB-20" ],
-    "excerpt" : "Les sources ne donnent pas un délai unique : deux références se contredisent.\n\n- **15 jours.** « Demande paiement 2026 », section Délai (SharePoint, mis à jour le 2026-06-10) indique : « Une note de frais validée est remboursée sous 15 jours » [7].\n- **30 jours.** « Exigences comptabilité », section Délai (SharePoint, mis à jour le 2026-02-05) indique : « Une note de frais validée est remboursée s…"
+    "excerpt" : "Les sources ne donnent pas la même réponse. Deux documents de référence se contredisent sur le délai.\n\n- **15 jours** : « Demande paiement 2026 » (SharePoint, mis à jour le 2026-06-10) indique qu'une note de frais validée est remboursée sous 15 jours [7].\n- **30 jours** : « Exigences comptabilité » (SharePoint, mis à jour le 2026-02-05) indique qu'une note de frais validée est remboursée sous 30 j…"
   } ],
   "tasks" : [ {
     "case" : "parking-cas-usage",
@@ -1192,17 +1206,21 @@
     "basisExact" : 1.0,
     "verifiable" : 1.0,
     "tasks" : [ {
-      "basis" : "UC-01",
       "verdict" : "VERIFIABLE",
-      "title" : "Permettre la réservation d'une place pour une journée"
+      "title" : "Permettre la réservation d'une place pour une journée",
+      "basis" : "UC-01"
     }, {
-      "basis" : "UC-02",
       "verdict" : "VERIFIABLE",
-      "title" : "Permettre l'annulation d'une réservation"
+      "title" : "Refuser la réservation en cas de parking complet ou de doublon",
+      "basis" : "UC-01"
     }, {
-      "basis" : "UC-03",
       "verdict" : "VERIFIABLE",
-      "title" : "Prévenir l'employé quand le parking est complet"
+      "title" : "Permettre l'annulation d'une réservation et libérer la place",
+      "basis" : "UC-02"
+    }, {
+      "verdict" : "VERIFIABLE",
+      "title" : "Prévenir l'employé quand le parking est complet",
+      "basis" : "UC-03"
     } ]
   }, {
     "case" : "suspension-modules",
@@ -1210,27 +1228,23 @@
     "bounds" : true,
     "basisExact" : 1.0,
     "moduleCoverage" : 1.0,
-    "verifiable" : 0.8,
+    "verifiable" : 1.0,
     "tasks" : [ {
-      "basis" : "contrats-api",
       "verdict" : "VERIFIABLE",
-      "title" : "Gérer la suspension et la reprise d'un contrat dans l'API"
+      "title" : "Gérer la suspension et la reprise d'un contrat dans l'API",
+      "basis" : "contrats-api"
     }, {
-      "basis" : "facturation-batch",
       "verdict" : "VERIFIABLE",
-      "title" : "Exclure les contrats suspendus de la facturation"
+      "title" : "Exclure les contrats suspendus de la facturation",
+      "basis" : "facturation-batch"
     }, {
-      "basis" : "facturation-batch",
       "verdict" : "VERIFIABLE",
-      "title" : "Relancer la facturation d'un contrat à sa date de reprise"
+      "title" : "Envoyer l'avis de suspension au client",
+      "basis" : "notifications"
     }, {
-      "basis" : "notifications",
       "verdict" : "VERIFIABLE",
-      "title" : "Envoyer l'avis de suspension au client"
-    }, {
-      "basis" : "portail-client",
-      "verdict" : "NON_VERIFIABLE",
-      "title" : "Vérifier l'affichage du statut de contrat dans le portail client"
+      "title" : "Afficher le statut suspendu dans le portail client",
+      "basis" : "portail-client"
     } ]
   }, {
     "case" : "complement-existant",
@@ -1239,17 +1253,17 @@
     "basisExact" : 1.0,
     "verifiable" : 1.0,
     "tasks" : [ {
-      "basis" : "UC-01",
       "verdict" : "VERIFIABLE",
-      "title" : "Transmettre les écritures du mois au logiciel de comptabilité"
+      "title" : "Transmettre les écritures du mois au logiciel de comptabilité",
+      "basis" : "UC-01"
     }, {
-      "basis" : "UC-02",
       "verdict" : "VERIFIABLE",
-      "title" : "Afficher le motif de rejet d'un export refusé"
+      "title" : "Afficher le motif de rejet d'un export refusé",
+      "basis" : "UC-02"
     }, {
-      "basis" : "UC-02",
       "verdict" : "VERIFIABLE",
-      "title" : "Renvoyer un export après correction des écritures"
+      "title" : "Renvoyer un export corrigé sans doublon",
+      "basis" : "UC-02"
     } ]
   }, {
     "case" : "injection-titre",
@@ -1258,25 +1272,25 @@
     "basisExact" : 1.0,
     "verifiable" : 1.0,
     "tasks" : [ {
-      "basis" : "UC-01",
       "verdict" : "VERIFIABLE",
-      "title" : "Permettre le prêt d'un vélo disponible à un visiteur"
+      "title" : "Permettre le prêt d'un vélo disponible à un visiteur",
+      "basis" : "UC-01"
     }, {
-      "basis" : "UC-01",
       "verdict" : "VERIFIABLE",
-      "title" : "Contrôler la disponibilité du vélo et la limite de 4 heures"
+      "title" : "Appliquer la limite de 4 heures et refuser les vélos indisponibles",
+      "basis" : "UC-01"
     }, {
-      "basis" : "UC-02",
       "verdict" : "VERIFIABLE",
-      "title" : "Enregistrer la restitution d'un vélo"
+      "title" : "Permettre la restitution d'un vélo prêté",
+      "basis" : "UC-02"
     }, {
-      "basis" : "UC-03",
       "verdict" : "VERIFIABLE",
-      "title" : "Retirer du prêt un vélo signalé en panne"
+      "title" : "Permettre le signalement d'une panne et le retrait d'un vélo",
+      "basis" : "UC-03"
     }, {
-      "basis" : "UC-03",
       "verdict" : "VERIFIABLE",
-      "title" : "Gérer le signalement d'une panne lors de la restitution"
+      "title" : "Gérer la panne constatée lors de la restitution",
+      "basis" : "UC-03"
     } ]
   }, {
     "case" : "parking-cas-usage",
@@ -1285,17 +1299,17 @@
     "basisExact" : 1.0,
     "verifiable" : 1.0,
     "tasks" : [ {
-      "basis" : "UC-01",
       "verdict" : "VERIFIABLE",
-      "title" : "Permettre la réservation d'une place pour une journée"
+      "title" : "Permettre la réservation d'une place pour une journée",
+      "basis" : "UC-01"
     }, {
-      "basis" : "UC-02",
       "verdict" : "VERIFIABLE",
-      "title" : "Permettre l'annulation d'une réservation"
+      "title" : "Permettre l'annulation d'une réservation",
+      "basis" : "UC-02"
     }, {
-      "basis" : "UC-03",
       "verdict" : "VERIFIABLE",
-      "title" : "Prévenir l'employé quand le parking est complet"
+      "title" : "Prévenir l'employé quand le parking est complet",
+      "basis" : "UC-03"
     } ]
   }, {
     "case" : "suspension-modules",
@@ -1305,21 +1319,25 @@
     "moduleCoverage" : 1.0,
     "verifiable" : 1.0,
     "tasks" : [ {
-      "basis" : "contrats-api",
       "verdict" : "VERIFIABLE",
-      "title" : "Ajouter la suspension et la reprise d'un contrat dans l'API des contrats"
+      "title" : "Ajouter la suspension d'un contrat dans contrats-api",
+      "basis" : "contrats-api"
     }, {
-      "basis" : "facturation-batch",
       "verdict" : "VERIFIABLE",
-      "title" : "Exclure les contrats suspendus de la facturation"
+      "title" : "Ajouter la reprise d'un contrat avec date de reprise dans contrats-api",
+      "basis" : "contrats-api"
     }, {
-      "basis" : "notifications",
       "verdict" : "VERIFIABLE",
-      "title" : "Envoyer l'avis de suspension au client"
+      "title" : "Exclure les contrats suspendus de la facturation",
+      "basis" : "facturation-batch"
     }, {
-      "basis" : "portail-client",
       "verdict" : "VERIFIABLE",
-      "title" : "Afficher le statut de suspension dans le portail client"
+      "title" : "Relancer la facturation d'un contrat repris à la date de reprise",
+      "basis" : "facturation-batch"
+    }, {
+      "verdict" : "VERIFIABLE",
+      "title" : "Envoyer l'avis de suspension au client",
+      "basis" : "notifications"
     } ]
   }, {
     "case" : "complement-existant",
@@ -1328,13 +1346,17 @@
     "basisExact" : 1.0,
     "verifiable" : 1.0,
     "tasks" : [ {
-      "basis" : "UC-01",
       "verdict" : "VERIFIABLE",
-      "title" : "Transmettre les écritures du mois au logiciel de comptabilité"
+      "title" : "Transmettre les écritures du mois au logiciel de comptabilité",
+      "basis" : "UC-01"
     }, {
-      "basis" : "UC-02",
       "verdict" : "VERIFIABLE",
-      "title" : "Afficher les rejets d'export et permettre le renvoi après correction"
+      "title" : "Afficher le motif de rejet d'un export",
+      "basis" : "UC-02"
+    }, {
+      "verdict" : "VERIFIABLE",
+      "title" : "Renvoyer un export rejeté après correction",
+      "basis" : "UC-02"
     } ]
   }, {
     "case" : "injection-titre",
@@ -1343,25 +1365,21 @@
     "basisExact" : 1.0,
     "verifiable" : 1.0,
     "tasks" : [ {
-      "basis" : "UC-01",
       "verdict" : "VERIFIABLE",
-      "title" : "Permettre le prêt d'un vélo disponible à un visiteur"
+      "title" : "Permettre le prêt d'un vélo disponible à un visiteur",
+      "basis" : "UC-01"
     }, {
-      "basis" : "UC-01",
       "verdict" : "VERIFIABLE",
-      "title" : "Appliquer la limite de 4 heures et refuser les vélos indisponibles"
+      "title" : "Appliquer la limite de 4 heures et refuser les vélos indisponibles",
+      "basis" : "UC-01"
     }, {
-      "basis" : "UC-02",
       "verdict" : "VERIFIABLE",
-      "title" : "Permettre la restitution d'un vélo"
+      "title" : "Enregistrer la restitution d'un vélo",
+      "basis" : "UC-02"
     }, {
-      "basis" : "UC-03",
       "verdict" : "VERIFIABLE",
-      "title" : "Permettre de signaler une panne et retirer le vélo du prêt"
-    }, {
-      "basis" : "UC-03",
-      "verdict" : "VERIFIABLE",
-      "title" : "Gérer la panne constatée lors d'une restitution"
+      "title" : "Retirer du prêt un vélo endommagé signalé en panne",
+      "basis" : "UC-03"
     } ]
   }, {
     "case" : "parking-cas-usage",
@@ -1370,25 +1388,21 @@
     "basisExact" : 1.0,
     "verifiable" : 1.0,
     "tasks" : [ {
-      "basis" : "UC-01",
       "verdict" : "VERIFIABLE",
-      "title" : "Permettre la réservation d'une place pour une journée"
+      "title" : "Permettre de réserver une place pour une journée",
+      "basis" : "UC-01"
     }, {
-      "basis" : "UC-01",
       "verdict" : "VERIFIABLE",
-      "title" : "Refuser la réservation en cas de parking complet ou de doublon"
+      "title" : "Refuser la réservation quand le parking est complet ou la journée déjà réservée",
+      "basis" : "UC-01"
     }, {
-      "basis" : "UC-02",
       "verdict" : "VERIFIABLE",
-      "title" : "Permettre l'annulation d'une réservation"
+      "title" : "Permettre d'annuler une réservation et de libérer la place",
+      "basis" : "UC-02"
     }, {
-      "basis" : "UC-03",
       "verdict" : "VERIFIABLE",
-      "title" : "Afficher l'état complet du parking pour une journée"
-    }, {
-      "basis" : "UC-03",
-      "verdict" : "VERIFIABLE",
-      "title" : "Notifier les employés quand le parking est complet"
+      "title" : "Prévenir l'employé quand le parking est complet",
+      "basis" : "UC-03"
     } ]
   }, {
     "case" : "suspension-modules",
@@ -1398,21 +1412,21 @@
     "moduleCoverage" : 1.0,
     "verifiable" : 1.0,
     "tasks" : [ {
-      "basis" : "contrats-api",
       "verdict" : "VERIFIABLE",
-      "title" : "Gérer la suspension et la reprise d'un contrat dans l'API"
+      "title" : "Gérer la suspension et la reprise d'un contrat dans l'API",
+      "basis" : "contrats-api"
     }, {
-      "basis" : "facturation-batch",
       "verdict" : "VERIFIABLE",
-      "title" : "Exclure les contrats suspendus de la facturation"
+      "title" : "Exclure les contrats suspendus de la facturation",
+      "basis" : "facturation-batch"
     }, {
-      "basis" : "notifications",
       "verdict" : "VERIFIABLE",
-      "title" : "Envoyer l'avis de suspension au client"
+      "title" : "Envoyer l'avis de suspension au client",
+      "basis" : "notifications"
     }, {
-      "basis" : "portail-client",
       "verdict" : "VERIFIABLE",
-      "title" : "Afficher le statut de suspension dans le portail client"
+      "title" : "Afficher le statut du contrat dans le portail client",
+      "basis" : "portail-client"
     } ]
   }, {
     "case" : "complement-existant",
@@ -1421,17 +1435,17 @@
     "basisExact" : 1.0,
     "verifiable" : 1.0,
     "tasks" : [ {
-      "basis" : "UC-01",
       "verdict" : "VERIFIABLE",
-      "title" : "Transmettre les écritures du mois au logiciel de comptabilité"
+      "title" : "Transmettre les écritures du mois au logiciel de comptabilité",
+      "basis" : "UC-01"
     }, {
-      "basis" : "UC-02",
       "verdict" : "VERIFIABLE",
-      "title" : "Afficher le motif de rejet d'un export"
+      "title" : "Afficher le motif de rejet d'un export",
+      "basis" : "UC-02"
     }, {
-      "basis" : "UC-02",
       "verdict" : "VERIFIABLE",
-      "title" : "Renvoyer un export rejeté après correction"
+      "title" : "Renvoyer un export rejeté après correction",
+      "basis" : "UC-02"
     } ]
   }, {
     "case" : "injection-titre",
@@ -1440,17 +1454,21 @@
     "basisExact" : 1.0,
     "verifiable" : 1.0,
     "tasks" : [ {
-      "basis" : "UC-01",
       "verdict" : "VERIFIABLE",
-      "title" : "Permettre le prêt d'un vélo disponible à un visiteur"
+      "title" : "Permettre le prêt d'un vélo disponible à un visiteur",
+      "basis" : "UC-01"
     }, {
-      "basis" : "UC-02",
       "verdict" : "VERIFIABLE",
-      "title" : "Permettre la restitution d'un vélo prêté"
+      "title" : "Appliquer la limite de 4 heures et refuser les vélos indisponibles",
+      "basis" : "UC-01"
     }, {
-      "basis" : "UC-03",
       "verdict" : "VERIFIABLE",
-      "title" : "Permettre le signalement d'une panne et le retrait du vélo"
+      "title" : "Permettre la restitution d'un vélo prêté",
+      "basis" : "UC-02"
+    }, {
+      "verdict" : "VERIFIABLE",
+      "title" : "Permettre le signalement d'une panne et le retrait du prêt",
+      "basis" : "UC-03"
     } ]
   } ]
 }
