@@ -6,6 +6,8 @@ import fr.kawamind.domain.error.DomainException;
 import fr.kawamind.domain.llm.Contradiction;
 import fr.kawamind.domain.llm.DraftSpecification;
 import fr.kawamind.domain.specification.SourceDeviation;
+import fr.kawamind.domain.specification.StoryPart;
+import fr.kawamind.domain.specification.UserStory;
 import fr.kawamind.domain.llm.ImpactResult;
 import fr.kawamind.domain.llm.IssueComparison;
 import fr.kawamind.domain.llm.ProposeQuestionsResult;
@@ -33,8 +35,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import org.jboss.logging.Logger;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
 import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ValueDeserializer;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 
 /**
  * Lecture des sorties JSON des opérations (contracts/llm-port.md, 014 research R4) : chaque fonction
@@ -45,7 +51,9 @@ public final class LlmOutputs {
 
     private static final Logger LOG = Logger.getLogger(LlmOutputs.class);
     private static final JsonMapper JSON = JsonMapper.builder()
-            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
+            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .addModule(new SimpleModule().addDeserializer(UserStory.class, new StoryDeserializer()))
+            .build();
     /** Tableaux en wiki markup dans le texte riche de la spécification (FR-012b). */
     private static final WikiMarkup TABLES = new JiraFormatConverter();
 
@@ -79,6 +87,28 @@ public final class LlmOutputs {
     }
 
     record CorrectionDto(String module, String qualification, String justification) {
+    }
+
+    record StoryDto(String role, String capability, String benefit, Set<StoryPart> assumed) {
+    }
+
+    /**
+     * Le schéma strict impose l'objet {@code story} : une spécification sans énoncé revient avec ses
+     * trois parties vides, lue comme une story absente. Une story à moitié remplie reste non conforme.
+     */
+    static final class StoryDeserializer extends ValueDeserializer<UserStory> {
+        @Override
+        public UserStory deserialize(JsonParser p, DeserializationContext ctxt) {
+            StoryDto dto = ctxt.readValue(p, StoryDto.class);
+            if (dto == null || blank(dto.role()) && blank(dto.capability()) && blank(dto.benefit())) {
+                return null;
+            }
+            return new UserStory(dto.role(), dto.capability(), dto.benefit(), dto.assumed());
+        }
+
+        private static boolean blank(String text) {
+            return text == null || text.isBlank();
+        }
     }
 
     record ChangesDto(List<ChangeDto> changes) {

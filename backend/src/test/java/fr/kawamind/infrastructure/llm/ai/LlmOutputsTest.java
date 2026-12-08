@@ -34,6 +34,21 @@ public class LlmOutputsTest {
         assertThat(draft.splitProposal()).containsExactly("Réserver", "Annuler");
     }
 
+    /**
+     * Le schéma strict impose l'objet {@code story} : une spécification sans énoncé (« retire le
+     * En tant que… ») revient avec ses trois parties vides, lue comme une story absente.
+     */
+    @Test
+    void uneStoryEntierementVideEstUneStoryAbsente() {
+        for (String vide : new String[] {"{\"role\":\"\",\"capability\":\" \",\"benefit\":\"\",\"assumed\":[]}",
+                "{\"role\":null,\"capability\":null,\"benefit\":null,\"assumed\":[\"ROLE\"]}", "null"}) {
+            assertThat(LlmOutputs.draft(with(vide, "[]")).story()).isNull();
+        }
+        String revision = "{\"changed\":true,\"reason\":\"r\",\"specification\":" + with("""
+                {"role":"","capability":"","benefit":"","assumed":[]}""", "[]") + ",\"perimeter\":[]}";
+        assertThat(LlmOutputs.revision(revision).draft().story()).isNull();
+    }
+
     @Test
     void uneStoryHorsBornesRendLaReponseNonConforme() {
         String vide = """
