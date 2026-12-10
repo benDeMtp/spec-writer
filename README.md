@@ -270,6 +270,28 @@ fois, avec la recherche, un filtre par étape (« En cours », « Pas encore ré
 **Tickets Jira** est la vue des tickets du projet, repris ou non (voir plus bas). Les anciennes
 adresses `/sessions` et `/jira` y mènent.
 
+### Story fonctionnelle ou technique
+
+Une story est **fonctionnelle** (par défaut) ou **technique** : migration, montée de version,
+étude… La nature se choisit sur la page **Nouvelle story** et se change en un clic depuis la story
+(menu **Nature : …**). Elle vaut pour les prochaines versions ; les versions existantes ne
+changent pas.
+
+- Une spécification **fonctionnelle** garde ses règles : au moins un use case, chacun rattaché à sa
+  source, et des scénarios par use case. Une révision qui retirerait tous les use cases est
+  refusée, avec **Passer en story technique** à côté de **Réessayer**.
+- Une spécification **technique** décrit le travail (contexte, réalisé, reste à faire) dans son
+  résumé, ses détails et ses exigences. Use cases, scénarios et énoncé « En tant que… » sont
+  facultatifs ; des **cas d'acceptation** (`SC-00-01`…) peuvent être rattachés à la spécification
+  elle-même. Les rubriques vides ne sont ni affichées ni exportées.
+- Repasser une story sans use case en fonctionnelle demande confirmation : la prochaine version
+  devra en contenir.
+- À l'import d'un ticket Jira, la story est technique si le type du ticket est dans la liste
+  **Stories techniques** des réglages du projet (vide par défaut).
+
+La page **Stories** filtre par nature et marque les stories techniques d'un badge. Sur une story
+technique sans use case ni module, les tâches sont découpées d'après les exigences et les détails.
+
 ## Converser avec l'agent
 
 ### L'agent sur chaque écran
