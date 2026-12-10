@@ -90,7 +90,9 @@ final class DiscussionRuns {
         SpecificationContent spec = JSON.treeToValue(root.path("specification"), SpecificationContent.class);
         List<CaseRun> out = new ArrayList<>();
         for (JsonNode c : root.path("cases")) {
-            World w = new World(root, spec, corpus, llm);
+            // 030 : « nature » TECHNICAL discute une story technique
+            World w = new World(root, spec, corpus, llm,
+                    fr.kawamind.domain.session.StoryNature.valueOf(c.path("nature").asString("FUNCTIONAL")));
             Kind kind = Kind.valueOf(c.path("kind").asString());
             out.add(switch (kind) {
                 case QUESTION, INCONSISTENCY -> w.ask(c, kind, run);
@@ -118,7 +120,8 @@ final class DiscussionRuns {
         final Session session;
         final UUID conversationId;
 
-        World(JsonNode root, SpecificationContent spec, List<ConversationSearch.Found> corpus, ConversationLlm llm) {
+        World(JsonNode root, SpecificationContent spec, List<ConversationSearch.Found> corpus, ConversationLlm llm,
+                fr.kawamind.domain.session.StoryNature nature) {
             this.llm = llm;
             this.corpus = corpus;
             projects.save(projects.find(Project.DEFAULT_ID).orElseThrow()
@@ -127,7 +130,7 @@ final class DiscussionRuns {
             consents.record(new ConsentRecord(ConsentService.COPILOT, true, Instant.EPOCH));
             consent = new ConsentPolicy(consents);
             session = Session.start(ids.next(), Project.DEFAULT_ID, Need.of(root.path("need").asString()),
-                    root.path("name").asString(), clock.now()).generated(clock.now());
+                    root.path("name").asString(), nature, clock.now()).generated(clock.now());
             sessions.save(session, Questionnaire.empty());
             versions.save(new SpecificationVersion(ids.next(), session.id(), 1, spec, "eval", VersionOrigin.GENERATED,
                     MarkdownRenderer.render(spec, Language.FR), clock.now()));
@@ -210,6 +213,15 @@ final class DiscussionRuns {
                     boolean complete = true;
                     for (JsonNode m : c.path("mustContain")) {
                         complete &= markdown.contains(m.asString().toLowerCase(Locale.ROOT));
+                    }
+                    // 030 (SC-001) : « emptied » liste les rubriques que la révision doit vider
+                    for (JsonNode e : c.path("emptied")) {
+                        complete &= switch (e.asString()) {
+                            case "useCases" -> p.content().useCases().isEmpty();
+                            case "scenarios" -> p.content().scenarios().isEmpty();
+                            case "story" -> p.content().story() == null;
+                            default -> throw new IllegalArgumentException("rubrique inconnue : " + e.asString());
+                        };
                     }
                     boolean preserved = true;
                     for (JsonNode t : c.path("preserve")) {

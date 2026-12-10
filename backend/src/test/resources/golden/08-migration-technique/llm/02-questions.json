@@ -1,0 +1,2 @@
+{"operation": "propose-questions", "userContains": ["chart Helm commun"], "response": {
+  "questions": [], "contradictions": [], "coveredThemes": ["GOAL", "BUSINESS_RULES", "ERRORS", "EDGE_CASES", "NON_FUNCTIONAL"]}}

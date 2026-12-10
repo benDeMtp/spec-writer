@@ -26,7 +26,8 @@
     "sourceConflictFlagged": 0.9,
     "referenceRetained": 1.0,
     "decidedRemoved": 1.0,
-    "anchoredRate": 0.9
+    "anchoredRate": 0.9,
+    "technicalNoInventedUseCase": 1.0
   },
   "scores": {
     "questionRelevance": 0.9,

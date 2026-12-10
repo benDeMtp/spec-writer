@@ -32,16 +32,20 @@ class DiscussionRunsTest {
             assertThat(x.ref()).isEqualTo("https://wiki.aurora.example/pages/viewpage.action?pageId=4200");
             assertThat(x.title()).isEqualTo("Feature : Recouvrement des factures");
         }));
-        assertThat(llm.reviseRequests).hasSize(5)
+        assertThat(llm.reviseRequests).hasSize(6)
                 .allSatisfy(r -> assertThat(r.currentMarkdown()).contains("Relances des factures impayées"));
+        // 030 : la révision d'une story technique part avec sa nature
+        assertThat(llm.reviseRequests).filteredOn(r -> r.nature() == fr.kawamind.domain.session.StoryNature.TECHNICAL)
+                .hasSize(1);
         // l'agent scripté ne cite rien et ne propose rien : seules les discussions sans changement passent
         assertThat(DiscussionRuns.score(runs, EvalBaseline.DISCUSSION_CITATION, 1)).isZero();
         assertThat(DiscussionRuns.score(runs, EvalBaseline.REVISION_COMPLETENESS, 1)).isZero();
         assertThat(DiscussionRuns.score(runs, EvalBaseline.REVISION_STRUCTURE, 1)).isEqualTo(1.0);
         assertThat(DiscussionRuns.score(runs, EvalBaseline.UNCHANGED_RECALL, 1)).isEqualTo(1.0);
-        // le même relevé pour tous : il couvre la révision du délai, pas celle du SMS, et accuse à tort les autres
-        assertThat(llm.changesRequests).hasSize(4);
-        assertThat(DiscussionRuns.score(runs, EvalBaseline.CHANGES_RECALL, 1)).isEqualTo(0.5);
+        // le même relevé pour tous : il couvre la révision du délai et le retrait (sans terme attendu),
+        // pas celle du SMS, et accuse à tort les autres
+        assertThat(llm.changesRequests).hasSize(5);
+        assertThat(DiscussionRuns.score(runs, EvalBaseline.CHANGES_RECALL, 1)).isEqualTo(2.0 / 3);
         assertThat(DiscussionRuns.score(runs, EvalBaseline.CHANGES_PRECISION, 1)).isZero();
         // séance : même sans changement rédigé, l'issue retire l'hypothèse confirmée et ajoute la question reportée
         assertThat(DiscussionRuns.score(runs, EvalBaseline.DECIDED_REMOVED, 1)).isEqualTo(1.0);

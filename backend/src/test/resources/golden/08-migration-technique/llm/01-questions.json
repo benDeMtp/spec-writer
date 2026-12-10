@@ -1,0 +1,6 @@
+{"operation": "propose-questions", "userContains": ["de Jenkins vers GitLab CI et Helm"], "response": {
+  "questions": [
+    {"theme": "GOAL", "label": "À quoi reconnaît-on qu'un module est migré ?", "rationale": "Le critère de fin borne le reste à faire",
+     "suggestions": ["Déployé en recette par Helm", "Jobs Jenkins supprimés"], "defaultValue": "Déployé en recette par Helm", "dependsOnQuestionIds": []}
+  ],
+  "contradictions": [], "coveredThemes": ["ACTORS"]}}

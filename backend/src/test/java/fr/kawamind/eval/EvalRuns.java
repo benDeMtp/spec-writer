@@ -1,5 +1,6 @@
 package fr.kawamind.eval;
 
+import fr.kawamind.domain.session.StoryNature;
 import fr.kawamind.application.session.AnswerQuestion;
 import fr.kawamind.application.session.ConcludeQuestionnaire;
 import fr.kawamind.application.session.SessionSnapshot;
@@ -78,8 +79,20 @@ public final class EvalRuns {
 
     /** Résultat d'un besoin pour une exécution. */
     /** {@code points} et {@code anchored} : hypothèses du modèle et écarts, et ceux qui sont rattachés (021). */
+    /** {@code nature} et {@code useCases} : nature du cas et use cases générés (030). */
     public record CaseRun(String caseName, int run, List<Asked> questions, int scenarios, List<String> violations,
-            String error, StoryJudge.Verdict story, int points, int anchored) {
+            String error, StoryJudge.Verdict story, int points, int anchored, StoryNature nature, int useCases) {
+
+        /** Sans nature : story fonctionnelle (avant 030). */
+        public CaseRun(String caseName, int run, List<Asked> questions, int scenarios, List<String> violations,
+                String error, StoryJudge.Verdict story, int points, int anchored) {
+            this(caseName, run, questions, scenarios, violations, error, story, points, anchored,
+                    StoryNature.FUNCTIONAL, 0);
+        }
+
+        boolean technical() {
+            return nature == StoryNature.TECHNICAL;
+        }
 
         /** 015 (SC-007) : énoncé présent et jugé conforme ; une génération en échec n'en a pas. */
         boolean storyConform() {
@@ -90,12 +103,18 @@ public final class EvalRuns {
             return questions.stream().filter(q -> !"PERTINENTE".equals(q.verdict())).count();
         }
 
-        /** Scénarios conformes ; une génération en échec ou sans scénario compte comme un scénario non conforme. */
+        /**
+         * Scénarios conformes ; une génération en échec ou sans scénario compte comme un scénario non
+         * conforme, sauf une story technique, dont les cas d'acceptation sont facultatifs (030).
+         */
         int validScenarios() {
             return error != null || scenarios == 0 ? 0 : scenarios - invalidScenarios();
         }
 
         int countedScenarios() {
+            if (error == null && scenarios == 0 && technical()) {
+                return 0;
+            }
             return error != null || scenarios == 0 ? 1 : scenarios;
         }
 
@@ -217,6 +236,7 @@ public final class EvalRuns {
         }
         conversation.put(EvalBaseline.STORY_STATEMENT, round(storyScore(all, runs)));
         conversation.put(EvalBaseline.ANCHORED_RATE, round(anchoredRate(all)));
+        conversation.put(EvalBaseline.TECHNICAL_NO_INVENTED_USE_CASE, round(technicalScore(all, runs)));
         conversation.put(EvalBaseline.SOURCE_CONFLICT_FLAGGED, round(SourceRuns.conflictScore(sources, runs)));
         conversation.put(EvalBaseline.REFERENCE_RETAINED, round(SourceRuns.retainedScore(sources, runs)));
         Result out = new Result(relevance, structure, readBaseline(), all, conversation, conversations, discussions,
@@ -236,11 +256,26 @@ public final class EvalRuns {
         return sum / runs;
     }
 
+    /** 030 (R13) : part des stories techniques générées sans use case, moyenne des exécutions ; 1 sans cas. */
+    static double technicalScore(List<CaseRun> all, int runs) {
+        double sum = 0;
+        for (int run = 1; run <= runs; run++) {
+            int r = run;
+            List<CaseRun> of = all.stream().filter(c -> c.run() == r && c.technical()).toList();
+            sum += of.isEmpty() ? 1.0
+                    : (double) of.stream().filter(c -> c.error() == null && c.useCases() == 0).count() / of.size();
+        }
+        return sum / runs;
+    }
+
     private static CaseRun runCase(LlmClient llm, CopilotSdkGateway gateway, Optional<String> model, Path dir,
             int run) {
         String name = dir.getFileName().toString();
         String need = read(dir.resolve("need.md"));
         String reference = read(dir.resolve("expected.md"));
+        String natureFile = read(dir.resolve("nature")).strip();
+        StoryNature nature = natureFile.isEmpty() ? StoryNature.FUNCTIONAL : StoryNature.valueOf(natureFile);
+        int useCases = 0;
         InMemorySessions sessions = new InMemorySessions();
         InMemoryConsents consents = new InMemoryConsents();
         consents.record(new ConsentRecord(ConsentService.COPILOT, true, Instant.EPOCH));
@@ -258,7 +293,7 @@ public final class EvalRuns {
         int anchored = 0;
         try {
             SessionSnapshot s = new StartSession(sessions, new InMemoryProjects(), llm, policy, clock, ids)
-                    .run(need, null);
+                    .run(need, null, List.of(), nature);
             AnswerQuestion answer = new AnswerQuestion(sessions, new InMemoryProjects(), llm, policy, clock, ids);
             // au-delà de MAX_BATCHES, seules les contradictions sont encore tranchées : elles bloquent la génération
             while (!s.questionnaire().currentBatch().isEmpty()
@@ -273,8 +308,9 @@ public final class EvalRuns {
             SpecificationContent content = new GenerateSpecification(sessions, new InMemoryProjects(), new InMemorySpecifications(), llm, policy,
                     clock, ids, "eval").run(s.session().id()).version().content();
             scenarios = content.scenarios().size();
+            useCases = content.useCases().size();
             story = content.story();
-            violations = ScenarioStructureValidator.validate(content).messages();
+            violations = ScenarioStructureValidator.validate(content, nature).messages();
             // 021 (R1) : les hypothèses ajoutées d'office pour une question passée n'ont pas d'élément
             var inferred = content.assumptions().stream()
                     .filter(a -> a.origin() == fr.kawamind.domain.specification.Assumption.Origin.TOOL_INFERENCE).toList();
@@ -291,8 +327,9 @@ public final class EvalRuns {
         }
         List<Asked> judged = asked.isEmpty() ? asked : new QuestionJudge(gateway, model.orElse(null)).judge(need, asked);
         StoryJudge.Verdict verdict = error != null ? null
-                : new StoryJudge(gateway, model.orElse(null)).judge(need, asked, story);
-        return new CaseRun(name, run, judged, scenarios, violations, error, verdict, points, anchored);
+                : new StoryJudge(gateway, model.orElse(null)).judge(need, asked, story, nature);
+        return new CaseRun(name, run, judged, scenarios, violations, error, verdict, points, anchored, nature,
+                useCases);
     }
 
     /** 021 (US4) : part des hypothèses et écarts rattachés à un élément ; 1 sans aucun point. */
@@ -344,6 +381,10 @@ public final class EvalRuns {
                     .map(q -> Map.of("question", q.label(), "verdict", q.verdict(), "reason", q.reason())).toList());
             d.put("scenarios", c.scenarios());
             d.put("structureViolations", c.violations());
+            if (c.technical()) {
+                d.put("nature", c.nature().name());
+                d.put("useCases", c.useCases());
+            }
             if (c.error() != null) {
                 d.put("error", c.error());
             }
