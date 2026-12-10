@@ -1,6 +1,24 @@
 <!--
 Sync Impact Report
 ==================
+Version change: 2.0.0 → 2.1.0
+Bump rationale: MINOR, car le principe II est étendu (règle propre aux stories techniques) sans
+retirer ni redéfinir les règles des stories fonctionnelles.
+
+Principes modifiés :
+- II. Scénarios d'acceptation structurés et traçables : le rattachement obligatoire d'un scénario
+  à un use case vaut pour les stories fonctionnelles ; pour une story technique, use cases et
+  énoncé de story sont facultatifs, et un cas d'acceptation peut être rattaché à la
+  spécification elle-même (même contrôle de structure).
+
+Sections ajoutées : aucune
+Sections supprimées : aucune
+
+Artefacts à réaligner : gabarits inchangés ; specs/030-story-technique (R1) applique l'amendement.
+
+TODO différés : aucun.
+
+Rapport précédent (2.0.0) :
 Version change: 1.0.0 → 2.0.0
 Bump rationale: MAJOR, car le principe II est redéfini de façon incompatible (abandon du Gherkin
 exécutable et du parser Gherkin au profit de scénarios « En tant que / Quand / Alors »).
@@ -62,8 +80,13 @@ ou opaque fait abandonner l'utilisateur avant la génération de la spécificati
 - Chaque scénario DOIT passer un contrôle de structure (acteur, action et résultat attendu
   présents et non vides) avant d'être présenté à l'utilisateur ; un scénario incomplet NE DOIT
   PAS être présenté comme valide.
-- Chaque scénario DOIT être rattaché à un use case identifié, et chaque use case DOIT être
-  rattaché au besoin initial ou à une réponse précise du questionnaire.
+- Pour une story fonctionnelle, chaque scénario DOIT être rattaché à un use case identifié, et
+  chaque use case DOIT être rattaché au besoin initial ou à une réponse précise du questionnaire.
+- Pour une story technique, les use cases et l'énoncé de story sont facultatifs. Un cas
+  d'acceptation peut être rattaché à la spécification elle-même ; il passe le même contrôle de
+  structure. Un use case présent reste rattaché à sa source. Les autres règles de ce principe
+  (rien d'inventé, hypothèses marquées, exigences fonctionnelles et techniques distinguées,
+  reproductibilité, export Markdown) valent pour les deux natures.
 - Aucun comportement NE DOIT être inventé : toute hypothèse faite par l'outil DOIT être marquée
   explicitement comme telle dans la sortie et listée pour validation.
 - La sortie DOIT distinguer les exigences fonctionnelles des exigences techniques.
@@ -169,4 +192,4 @@ sur les systèmes et les projets de ses utilisateurs.
   Une violation DOIT être corrigée ou faire l'objet d'une dérogation justifiée dans le plan.
 - La conformité de la constitution est réexaminée à chaque version majeure du produit.
 
-**Version**: 2.0.0 | **Ratified**: 2026-10-30 | **Last Amended**: 2026-10-30
+**Version**: 2.1.0 | **Ratified**: 2026-10-30 | **Last Amended**: 2026-12-08
