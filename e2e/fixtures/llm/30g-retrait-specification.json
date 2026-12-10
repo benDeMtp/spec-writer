@@ -1,0 +1,55 @@
+{
+  "operation": "generate-specification",
+  "userContains": [
+    "<nature-story>FUNCTIONAL",
+    "E2E-RETRAIT"
+  ],
+  "response": {
+    "title": "Supervision des déploiements",
+    "summary": "L'équipe de livraison suit l'état des déploiements des modules.",
+    "details": "",
+    "useCases": [
+      {
+        "title": "Consulter l'état d'un déploiement",
+        "actor": "équipe de livraison",
+        "goal": "Savoir si un module est déployé",
+        "preconditions": [],
+        "nominalFlow": [
+          "Ouvrir le tableau des déploiements",
+          "Choisir un module"
+        ],
+        "alternatives": [],
+        "source": {
+          "kind": "NEED_EXCERPT",
+          "questionId": "",
+          "excerpt": "suivre l'état des déploiements",
+          "ref": ""
+        }
+      }
+    ],
+    "scenarios": [
+      {
+        "useCaseIndex": 0,
+        "title": "Module déployé",
+        "kind": "NOMINAL",
+        "asA": "équipe de livraison",
+        "given": [],
+        "when": [
+          "je choisis le module portail"
+        ],
+        "then": [
+          "son dernier déploiement est affiché"
+        ],
+        "assumption": false
+      }
+    ],
+    "assumptions": [],
+    "requirements": [],
+    "story": {
+      "role": "membre de l'équipe de livraison",
+      "capability": "suivre l'état des déploiements",
+      "benefit": "réagir vite à un échec",
+      "assumed": []
+    }
+  }
+}

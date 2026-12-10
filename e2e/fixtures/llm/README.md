@@ -80,6 +80,21 @@ l'entrée la plus proche, les fragments manquants. Le journal du jar E2E
   séance (`__DISCUSSION_1__`) et ne reprend pas l'hypothèse confirmée ; la question reportée est
   ajoutée par le code comme point ouvert.
 
+## Fixtures de la 030
+
+Le message des cinq rédactions (`generate-specification`, `edit-specification`, `merge-conflict`,
+`structure-imported-text`, `revise-specification`) commence par `<nature-story>FUNCTIONAL` ou
+`<nature-story>TECHNICAL`. Une fixture propre à une nature met ce fragment dans `userContains`.
+
+- `30c-tech-questions.json` et `30d-tech-specification.json` : besoin marqué `E2E-TECH`, story
+  technique ; la version n'a ni use case ni énoncé de story, un cas d'acceptation
+  (`"useCaseIndex": -1`) (`us30-story-technique.spec.ts`, Q1).
+- `30e-tech-revise-acceptation.json` : révision d'une story technique qui ajoute deux cas
+  d'acceptation (`E2E-ACCEPTATION`).
+- `30f` à `30k` (`E2E-RETRAIT`) : story fonctionnelle, discussion qui retire use cases, scénarios et
+  story. La révision en `FUNCTIONAL` est refusée (`USE_CASE_REQUIRED`), la même en `TECHNICAL`
+  s'applique (Q2, Q3).
+
 ## Réenregistrer un échange
 
 1. Lancer le dev mode sur le vrai Copilot (profil `live`, réservé au poste du mainteneur) :

@@ -1,0 +1,14 @@
+{
+  "operation": "list-changes",
+  "userContains": [
+    "E2E-RETRAIT"
+  ],
+  "response": {
+    "changes": [
+      {
+        "text": "Retirer les use cases, les scénarios et l'énoncé de story",
+        "origin": "USER"
+      }
+    ]
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "operation": "revise-specification",
+  "userContains": [
+    "<nature-story>TECHNICAL",
+    "E2E-ACCEPTATION"
+  ],
+  "reasoning": "La discussion demande deux cas d'acceptation de plus.",
+  "response": {
+    "changed": true,
+    "reason": "Ajoute deux cas d'acceptation demandés dans la discussion.",
+    "specification": {
+      "title": "Migration de la CD vers GitLab CI",
+      "summary": "Les modules passent de Jenkins à GitLab CI et au chart Helm commun.",
+      "details": "## Réalisé\n\n- Module facturation migré.\n\n## Reste à faire\n\n- Module portail.\n- Module notifications.",
+      "useCases": [],
+      "scenarios": [
+        {
+          "useCaseIndex": -1,
+          "title": "Déploiement par le chart commun",
+          "kind": "NOMINAL",
+          "asA": "équipe de livraison",
+          "given": [],
+          "when": [
+            "je fusionne sur la branche principale"
+          ],
+          "then": [
+            "le module est déployé en recette par Helm"
+          ],
+          "assumption": false
+        },
+        {
+          "useCaseIndex": -1,
+          "title": "Anciens jobs supprimés",
+          "kind": "NOMINAL",
+          "asA": "équipe de livraison",
+          "given": [
+            "le module portail est migré"
+          ],
+          "when": [
+            "je consulte Jenkins"
+          ],
+          "then": [
+            "le job du module portail n'existe plus"
+          ],
+          "assumption": false
+        },
+        {
+          "useCaseIndex": -1,
+          "title": "Retour arrière",
+          "kind": "ERROR",
+          "asA": "équipe de livraison",
+          "given": [
+            "le déploiement Helm échoue"
+          ],
+          "when": [
+            "je relance le pipeline précédent"
+          ],
+          "then": [
+            "la version précédente est redéployée"
+          ],
+          "assumption": false
+        }
+      ],
+      "assumptions": [],
+      "requirements": [
+        {
+          "category": "TECHNICAL",
+          "statement": "Chaque module est déployé par le chart Helm commun."
+        }
+      ],
+      "story": {
+        "role": "",
+        "capability": "",
+        "benefit": "",
+        "assumed": []
+      }
+    }
+  }
+}
