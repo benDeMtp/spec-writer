@@ -18,6 +18,7 @@ import { SheetEditorComponent } from './sheet-editor.component';
 import { ReliabilityComponent } from './reliability.component';
 import { JiraLabelComponent } from './jira-label.component';
 import { TaskWorkflowComponent } from './task-workflow.component';
+import { TechnicalIssueTypesComponent } from './technical-issue-types.component';
 import { SourceRootsComponent } from './source-roots.component';
 import { SourceSyncComponent } from './source-sync.component';
 
@@ -38,6 +39,7 @@ import { SourceSyncComponent } from './source-sync.component';
     ReliabilityComponent,
     JiraLabelComponent,
     TaskWorkflowComponent,
+    TechnicalIssueTypesComponent,
     SheetEditorComponent,
     SourceRootsComponent,
     SourceSyncComponent,
@@ -83,6 +85,12 @@ import { SourceSyncComponent } from './source-sync.component';
           <h2 id="task-workflow-title">Suivi des tâches dans Jira</h2>
           <sw-jira-label [projectId]="p.id" />
           <sw-task-workflow [projectId]="p.id" />
+        </section>
+
+        <!-- 030 : types de ticket importés comme stories techniques -->
+        <section class="sheet" aria-labelledby="technical-types-title">
+          <h2 id="technical-types-title">Stories techniques</h2>
+          <sw-technical-issue-types [projectId]="p.id" />
         </section>
       }
 

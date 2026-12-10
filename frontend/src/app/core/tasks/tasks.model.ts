@@ -52,7 +52,7 @@ export interface ProposedTask {
 }
 
 export interface TaskProposal {
-  basis: 'MODULES' | 'USE_CASES';
+  basis: 'MODULES' | 'USE_CASES' | 'REQUIREMENTS';
   existing: { key: string; title: string }[];
   tasks: ProposedTask[];
 }

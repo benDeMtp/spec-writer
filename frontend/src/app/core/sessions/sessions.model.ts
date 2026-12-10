@@ -54,7 +54,12 @@ export interface SessionSummary {
   nextAction?: NextAction;
   /** 027 : dernière modification ou dernière version ; la liste est triée sur cette date. */
   lastActivityAt?: string;
+  /** 030 : nature de la story ; absente, elle est fonctionnelle. */
+  nature?: StoryNature;
 }
+
+/** 030 : une story technique n'a pas de use case obligatoire. */
+export type StoryNature = 'FUNCTIONAL' | 'TECHNICAL';
 
 export type StoryStage =
   | 'DAMAGED'
@@ -162,7 +167,8 @@ export interface UseCase {
 
 export interface Scenario {
   code: string;
-  useCaseCode: string;
+  /** 030 : nul pour un cas d'acceptation de la spécification (`SC-00-nn`, story technique). */
+  useCaseCode: string | null;
   title: string;
   kind: 'NOMINAL' | 'ERROR' | 'EDGE';
   asA: string;

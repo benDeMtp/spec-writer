@@ -83,6 +83,9 @@ describe('ProjectSettingsPage', () => {
       .match((r) => r.url.endsWith('/task-workflow'))
       .forEach((r) => r.flush({ arrivalStatus: null, finishedStatuses: [], known: [] }));
     ctrl.match((r) => r.url.endsWith('/jira-label')).forEach((r) => r.flush({ label: null }));
+    ctrl
+      .match((r) => r.url.endsWith('/technical-issue-types'))
+      .forEach((r) => r.flush({ issueTypes: [], available: [] }));
     ctrl.verify();
   });
 
@@ -96,6 +99,7 @@ describe('ProjectSettingsPage', () => {
       'Sources de documentation',
       'Fiabilité des sources',
       'Suivi des tâches dans Jira',
+      'Stories techniques',
       'Synchronisation des sources',
       'Sources du code',
       "Modèle d'architecture",

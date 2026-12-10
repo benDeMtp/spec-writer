@@ -15,6 +15,7 @@ import { SettingsStore } from '../../core/settings/settings.store';
 import { ConsentGate } from '../../shared/ui/consent-gate.service';
 import { ProjectHeadingComponent } from '../../shared/ui/project-heading.component';
 import { SwDatePipe } from '../../shared/ui/sw-date.pipe';
+import { StoryNatureComponent } from '../../shared/ui/story-nature.component';
 
 /** Au plus 10 stories en cours et 10 tickets arrivés (027, FR-005, FR-006). */
 export const HOME_LIMIT = 10;
@@ -27,7 +28,16 @@ export const HOME_LIMIT = 10;
 @Component({
   selector: 'sw-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, ProjectHeadingComponent, RouterLink, SwDatePipe],
+  imports: [
+    FormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    ProjectHeadingComponent,
+    RouterLink,
+    StoryNatureComponent,
+    SwDatePipe,
+  ],
   template: `
     <sw-project-heading label="Accueil" />
 
@@ -59,6 +69,9 @@ export const HOME_LIMIT = 10;
                     <span class="key">{{ s.jiraKey }}</span> ·
                   }
                   <span class="stage" [attr.data-stage]="s.stage">{{ stage(s) }}</span>
+                  @if (s.nature === 'TECHNICAL') {
+                    · <sw-story-nature [sessionId]="s.id" [nature]="s.nature" />
+                  }
                   @if (s.lastActivityAt) {
                     · {{ s.lastActivityAt | swDate: 'd MMMM, HH:mm' }}
                   }

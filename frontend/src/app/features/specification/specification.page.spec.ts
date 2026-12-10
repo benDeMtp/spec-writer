@@ -93,13 +93,13 @@ describe('SpecificationPage, connaissance du projet (T116)', () => {
   let fixture: ComponentFixture<SpecificationPage>;
   let el: HTMLElement;
 
-  async function open(session: SessionDetail, versions: { number: number }[]): Promise<void> {
+  async function open(session: SessionDetail, versions: { number: number }[], spec: Specification = SPEC): Promise<void> {
     fixture = TestBed.createComponent(SpecificationPage);
     fixture.componentRef.setInput('id', 's1');
     fixture.componentRef.setInput('n', '1');
     el = fixture.nativeElement;
     fixture.detectChanges();
-    ctrl.expectOne('/api/sessions/s1/versions/1').flush(SPEC);
+    ctrl.expectOne('/api/sessions/s1/versions/1').flush(spec);
     ctrl.expectOne('/api/sessions/s1').flush(session);
     ctrl.expectOne('/api/sessions/s1/versions').flush(versions);
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -141,6 +141,34 @@ describe('SpecificationPage, connaissance du projet (T116)', () => {
     fixture.detectChanges();
     expect(text(el.querySelector('#jira-missing')!)).toContain('le serveur et le jeton Jira');
     expect(el.querySelector('#jira-missing a')?.getAttribute('href')).toBe('/configuration');
+  });
+
+  it('030 : une story technique sans use case montre ses cas d’acceptation, sans rubrique vide', async () => {
+    const technical: Specification = {
+      ...SPEC,
+      useCases: [],
+      adrDeviations: [],
+      scenarios: [
+        {
+          code: 'SC-00-01',
+          useCaseCode: null,
+          title: 'Déploiement vérifié',
+          kind: 'NOMINAL',
+          asA: 'équipe de livraison',
+          given: [],
+          when: ['je fusionne sur la branche principale'],
+          then: ['le module est déployé'],
+          assumption: false,
+        },
+      ],
+    };
+    await open({ ...SESSION, nature: 'TECHNICAL' } as SessionDetail, [{ number: 1 }], technical);
+
+    expect(section('use-cases')).toBeNull();
+    expect(section('scenarios')).toBeNull();
+    expect(text(section('acceptance'))).toContain('Cas d\'acceptation');
+    expect(text(section('acceptance'))).toContain('Déploiement vérifié');
+    expect(text(el.querySelector('sw-story-nature')!)).toContain('Nature : Technique');
   });
 
   it('dit que la story liée a été supprimée dans Jira (024)', async () => {

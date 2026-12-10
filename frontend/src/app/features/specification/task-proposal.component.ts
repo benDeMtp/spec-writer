@@ -19,7 +19,7 @@ import * as ops from './task-proposal.ops';
     <section class="proposal" aria-labelledby="proposal-title">
       <h3 id="proposal-title">Tâches proposées</h3>
       <p class="hint">
-        Découpage fondé sur {{ p.basis === 'MODULES' ? 'les modules touchés' : 'les cas d’usage' }}.
+        Découpage fondé sur {{ basingLabel(p.basis) }}.
         Corrigez la liste, puis validez : chaque tâche deviendra une sous-tâche Jira.
       </p>
       @if (p.existing.length) {
@@ -177,6 +177,17 @@ export class TaskProposalComponent {
     this.newOutcome.set('');
   }
 
+  protected basingLabel(basis: TaskProposal['basis']): string {
+    switch (basis) {
+      case 'MODULES':
+        return 'les modules touchés';
+      case 'USE_CASES':
+        return 'les cas d’usage';
+      default:
+        return 'les exigences et les détails';
+    }
+  }
+
   protected basisLabel(t: ProposedTask): string {
     switch (t.basis.kind) {
       case 'MODULE':
@@ -184,7 +195,7 @@ export class TaskProposalComponent {
       case 'USE_CASE':
         return `Cas d’usage ${t.basis.ref}`;
       default:
-        return 'Ajoutée à la main';
+        return t.manual ? 'Ajoutée à la main' : 'D’après les exigences';
     }
   }
 

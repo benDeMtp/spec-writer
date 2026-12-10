@@ -13,7 +13,8 @@ import { ConfirmData, ConfirmDialogComponent } from '../../shared/ui/confirm-dia
 import { reason } from '../conversation/conversation-thread.component';
 import { ProjectsStore } from '../../core/projects/projects.store';
 import { SessionsApi } from '../../core/sessions/sessions.api';
-import { PendingPoints, SessionState, SessionSummary } from '../../core/sessions/sessions.model';
+import { PendingPoints, SessionState, SessionSummary, StoryNature } from '../../core/sessions/sessions.model';
+import { StoryNatureComponent } from '../../shared/ui/story-nature.component';
 import { inProgress, stageLabel } from '../../core/sessions/story-progress';
 import { confirmDeleteSpecification } from '../../shared/ui/confirm-delete-specification';
 import { SearchPage } from '../search/search.page';
@@ -46,7 +47,16 @@ const STATES: Record<SessionState, string> = {
 @Component({
   selector: 'sw-stories-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SwDatePipe, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, RouterLink, SearchPage],
+  imports: [
+    SwDatePipe,
+    FormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    RouterLink,
+    SearchPage,
+    StoryNatureComponent,
+  ],
   template: `
     @if (prepared().length) {
       <section class="prepared" aria-labelledby="prepared-title">
@@ -84,6 +94,14 @@ const STATES: Record<SessionState, string> = {
                 @for (f of stageFilters; track f.id) {
                   <option [value]="f.id">{{ f.label }}</option>
                 }
+              </select>
+            </label>
+            <label class="filter">
+              Nature
+              <select [value]="natureFilter()" (change)="natureFilter.set($any($event.target).value)">
+                <option value="all">Toutes</option>
+                <option value="FUNCTIONAL">Fonctionnelles</option>
+                <option value="TECHNICAL">Techniques</option>
               </select>
             </label>
             <label class="filter">
@@ -131,6 +149,7 @@ const STATES: Record<SessionState, string> = {
                   <span class="name">{{ s.name }}</span>
                 }
                 <p class="meta">
+                  <sw-story-nature [sessionId]="s.id" [nature]="s.nature" />
                   @if (s.readable) {
                     {{ meta(s) }}, modifiée le {{ s.updatedAt | swDate: 'd MMMM y, HH:mm' }}
                   } @else {
@@ -286,10 +305,18 @@ export class StoriesListPage {
   /** 027 : filtre par étape, combiné au filtre des points à traiter. */
   protected readonly stageFilters = STAGE_FILTERS;
   protected readonly stageFilter = signal<StageFilterId>('all');
+  /** 030 : filtre par nature de la story. */
+  protected readonly natureFilter = signal<'all' | StoryNature>('all');
   protected readonly shown = computed(() => {
     const all = this.sessions() ?? [];
     const keep = STAGE_FILTERS.find((f) => f.id === this.stageFilter())!.keep;
-    return all.filter((s) => keep(s) && (!this.onlyPending() || (s.readable && total(s.pending) > 0)));
+    const nature = this.natureFilter();
+    return all.filter(
+      (s) =>
+        keep(s) &&
+        (nature === 'all' || (s.nature ?? 'FUNCTIONAL') === nature) &&
+        (!this.onlyPending() || (s.readable && total(s.pending) > 0)),
+    );
   });
   protected readonly editing = signal<string | null>(null);
   protected readonly draftName = signal('');

@@ -112,4 +112,21 @@ describe('NeedPage', () => {
     post.flush({ id: 's1' });
     await settle(fixture);
   });
+  it('030 : la story est fonctionnelle par défaut ; « Technique » est envoyé à la création', async () => {
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const radios = el.querySelectorAll<HTMLInputElement>('fieldset.nature input[type="radio"]');
+    expect(el.querySelector('fieldset.nature legend')?.textContent).toContain('Nature de la story');
+    expect(radios[0].checked).toBe(true);
+    expect(el.querySelector('#nature-help')?.textContent).toContain('sans use case');
+    radios[1].click();
+    fixture.detectChanges();
+    type(NEED);
+    submit();
+    ctrl.expectOne('/api/settings').flush({ copilot: { state: 'CONNECTED', consent: true }, jira: null });
+    await settle(fixture);
+    const post = ctrl.expectOne({ method: 'POST', url: '/api/sessions' });
+    expect(post.request.body).toEqual({ need: NEED, nature: 'TECHNICAL' });
+    post.flush({ id: 's1' });
+    await settle(fixture);
+  });
 });

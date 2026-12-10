@@ -11,6 +11,7 @@ import {
   SessionDetail,
   SessionSummary,
   Specification,
+  StoryNature,
   SubtaskReport,
   VersionSummary,
 } from './sessions.model';
@@ -74,9 +75,18 @@ export class SessionsApi {
   }
 
   /** Les documents joints avant le démarrage (009) sont rattachés avant le premier lot de questions. */
-  create(need: string, attachmentIds: string[] = []): Promise<SessionDetail> {
+  create(need: string, attachmentIds: string[] = [], nature: StoryNature = 'FUNCTIONAL'): Promise<SessionDetail> {
+    const body: { need: string; attachmentIds?: string[]; nature?: StoryNature } = { need };
+    if (attachmentIds.length) body.attachmentIds = attachmentIds;
+    // 030 : une story fonctionnelle garde le corps d'avant
+    if (nature === 'TECHNICAL') body.nature = nature;
+    return firstValueFrom(this.http.post<SessionDetail>('/api/sessions', body));
+  }
+
+  /** 030 : dit ou change la nature de la story ; les versions ne changent pas. */
+  setNature(id: string, nature: StoryNature): Promise<SessionDetail> {
     return firstValueFrom(
-      this.http.post<SessionDetail>('/api/sessions', attachmentIds.length ? { need, attachmentIds } : { need }),
+      this.http.put<SessionDetail>(`/api/sessions/${encodeURIComponent(id)}/nature`, { nature }),
     );
   }
 

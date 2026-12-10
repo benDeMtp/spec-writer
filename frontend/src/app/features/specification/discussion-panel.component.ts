@@ -21,6 +21,8 @@ import {
   TurnEvent,
 } from '../../core/conversations/conversations.model';
 import { Proposal } from '../../core/jira/jira.model';
+import { SessionsApi } from '../../core/sessions/sessions.api';
+import { StoryNatureStore } from '../../core/sessions/story-nature.store';
 import { ConsentGate } from '../../shared/ui/consent-gate.service';
 import { ElapsedComponent } from '../../shared/ui/elapsed.component';
 import { ChangePickerComponent } from './change-picker.component';
@@ -115,6 +117,10 @@ import { AgentContextLineComponent } from '../agent/agent-context-line.component
           @if (problem() && view()) {
             <div class="problem" role="alert" data-testid="discussion-problem">
               <p>{{ problem() }}</p>
+              @if (useCaseRequired()) {
+                <!-- 030 (R4) : une story fonctionnelle garde un use case ; la passer en technique -->
+                <button mat-stroked-button type="button" (click)="makeTechnical()">Passer en story technique</button>
+              }
               @if (retryable() && canPropose()) {
                 <button mat-stroked-button type="button" (click)="retry()">Réessayer</button>
               }
@@ -274,6 +280,8 @@ export class DiscussionPanelComponent implements OnInit, OnDestroy {
   readonly opened = output<DiscussionView>();
 
   private readonly api = inject(ConversationsApi);
+  private readonly sessions = inject(SessionsApi);
+  private readonly natures = inject(StoryNatureStore);
   private readonly consent = inject(ConsentGate);
   private stream: TurnStream | null = null;
   private readonly thread = viewChild.required<ConversationThreadComponent>('thread');
@@ -289,6 +297,8 @@ export class DiscussionPanelComponent implements OnInit, OnDestroy {
   protected readonly internal = signal(false);
   /** L'échec porte sur la rédaction : « Réessayer » la relance. */
   protected readonly retryable = signal(false);
+  /** 030 : la rédaction d'une story fonctionnelle a échoué faute de use case. */
+  protected readonly useCaseRequired = signal(false);
   /** Changements de la dernière rédaction demandée ici ; nuls pour celle lancée par une séance. */
   private lastChanges: string[] | null = null;
   protected readonly busy = signal(false);
@@ -371,9 +381,23 @@ export class DiscussionPanelComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** 030 (R4) : la story passe en technique ; la rédaction peut être relancée aussitôt. */
+  protected async makeTechnical(): Promise<void> {
+    try {
+      const detail = await this.sessions.setNature(this.sessionId(), 'TECHNICAL');
+      this.useCaseRequired.set(false);
+      this.problem.set('La story est maintenant technique. Réessayez la rédaction.');
+      this.natures.announce(this.sessionId(), detail.nature ?? 'TECHNICAL');
+      this.thread().say(this.problem());
+    } catch (e) {
+      this.problem.set(reason(e, 'La nature de la story n’a pas pu changer. Réessayez.'));
+    }
+  }
+
   /** Relance la dernière rédaction : mêmes changements, ou nouveau relevé après une séance. */
   protected async retry(): Promise<void> {
     this.retryable.set(false);
+    this.useCaseRequired.set(false);
     if (this.lastChanges) {
       await this.propose(this.lastChanges);
     } else {
@@ -462,6 +486,7 @@ export class DiscussionPanelComponent implements OnInit, OnDestroy {
       case 'error':
         this.endProposal();
         this.internal.set(event.code === 'INTERNAL_ERROR');
+        this.useCaseRequired.set(event.code === 'USE_CASE_REQUIRED');
         this.problem.set(`La nouvelle version n’a pas pu être rédigée. ${event.userMessage}`);
         this.retryable.set(true);
         this.thread().say(this.problem());
