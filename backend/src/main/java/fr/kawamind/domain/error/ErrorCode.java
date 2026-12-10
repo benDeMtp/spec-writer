@@ -61,6 +61,9 @@ public enum ErrorCode {
             + "un autre programme (une autre installation du Copilot CLI). Lancez « copilot logout » dans un terminal, "
             + "ou supprimez l'élément « copilot-cli » dans Trousseaux d'accès, puis réessayez.", ErrorAction.NONE),
     LLM_INVALID_OUTPUT(502, "La génération n'a pas produit une spécification valide. Réessayez.", ErrorAction.RETRY),
+    /** 030 (R4) : une story fonctionnelle sans use case ; le front propose de la passer en technique. */
+    USE_CASE_REQUIRED(422, "Une story fonctionnelle garde au moins un use case. Passez-la en story technique pour une "
+            + "spécification sans use case.", ErrorAction.EDIT_INPUT),
     MODEL_UNAVAILABLE(422, "Le modèle choisi n'est plus disponible pour votre compte. Choisissez-en un autre.",
             ErrorAction.OPEN_SETTINGS),
     MODEL_NOT_QUALIFIED(422, "Ce modèle n'est pas qualifié pour l'exploration des documents. "

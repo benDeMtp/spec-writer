@@ -39,7 +39,7 @@ public final class MarkdownRenderer {
             String when, String then, String and, String none, String colon, String ticket, String page, String element, String architecture, String modules,
             String exchanges, String own, String common, String missing, String existing, String via,
             String deviations, String decision, String deviation, String efforts, String notDeployed,
-            String multiple, String cross, String shared, String attachment) {
+            String multiple, String cross, String shared, String attachment, String acceptance) {
     }
 
     private static final Labels FR = new Labels("Résumé", "Détails", "Use cases", "Scénarios d'acceptation", "Hypothèses",
@@ -50,7 +50,7 @@ public final class MarkdownRenderer {
             "commun", "flux manquant, à créer", "flux existant", "via", "Écarts aux ADR", "Décision", "Écart",
             "Efforts supplémentaires (déploiement)", "aucune instance en production, à déployer",
             "plusieurs instances en production", "traverse des infrastructures (ouverture réseau ou exposition à prévoir)",
-            "dépend d'une infrastructure partagée", "document joint");
+            "dépend d'une infrastructure partagée", "document joint", "Cas d'acceptation");
     private static final Labels EN = new Labels("Summary", "Details", "Use cases", "Acceptance scenarios", "Assumptions",
             "Functional requirements", "Technical requirements", "Actor", "Goal", "Preconditions", "Main flow",
             "Alternatives", "Source", "need excerpt", "answer", "Assumption", "project context", "As a", "Given", "When", "Then", "And",
@@ -59,7 +59,7 @@ public final class MarkdownRenderer {
             "ADR deviations", "Decision", "Deviation", "Additional effort (deployment)",
             "no production instance, to be deployed", "several production instances",
             "crosses infrastructures (network opening or exposure to plan)", "depends on a shared infrastructure",
-            "attached document");
+            "attached document", "Acceptance criteria");
 
     /** Rubrique « Écarts entre sources » (016, R8) : la référence, l'interprétation, ce qui diffère. */
     private record SourceLabels(String title, String reference, String interpretation, String difference,
@@ -114,6 +114,7 @@ public final class MarkdownRenderer {
             out.put((l == FR ? STORY_FR : STORY_EN).split(), "split");
             out.put(l.useCases(), "use-cases");
             out.put(l.scenarios(), "scenarios");
+            out.put(l.acceptance(), "acceptance");
             out.put(l.assumptions(), "assumptions");
             out.put(l == FR ? OPEN_FR : OPEN_EN, "open-questions");
             out.put(l.functional(), "functional");
@@ -156,7 +157,10 @@ public final class MarkdownRenderer {
         }
         split(md, spec.splitProposal(), st);
 
-        md.append("## ").append(l.useCases()).append("\n\n");
+        // 030 (R8) : une rubrique sans contenu n'est pas émise (story technique sans use case)
+        if (!spec.useCases().isEmpty()) {
+            md.append("## ").append(l.useCases()).append("\n\n");
+        }
         for (UseCase uc : spec.useCases()) {
             md.append("### ").append(uc.code()).append(l.colon()).append(inline(uc.title())).append("\n\n");
             md.append("- **").append(l.actor()).append("**" + l.colon()).append(escape(uc.actor())).append('\n');
@@ -175,7 +179,10 @@ public final class MarkdownRenderer {
             md.append('\n');
         }
 
-        md.append("## ").append(l.scenarios()).append("\n\n");
+        boolean attached = spec.scenarios().stream().anyMatch(s -> s.useCaseCode() != null);
+        if (attached) {
+            md.append("## ").append(l.scenarios()).append("\n\n");
+        }
         for (UseCase uc : spec.useCases()) {
             List<AcceptanceScenario> scenarios = spec.scenarios().stream()
                     .filter(s -> uc.code().equals(s.useCaseCode())).toList();
@@ -186,6 +193,13 @@ public final class MarkdownRenderer {
             for (AcceptanceScenario s : scenarios) {
                 scenario(md, s, l);
             }
+        }
+
+        // cas d'acceptation rattachés à la spécification elle-même (story technique, SC-00-nn)
+        List<AcceptanceScenario> acceptance = spec.scenarios().stream().filter(s -> s.useCaseCode() == null).toList();
+        if (!acceptance.isEmpty()) {
+            md.append("## ").append(l.acceptance()).append("\n\n");
+            acceptance.forEach(s -> scenario(md, s, l));
         }
 
         md.append("## ").append(l.assumptions()).append("\n\n");

@@ -10,6 +10,7 @@ import fr.kawamind.domain.llm.QuestionAndAnswer;
 import fr.kawamind.domain.question.Question;
 import fr.kawamind.domain.scenario.ScenarioStructureValidator;
 import fr.kawamind.domain.session.Language;
+import fr.kawamind.domain.session.StoryNature;
 import fr.kawamind.domain.specification.IdentifierAssigner;
 import fr.kawamind.domain.specification.SourceRef;
 import fr.kawamind.domain.specification.SourceDeviation;
@@ -25,6 +26,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import org.jboss.logging.Logger;
 import java.util.stream.Collectors;
 
 /**
@@ -35,6 +37,8 @@ import java.util.stream.Collectors;
 public final class DraftValidation {
 
     public static final int MAX_ATTEMPTS = 3;
+
+    private static final Logger LOG = Logger.getLogger(DraftValidation.class);
 
     /**
      * Discussion d'une spécification (011, research.md R4) : ses messages citables (référence et
@@ -109,6 +113,19 @@ public final class DraftValidation {
      */
     public static SpecificationContent produce(Function<String, DraftSpecification> call, List<Question> treated,
             Language language, ErrorCode failure, ProjectKnowledge knowledge, Discussion discussion) {
+        return produce(call, treated, language, failure, knowledge, discussion, StoryNature.FUNCTIONAL);
+    }
+
+    /**
+     * @param nature nature de la story (030, R3) : une story technique accepte zéro use case et des
+     *     cas d'acceptation sans use case, et les use cases retirés par la discussion ne sont pas
+     *     redemandés ; une story fonctionnelle sans use case finit en {@link ErrorCode#USE_CASE_REQUIRED}
+     */
+    public static SpecificationContent produce(Function<String, DraftSpecification> call, List<Question> treated,
+            Language language, ErrorCode failure, ProjectKnowledge knowledge, Discussion discussion,
+            StoryNature nature) {
+        boolean technical = nature == StoryNature.TECHNICAL;
+        StructureViolations last = new StructureViolations(List.of());
         Set<UUID> treatedIds = treated.stream().map(Question::id).collect(Collectors.toSet());
         String correction = null;
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
@@ -124,17 +141,33 @@ public final class DraftValidation {
             IdentifierAssigner.Assigned assigned = IdentifierAssigner.assign(draft, treated, language);
             SpecificationContent content = discussion.titled(repaired(assigned.content(), knowledge));
             StructureViolations violations = assigned.violations()
-                    .and(ScenarioStructureValidator.validate(content))
-                    .and(TraceabilityValidator.validate(content, treatedIds, knowledge, discussion.citable().keySet()));
-            List<String> missing = discussion.missing(content);
+                    .and(ScenarioStructureValidator.validate(content, nature))
+                    .and(TraceabilityValidator.validate(content, treatedIds, knowledge, discussion.citable().keySet(),
+                            nature));
+            List<String> missing = technical ? List.of() : discussion.missing(content);
             if (violations.isEmpty() && (missing.isEmpty() || attempt == MAX_ATTEMPTS)) {
                 return content;
             }
+            last = violations;
             List<String> messages = new java.util.ArrayList<>(violations.messages());
             messages.addAll(missing);
             correction = String.join("\n", messages);
         }
+        // R5 : les raisons du refus au journal ; R4 : une story fonctionnelle sans use case dit quoi faire
+        LOG.warnf("Rédaction abandonnée (%s, story %s) après %d tentatives : %s", failure, nature, MAX_ATTEMPTS,
+                String.join(" | ", loggedReasons(last)));
+        if (!technical && last.messages().contains(TraceabilityValidator.USE_CASE_REQUIRED)) {
+            throw new DomainException(ErrorCode.USE_CASE_REQUIRED);
+        }
         throw new DomainException(failure);
+    }
+
+    /**
+     * Raisons écrites au journal : les messages des validateurs ne citent que des codes ({@code UC-01},
+     * {@code SC-01-02}) et des libellés de règle, jamais le texte du besoin ou de la spécification.
+     */
+    static List<String> loggedReasons(StructureViolations violations) {
+        return violations.messages();
     }
 
     /**

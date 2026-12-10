@@ -18,6 +18,7 @@ public record Session(
         Language language,
         SessionOrigin origin,
         SessionState state,
+        StoryNature nature,
         Instant createdAt,
         Instant updatedAt) {
 
@@ -25,20 +26,36 @@ public record Session(
 
     public Session {
         Objects.requireNonNull(projectId);
+        Objects.requireNonNull(nature);
         name = validName(name);
     }
 
+    /** Story fonctionnelle (défaut, 030 FR-001). */
+    public Session(UUID id, UUID projectId, String name, Need need, Language language, SessionOrigin origin,
+            SessionState state, Instant createdAt, Instant updatedAt) {
+        this(id, projectId, name, need, language, origin, state, StoryNature.FUNCTIONAL, createdAt, updatedAt);
+    }
+
     public static Session start(UUID id, UUID projectId, Need need, String name, Instant now) {
+        return start(id, projectId, need, name, StoryNature.FUNCTIONAL, now);
+    }
+
+    public static Session start(UUID id, UUID projectId, Need need, String name, StoryNature nature, Instant now) {
         String chosen = name == null || name.isBlank() ? need.defaultName() : name;
         return new Session(id, projectId, chosen, need, LanguageDetector.detect(need.text()), SessionOrigin.LOCAL,
-                SessionState.QUESTIONING, now, now);
+                SessionState.QUESTIONING, nature, now, now);
     }
 
     /** Session créée depuis un ticket Jira (FR-046) : sans questionnaire, sa première version vient de l'import. */
     public static Session imported(UUID id, UUID projectId, Need need, String name, Instant now) {
+        return imported(id, projectId, need, name, StoryNature.FUNCTIONAL, now);
+    }
+
+    public static Session imported(UUID id, UUID projectId, Need need, String name, StoryNature nature, Instant now) {
         String chosen = name == null || name.isBlank() ? need.defaultName() : name;
         return new Session(id, projectId, chosen.length() > MAX_NAME ? chosen.substring(0, MAX_NAME) : chosen, need,
-                LanguageDetector.detect(need.text()), SessionOrigin.JIRA_IMPORT, SessionState.GENERATED, now, now);
+                LanguageDetector.detect(need.text()), SessionOrigin.JIRA_IMPORT, SessionState.GENERATED, nature, now,
+                now);
     }
 
     /**
@@ -46,10 +63,22 @@ public record Session(
      * être rédigée ; même état qu'une session dont toutes les versions ont été supprimées.
      */
     public static Session importedAsIs(UUID id, UUID projectId, Need need, String name, Instant now) {
+        return importedAsIs(id, projectId, need, name, StoryNature.FUNCTIONAL, now);
+    }
+
+    /** 030 (R10) : la nature est proposée d'après le type du ticket. */
+    public static Session importedAsIs(UUID id, UUID projectId, Need need, String name, StoryNature nature,
+            Instant now) {
         String chosen = name == null || name.isBlank() ? need.defaultName() : name.strip();
         return new Session(id, projectId, chosen.length() > MAX_NAME ? chosen.substring(0, MAX_NAME) : chosen, need,
-                LanguageDetector.detect(need.text()), SessionOrigin.JIRA_IMPORT, SessionState.READY_TO_GENERATE, now,
-                now);
+                LanguageDetector.detect(need.text()), SessionOrigin.JIRA_IMPORT, SessionState.READY_TO_GENERATE,
+                nature, now, now);
+    }
+
+    /** 030 (R11) : nature dite ou changée ; les versions ne changent pas (FR-010). */
+    public Session withNature(StoryNature newNature, Instant now) {
+        return new Session(id, projectId, name, need, language, origin, state, Objects.requireNonNull(newNature),
+                createdAt, now);
     }
 
     /**
@@ -67,16 +96,16 @@ public record Session(
     /** 026 (R7) : besoin remplacé par le texte repris du ticket, pour une story encore sans version. */
     public Session withNeed(Need newNeed, Instant now) {
         return new Session(id, projectId, name, newNeed, LanguageDetector.detect(newNeed.text()), origin, state,
-                createdAt, now);
+                nature, createdAt, now);
     }
 
     public Session rename(String newName, Instant now) {
-        return new Session(id, projectId, newName, need, language, origin, state, createdAt, now);
+        return new Session(id, projectId, newName, need, language, origin, state, nature, createdAt, now);
     }
 
     /** Déplacée vers un autre projet, avec ses versions (FR-004 de 002). */
     public Session movedTo(UUID newProjectId, Instant now) {
-        return new Session(id, newProjectId, name, need, language, origin, state, createdAt, now);
+        return new Session(id, newProjectId, name, need, language, origin, state, nature, createdAt, now);
     }
 
     public Session withLanguage(Language newLanguage, Instant now) {
@@ -84,7 +113,7 @@ public record Session(
             throw new DomainException(ErrorCode.VALIDATION_FAILED,
                     "La langue ne peut plus changer une fois la spécification générée.");
         }
-        return new Session(id, projectId, name, need, newLanguage, origin, state, createdAt, now);
+        return new Session(id, projectId, name, need, newLanguage, origin, state, nature, createdAt, now);
     }
 
     public Session readyToGenerate(Instant now) {
@@ -106,7 +135,7 @@ public record Session(
     }
 
     private Session withState(SessionState next, Instant now) {
-        return new Session(id, projectId, name, need, language, origin, next, createdAt, now);
+        return new Session(id, projectId, name, need, language, origin, next, nature, createdAt, now);
     }
 
     private static String validName(String raw) {

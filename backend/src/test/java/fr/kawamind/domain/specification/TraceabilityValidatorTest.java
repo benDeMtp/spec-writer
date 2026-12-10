@@ -139,4 +139,42 @@ class TraceabilityValidatorTest {
         assertThat(TraceabilityValidator.validate(Specs.with(List.of(), List.of(), List.of()), Set.of()).messages())
                 .anyMatch(m -> m.contains("au moins un use case"));
     }
+
+    static fr.kawamind.domain.scenario.AcceptanceScenario acceptance(String code) {
+        return new fr.kawamind.domain.scenario.AcceptanceScenario(code, null, "Déploiement vérifié", Kind.NOMINAL,
+                "équipe de livraison", List.of(), List.of("je lance le pipeline"), List.of("le module est déployé"),
+                false);
+    }
+
+    @Test
+    void storyTechniqueSansUseCaseNiScenarioEstAcceptee() {
+        SpecificationContent bare = Specs.with(List.of(), List.of(), List.of());
+        assertThat(TraceabilityValidator.validate(bare, Set.of(), ProjectKnowledge.EMPTY, Set.of(),
+                fr.kawamind.domain.session.StoryNature.TECHNICAL).isEmpty()).isTrue();
+        SpecificationContent accepted = Specs.with(List.of(), List.of(acceptance("SC-00-01")), List.of());
+        assertThat(TraceabilityValidator.validate(accepted, Set.of(), ProjectKnowledge.EMPTY, Set.of(),
+                fr.kawamind.domain.session.StoryNature.TECHNICAL).isEmpty()).isTrue();
+    }
+
+    @Test
+    void storyTechniqueUnUseCasePresentGardeSesRegles() {
+        SpecificationContent noSource = Specs.with(List.of(Specs.useCase("UC-01", null)), List.of(), List.of());
+        assertThat(TraceabilityValidator.validate(noSource, Set.of(), ProjectKnowledge.EMPTY, Set.of(),
+                fr.kawamind.domain.session.StoryNature.TECHNICAL).messages()).anyMatch(m -> m.contains("source"));
+        SpecificationContent noNominal = Specs.with(List.of(Specs.useCase("UC-01",
+                new SourceRef(SourceRef.Kind.NEED_EXCERPT, null, "migrer"))), List.of(), List.of());
+        assertThat(TraceabilityValidator.validate(noNominal, Set.of(), ProjectKnowledge.EMPTY, Set.of(),
+                fr.kawamind.domain.session.StoryNature.TECHNICAL).messages()).anyMatch(m -> m.contains("nominal"));
+    }
+
+    @Test
+    void storyFonctionnelleGardeAuMoinsUnUseCaseEtDesScenariosRattaches() {
+        SpecificationContent bare = Specs.with(List.of(), List.of(acceptance("SC-00-01")), List.of());
+        assertThat(TraceabilityValidator.validate(bare, Set.of(), ProjectKnowledge.EMPTY, Set.of(),
+                fr.kawamind.domain.session.StoryNature.FUNCTIONAL).messages())
+                .contains(TraceabilityValidator.USE_CASE_REQUIRED)
+                .anyMatch(m -> m.startsWith("SC-00-01") && m.contains("use case"));
+        assertThat(TraceabilityValidator.validate(bare, Set.of()).messages())
+                .contains(TraceabilityValidator.USE_CASE_REQUIRED);
+    }
 }

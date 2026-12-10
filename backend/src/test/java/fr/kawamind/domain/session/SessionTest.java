@@ -63,4 +63,37 @@ class SessionTest {
         assertThat(Session.importedAsIs(UUID.randomUUID(), Project.DEFAULT_ID, NEED, " ", T0).name())
                 .isEqualTo(NEED.defaultName());
     }
+
+    @Test
+    void uneStoryEstFonctionnelleParDefaut() {
+        assertThat(Session.start(UUID.randomUUID(), Project.DEFAULT_ID, NEED, null, T0).nature())
+                .isEqualTo(StoryNature.FUNCTIONAL);
+        assertThat(Session.imported(UUID.randomUUID(), Project.DEFAULT_ID, NEED, null, T0).nature())
+                .isEqualTo(StoryNature.FUNCTIONAL);
+        assertThat(Session.importedAsIs(UUID.randomUUID(), Project.DEFAULT_ID, NEED, null, T0).nature())
+                .isEqualTo(StoryNature.FUNCTIONAL);
+    }
+
+    @Test
+    void laNatureChoisieEstGardeeEtSeChange() {
+        Session s = Session.start(UUID.randomUUID(), Project.DEFAULT_ID, NEED, null, StoryNature.TECHNICAL, T0);
+        assertThat(s.nature()).isEqualTo(StoryNature.TECHNICAL);
+        assertThat(Session.importedAsIs(UUID.randomUUID(), Project.DEFAULT_ID, NEED, null, StoryNature.TECHNICAL, T0)
+                .nature()).isEqualTo(StoryNature.TECHNICAL);
+        Session changed = s.withNature(StoryNature.FUNCTIONAL, T0.plusSeconds(5));
+        assertThat(changed.nature()).isEqualTo(StoryNature.FUNCTIONAL);
+        assertThat(changed.updatedAt()).isEqualTo(T0.plusSeconds(5));
+        assertThat(changed.state()).isEqualTo(s.state());
+        // les autres copies gardent la nature
+        assertThat(s.rename("Migration", T0).nature()).isEqualTo(StoryNature.TECHNICAL);
+        assertThat(s.readyToGenerate(T0).nature()).isEqualTo(StoryNature.TECHNICAL);
+        assertThat(s.movedTo(UUID.randomUUID(), T0).nature()).isEqualTo(StoryNature.TECHNICAL);
+        assertThat(s.withNeed(NEED, T0).nature()).isEqualTo(StoryNature.TECHNICAL);
+    }
+
+    @Test
+    void laNatureEstObligatoire() {
+        Session s = Session.start(UUID.randomUUID(), Project.DEFAULT_ID, NEED, null, T0);
+        assertThatThrownBy(() -> s.withNature(null, T0)).isInstanceOf(NullPointerException.class);
+    }
 }

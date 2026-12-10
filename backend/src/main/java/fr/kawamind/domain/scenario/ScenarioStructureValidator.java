@@ -1,5 +1,6 @@
 package fr.kawamind.domain.scenario;
 
+import fr.kawamind.domain.session.StoryNature;
 import fr.kawamind.domain.specification.SpecificationContent;
 import fr.kawamind.domain.specification.StructureViolations;
 import fr.kawamind.domain.specification.UseCase;
@@ -20,6 +21,14 @@ public final class ScenarioStructureValidator {
     }
 
     public static StructureViolations validate(SpecificationContent content) {
+        return validate(content, StoryNature.FUNCTIONAL);
+    }
+
+    /**
+     * @param nature story technique (030, R3) : un scénario sans use case ({@code SC-00-nn}) est un cas
+     *     d'acceptation de la spécification, de même structure ; story fonctionnelle : il est refusé
+     */
+    public static StructureViolations validate(SpecificationContent content, StoryNature nature) {
         Set<String> useCases = content.useCases().stream().map(UseCase::code).collect(Collectors.toSet());
         Set<String> codes = new HashSet<>();
         List<String> out = new ArrayList<>();
@@ -41,7 +50,11 @@ public final class ScenarioStructureValidator {
             if (s.given().stream().anyMatch(ScenarioStructureValidator::blank)) {
                 out.add(c + " : « Étant donné » contient une entrée vide");
             }
-            if (!useCases.contains(s.useCaseCode())) {
+            if (s.useCaseCode() == null) {
+                if (nature != StoryNature.TECHNICAL) {
+                    out.add(c + " : le scénario n'est rattaché à aucun use case");
+                }
+            } else if (!useCases.contains(s.useCaseCode())) {
                 out.add(c + " : le use case référencé n'existe pas");
             }
             if (c == null || !CODE.matcher(c).matches()) {

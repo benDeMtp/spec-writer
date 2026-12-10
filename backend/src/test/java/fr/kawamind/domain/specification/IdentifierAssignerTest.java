@@ -169,4 +169,21 @@ class IdentifierAssignerTest {
         DraftSpecification draft = new DraftSpecification("t".repeat(200), "R", List.of(), List.of(), List.of(), List.of());
         assertThat(IdentifierAssigner.assign(draft, List.of(), Language.FR).content().title()).hasSize(120);
     }
+
+    @Test
+    void unScenarioSansUseCaseEstUnCasDAcceptationDeLaSpecification() {
+        DraftSource need = new DraftSource("NEED_EXCERPT", "", "payer");
+        DraftSpecification draft = new DraftSpecification("Migration", "Résumé", "", List.of(uc("Payer", need)),
+                List.of(sc(-1, "NOMINAL"), sc(0, "NOMINAL"), sc(-1, "EDGE")),
+                List.of(new DraftAssumption("a", "TOOL_INFERENCE", "", "", "SCENARIO:2")), List.of(), List.of(), null,
+                List.of(), List.of(), List.of());
+        IdentifierAssigner.Assigned a = IdentifierAssigner.assign(draft, List.of(), Language.FR);
+
+        assertThat(a.violations().isEmpty()).isTrue();
+        assertThat(a.content().scenarios()).extracting(s -> s.code(), s -> s.useCaseCode()).containsExactly(
+                org.assertj.core.groups.Tuple.tuple("SC-00-01", null),
+                org.assertj.core.groups.Tuple.tuple("SC-01-01", "UC-01"),
+                org.assertj.core.groups.Tuple.tuple("SC-00-02", null));
+        assertThat(a.content().assumptions().getFirst().anchor()).isEqualTo(new Anchor("SC-00-02", null, false));
+    }
 }

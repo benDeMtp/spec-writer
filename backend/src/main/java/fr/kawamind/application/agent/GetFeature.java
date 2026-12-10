@@ -1,5 +1,6 @@
 package fr.kawamind.application.agent;
 
+import fr.kawamind.domain.session.StoryNature;
 import fr.kawamind.application.jira.JiraScope;
 import fr.kawamind.domain.agent.AgentOperation;
 import fr.kawamind.domain.error.DomainException;
@@ -38,7 +39,7 @@ public class GetFeature {
     public record FeatureContent(UUID id, String title, ImplementationStatus status, int version, String markdown,
             FeatureKnowledge.Knowledge knowledge, String jiraIssueKey, JiraTicket jiraTicket,
             List<AgentTasks.TaskInfo> tasks, Progress progress, TaskTracking tracking, String readProblem,
-            boolean written) {
+            boolean written, StoryNature nature) {
     }
 
     /**
@@ -121,12 +122,12 @@ public class GetFeature {
             return new FeatureContent(featureId, session.name(), status, 0, text,
                     knowledge.of(session.projectId(), fr.kawamind.domain.knowledge.KnowledgeSelection.EMPTY), issueKey,
                     jiraTicket, followed.tasks(), new Progress(followed.done(), followed.total()), followed.tracking(),
-                    followed.readProblem() ? "JIRA_UNREACHABLE" : null, false);
+                    followed.readProblem() ? "JIRA_UNREACHABLE" : null, false, session.nature());
         }
         return new FeatureContent(featureId, latest.content().title(), status, latest.number(),
                 latest.markdown(), knowledge.of(session.projectId(), latest.knowledge()), issueKey, jiraTicket,
                 followed.tasks(), new Progress(followed.done(), followed.total()), followed.tracking(),
-                followed.readProblem() ? "JIRA_UNREACHABLE" : null, true);
+                followed.readProblem() ? "JIRA_UNREACHABLE" : null, true, session.nature());
     }
 
     /** Type et parent du ticket lié, lus dans l'index ; la clé seule s'il n'y est pas (022, research R5). */

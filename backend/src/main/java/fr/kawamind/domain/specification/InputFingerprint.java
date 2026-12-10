@@ -1,5 +1,6 @@
 package fr.kawamind.domain.specification;
 
+import fr.kawamind.domain.session.StoryNature;
 import fr.kawamind.domain.question.Question;
 import fr.kawamind.domain.session.Language;
 import java.nio.charset.StandardCharsets;
@@ -26,6 +27,15 @@ public final class InputFingerprint {
 
     public static String of(String need, List<Question> treated, String toolVersion, Language language,
             String contextHash) {
+        return of(need, treated, toolVersion, language, contextHash, StoryNature.FUNCTIONAL);
+    }
+
+    /**
+     * @param nature comptée seulement pour une story technique (030, R7) : les empreintes des stories
+     *     fonctionnelles ne changent pas
+     */
+    public static String of(String need, List<Question> treated, String toolVersion, Language language,
+            String contextHash, StoryNature nature) {
         MessageDigest digest;
         try {
             digest = MessageDigest.getInstance("SHA-256");
@@ -37,6 +47,9 @@ public final class InputFingerprint {
         field(digest, "language", language.code());
         if (contextHash != null && !contextHash.isEmpty()) {
             field(digest, "context", contextHash);
+        }
+        if (nature == StoryNature.TECHNICAL) {
+            field(digest, "nature", nature.name());
         }
         treated.stream()
                 .filter(q -> q.answer() != null)

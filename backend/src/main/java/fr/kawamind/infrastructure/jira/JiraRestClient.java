@@ -61,7 +61,7 @@ public class JiraRestClient implements IssueTracker, EpicLookup {
     private static final Logger LOG = Logger.getLogger(JiraRestClient.class);
     private static final DateTimeFormatter JIRA_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSZ");
     static final String SEARCH_FIELDS = "summary,status,issuetype,updated";
-    static final String ISSUE_FIELDS = "summary,description,updated";
+    static final String ISSUE_FIELDS = "summary,description,updated,issuetype";
     /** Type du champ « Epic Link » de Jira Software (029, R1). */
     static final String EPIC_LINK_SCHEMA = "com.pyxis.greenhopper.jira:gh-epic-link";
     static final String TRACKED_FIELDS = "summary,description,status,issuetype,updated,parent,subtasks,issuelinks,labels";
@@ -290,7 +290,7 @@ public class JiraRestClient implements IssueTracker, EpicLookup {
         Map<?, ?> fields = map(body.get("fields"));
         String description = text(fields.get("description"));
         return new JiraIssue(String.valueOf(body.get("key")), text(fields.get("summary")),
-                description == null ? "" : description, date(fields.get("updated")));
+                description == null ? "" : description, date(fields.get("updated")), name(fields.get("issuetype")));
     }
 
     /** Champ du lien d'Epic de chaque instance, retrouvé une fois ; vide si l'instance n'en a pas (R1). */

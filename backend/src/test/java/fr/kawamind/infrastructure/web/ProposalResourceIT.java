@@ -113,6 +113,35 @@ class ProposalResourceIT {
                 .body("conversationId", nullValue());
     }
 
+    /** 030 (T014, quickstart 2) : la révision qui retire use cases, scénarios et story s'applique. */
+    @Test
+    void storyTechniqueLaRevisionQuiRetireLesUseCasesSApplique() {
+        sessions.save(sessions.find(session.id()).orElseThrow()
+                .withNature(fr.kawamind.domain.session.StoryNature.TECHNICAL, T0), Questionnaire.empty());
+        String cid = discuss(false, "IT-DISCUSSION IT-RETIRE Retire les use cases, les scénarios et le En tant que.");
+
+        String stream = stream(cid);
+
+        assertThat(stream).contains("event:done");
+        String pid = proposalId(stream);
+        String base = "/api/sessions/" + session.id();
+        api().get(base + "/proposals/" + pid).then().statusCode(200)
+                .body("proposed.useCases.size()", equalTo(0)).body("proposed.scenarios.size()", equalTo(0));
+        api().post(base + "/ai-edits/" + pid + "/accept").then().statusCode(201).body("number", equalTo(2));
+        api().delete("/api/conversations/" + cid).then().statusCode(204);
+    }
+
+    /** 030 (FR-012) : une story fonctionnelle refuse de perdre ses use cases, et dit quoi faire. */
+    @Test
+    void storyFonctionnelleSansUseCaseUseCaseRequired() {
+        String cid = discuss(false, "IT-DISCUSSION IT-RETIRE Retire les use cases, les scénarios et le En tant que.");
+
+        String stream = stream(cid);
+
+        assertThat(stream).contains("event:error").contains("USE_CASE_REQUIRED").doesNotContain("\"proposalId\"");
+        api().delete("/api/conversations/" + cid).then().statusCode(204);
+    }
+
     @Test
     void lesChangementsReleveesSontCochesPuisRetenusDansLaDiscussion() {
         String cid = discuss(false, "IT-DISCUSSION IT-REVISION Le client annule tant que la commande n'est pas envoyée.");

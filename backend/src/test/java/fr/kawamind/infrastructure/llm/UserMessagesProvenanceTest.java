@@ -61,7 +61,7 @@ class UserMessagesProvenanceTest {
                 new ProjectKnowledge.Entry(KnowledgeKind.ADR, null, "adr/0005.html", 0, "5. Bus", "ACCEPTED", false,
                         "…", "h4")), List.of(), List.of(), List.of());
 
-        String out = UserMessages.generation("Rembourser", Language.FR, List.of(), "", knowledge);
+        String out = UserMessages.generation("Rembourser", Language.FR, List.of(), "", knowledge, null);
 
         assertThat(out).contains("<document ref=\"docs:x/Demande.docx\" titre=\"Demande\">\n<provenance source=\"sharepoint\""
                 + " maj=\"2026-03-03\" fiabilite=\"reference\"/>\n")
@@ -93,7 +93,7 @@ class UserMessagesProvenanceTest {
         ProjectKnowledge knowledge = new ProjectKnowledge("", null, List.of(new ProjectKnowledge.Entry(
                 KnowledgeKind.DOC_SECTION, null, "https://wiki/pages/viewpage.action?pageId=110", 0, title, null,
                 false, text, "h").withProvenance(confluence)), List.of(), List.of(), List.of());
-        String generation = UserMessages.generation("Rembourser", Language.FR, List.of(), "", knowledge);
+        String generation = UserMessages.generation("Rembourser", Language.FR, List.of(), "", knowledge, null);
 
         for (String out : List.of(agent, generation)) {
             assertThat(out).doesNotContain("<consigne>").doesNotContain("</source></document>")

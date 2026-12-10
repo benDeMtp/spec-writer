@@ -82,9 +82,10 @@ public class ProposeAiEdit {
         List<QuestionAndAnswer> answers = DraftValidation.answers(treated);
         ProjectKnowledge knowledge = this.knowledge.forEdit(session, answers, text, base.markdown());
         EditRequest request = new EditRequest(session.need().text(), session.language(), answers, base.markdown(), text,
-                null, knowledge);
+                null, knowledge, session.nature());
         SpecificationContent content = DraftValidation.produce(c -> llm.editSpecification(request.withCorrection(c)),
-                treated, session.language(), ErrorCode.LLM_INVALID_OUTPUT, knowledge);
+                treated, session.language(), ErrorCode.LLM_INVALID_OUTPUT, knowledge, DraftValidation.Discussion.NONE,
+                session.nature());
         return proposals.propose(session, base, content, VersionOrigin.AI_EDIT, null, null, knowledge);
     }
 

@@ -1,5 +1,7 @@
 package fr.kawamind.application.jira;
 
+import fr.kawamind.domain.port.TechnicalIssueTypesRepository;
+import fr.kawamind.domain.session.StoryNature;
 import fr.kawamind.application.knowledge.SessionKnowledge;
 import fr.kawamind.domain.knowledge.ProjectKnowledge;
 import fr.kawamind.domain.project.Project;
@@ -71,6 +73,8 @@ public class ImportJiraIssue {
     private final SessionKnowledge knowledge;
     /** Label de reconnaissance (024) ; sans lui (null), le ticket repris n'est pas étiqueté. */
     private final JiraLabelling labelling;
+    /** 030 (R10) : types de ticket importés comme stories techniques ; sans réglage (null), fonctionnelles. */
+    private final TechnicalIssueTypesRepository technicalTypes;
 
     public ImportJiraIssue(IssueTracker tracker, JiraAccess jira, WikiMarkup markup, LlmClient llm, ConsentPolicy consent,
             SessionRepository sessions, ProjectRepository projects, SpecificationRepository versions,
@@ -89,6 +93,15 @@ public class ImportJiraIssue {
             SessionRepository sessions, ProjectRepository projects, SpecificationRepository versions,
             LinkedTicketRepository tickets, ClockPort clock, IdGenerator ids, SessionKnowledge knowledge,
             JiraLabelling labelling) {
+        this(tracker, jira, markup, llm, consent, sessions, projects, versions, tickets, clock, ids, knowledge, labelling,
+                null);
+    }
+
+    public ImportJiraIssue(IssueTracker tracker, JiraAccess jira, WikiMarkup markup, LlmClient llm, ConsentPolicy consent,
+            SessionRepository sessions, ProjectRepository projects, SpecificationRepository versions,
+            LinkedTicketRepository tickets, ClockPort clock, IdGenerator ids, SessionKnowledge knowledge,
+            JiraLabelling labelling, TechnicalIssueTypesRepository technicalTypes) {
+        this.technicalTypes = technicalTypes;
         this.labelling = labelling;
         this.knowledge = knowledge;
         this.tracker = tracker;
@@ -120,10 +133,12 @@ public class ImportJiraIssue {
         boolean truncated = text.length() > Need.MAX_LENGTH;
         Need need = need(truncated ? text.substring(0, Need.MAX_LENGTH) : text, issue.summary());
         Project project = CurrentProject.resolve(projects);
-        Session session = Session.importedAsIs(ids.next(), project.id(), need, issue.summary(), clock.now());
+        Session session = Session.importedAsIs(ids.next(), project.id(), need, issue.summary(),
+                nature(project, issue), clock.now());
         String kept = text.length() > LinkedJiraTicket.MAX_IMPORTED_TEXT
                 ? text.substring(0, LinkedJiraTicket.MAX_IMPORTED_TEXT) : text;
-        LinkedJiraTicket ticket = LinkedJiraTicket.asIs(session.id(), issue.key(), target.issueUrl(issue.key()), null,
+        LinkedJiraTicket ticket = LinkedJiraTicket.asIs(session.id(), issue.key(), target.issueUrl(issue.key()),
+                issue.issueType(),
                 issue.updated(), ConflictDetector.hash(issue.description()), kept, clock.now());
         sessions.save(session, Questionnaire.empty());
         tickets.save(ticket);
@@ -145,14 +160,16 @@ public class ImportJiraIssue {
         boolean truncated = text.length() > Need.MAX_LENGTH;
         Need need = need(truncated ? text.substring(0, Need.MAX_LENGTH) : text, issue.summary());
         Project project = CurrentProject.resolve(projects);
-        Session session = Session.imported(ids.next(), project.id(), need, issue.summary(), clock.now());
+        Session session = Session.imported(ids.next(), project.id(), need, issue.summary(), nature(project, issue),
+                clock.now());
         ProjectKnowledge used = knowledge.forSpecification(session, List.of());
-        SpecificationContent content = structure(llm, need.text(), session.language(), used);
+        SpecificationContent content = structure(llm, need.text(), session.language(), used, session.nature());
 
         SpecificationVersion version = new SpecificationVersion(ids.next(), session.id(), 1, content,
                 "jira-import:" + issue.key() + ":" + issue.updated(), VersionOrigin.JIRA_IMPORT,
                 MarkdownRenderer.render(content, session.language(), used.selection()), clock.now()).withKnowledge(used);
-        LinkedJiraTicket ticket = new LinkedJiraTicket(session.id(), issue.key(), target.issueUrl(issue.key()), null, 1,
+        LinkedJiraTicket ticket = new LinkedJiraTicket(session.id(), issue.key(), target.issueUrl(issue.key()),
+                issue.issueType(), 1,
                 issue.updated(), ConflictDetector.hash(issue.description()), clock.now(), null,
                 LinkedJiraTicket.SyncState.IN_SYNC);
         sessions.save(session, Questionnaire.empty());
@@ -162,6 +179,13 @@ public class ImportJiraIssue {
         String labelWarning = labelling == null ? null
                 : labelling.tag(project.id(), target.endpoint(), issue.key(), null);
         return new Imported(session, version, ticket, truncated, false, labelWarning);
+    }
+
+    /** 030 (R10) : nature proposée d'après le type du ticket et le réglage du projet. */
+    private StoryNature nature(Project project, JiraIssue issue) {
+        boolean technical = technicalTypes != null
+                && technicalTypes.find(project.id()).map(t -> t.proposes(issue.issueType())).orElse(false);
+        return technical ? StoryNature.TECHNICAL : StoryNature.FUNCTIONAL;
     }
 
     /** Ticket déjà lié : sa spécification et sa dernière version, pour en discuter (011, US4). */
@@ -187,9 +211,9 @@ public class ImportJiraIssue {
 
     /** Structuration d'un texte importé ; un texte non structurable donne {@code IMPORT_UNSTRUCTURABLE}. */
     static SpecificationContent structure(LlmClient llm, String text, Language language,
-            ProjectKnowledge knowledge) {
-        StructureImportRequest request = new StructureImportRequest(text, language, null, knowledge);
+            ProjectKnowledge knowledge, StoryNature nature) {
+        StructureImportRequest request = new StructureImportRequest(text, language, null, knowledge, nature);
         return DraftValidation.produce(c -> llm.structureImportedText(request.withCorrection(c)), List.of(), language,
-                ErrorCode.IMPORT_UNSTRUCTURABLE, knowledge);
+                ErrorCode.IMPORT_UNSTRUCTURABLE, knowledge, DraftValidation.Discussion.NONE, nature);
     }
 }

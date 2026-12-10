@@ -1,4 +1,4 @@
-Méthode de rédaction de l'énoncé de story :
+Méthode de rédaction de l'énoncé de story (story fonctionnelle ; une story technique n'en a pas) :
 
 - L'énoncé dit qui a besoin de quoi et pourquoi : un rôle, une capacité, un bénéfice. Il se lit
   « En tant que <rôle>, je veux <capacité>, afin de <bénéfice> » : écris chaque partie pour qu'elle
@@ -20,8 +20,8 @@ Méthode de rédaction de l'énoncé de story :
   bénéfice le plus simple qui en découle et mets BENEFIT dans "assumed". N'y ajoute aucun détail
   absent du besoin (montant, délai, traçabilité, contrainte).
 - Une bonne story se livre seule, laisse la solution ouverte à la discussion, apporte une valeur
-  visible, se laisse estimer, tient dans une itération et se vérifie par ses scénarios
-  d'acceptation.
+  visible, se laisse estimer, tient dans une itération et, pour une story
+  fonctionnelle, se vérifie par ses scénarios d'acceptation.
 - Une story trop large mêle plusieurs rôles, plusieurs parcours indépendants ou plusieurs
   variantes de règle qui pourraient être livrées séparément. Signale-la en proposant de 2 à 5
   stories plus petites dans "splitProposal", chacune par un titre court qui nomme sa valeur. Ne

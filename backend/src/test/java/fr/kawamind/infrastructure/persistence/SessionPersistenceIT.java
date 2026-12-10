@@ -86,6 +86,23 @@ class SessionPersistenceIT {
     }
 
     @Test
+    void laNatureEstRelueEtUneLigneAnterieureEstFonctionnelle() {
+        Session technical = Session.start(UUID.randomUUID(), Project.DEFAULT_ID,
+                Need.of("Migrer la CD des modules vers GitLab CI et Helm, sans interruption des livraisons."), null,
+                fr.kawamind.domain.session.StoryNature.TECHNICAL, T0);
+        sessions.save(technical, Questionnaire.empty());
+        assertThat(sessions.find(technical.id()).orElseThrow().nature())
+                .isEqualTo(fr.kawamind.domain.session.StoryNature.TECHNICAL);
+        assertThat(sessions.list()).filteredOn(l -> l.id().equals(technical.id()))
+                .extracting(fr.kawamind.domain.session.SessionListing::nature)
+                .containsExactly(fr.kawamind.domain.session.StoryNature.TECHNICAL);
+
+        // une ligne d'avant V41 reçoit la valeur par défaut de la colonne ajoutée
+        assertThat(em.createNativeQuery("select dflt_value from pragma_table_info('session') where name = 'nature'")
+                .getSingleResult()).isEqualTo("'FUNCTIONAL'");
+    }
+
+    @Test
     void versionsParNumeroEtEmpreinte() {
         Session s = session();
         sessions.save(s, Questionnaire.empty());

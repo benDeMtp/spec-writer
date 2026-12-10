@@ -1,5 +1,6 @@
 package fr.kawamind.infrastructure.web;
 
+import fr.kawamind.domain.session.StoryNature;
 import fr.kawamind.application.project.MoveSession;
 import fr.kawamind.application.session.AnswerQuestion;
 import fr.kawamind.application.session.ChangeStatus;
@@ -42,7 +43,12 @@ import java.util.stream.Collectors;
 public class SessionResource {
 
     /** {@code attachmentIds} : documents joints sur l'écran du besoin, dans l'ordre d'ajout (009). */
-    public record CreateRequest(String need, String name, List<String> attachmentIds) {
+    /** {@code nature} : FUNCTIONAL (défaut) ou TECHNICAL (030). */
+    public record CreateRequest(String need, String name, List<String> attachmentIds, String nature) {
+
+        public CreateRequest(String need, String name, List<String> attachmentIds) {
+            this(need, name, attachmentIds, null);
+        }
     }
 
     public record AnswerRequest(String value, Boolean skip) {
@@ -52,6 +58,9 @@ public class SessionResource {
     }
 
     public record MoveRequest(String projectId) {
+    }
+
+    public record NatureRequest(String nature) {
     }
 
     public record StatusRequest(String status, Boolean confirmUnlock) {
@@ -67,6 +76,9 @@ public class SessionResource {
     fr.kawamind.domain.port.LostJiraLinks lostLinks;
     @Inject
     StartSession startSession;
+
+    @Inject
+    fr.kawamind.application.session.ChangeStoryNature changeStoryNature;
     @Inject
     AnswerQuestion answerQuestion;
     @Inject
@@ -143,7 +155,8 @@ public class SessionResource {
         }
         List<UUID> attachments = request.attachmentIds() == null ? List.of()
                 : request.attachmentIds().stream().map(Ids::draft).toList();
-        SessionSnapshot snapshot = startSession.run(request.need(), request.name(), attachments);
+        SessionSnapshot snapshot = startSession.run(request.need(), request.name(), attachments,
+                nature(request.nature()));
         return Response.status(Response.Status.CREATED).entity(SessionViews.detail(snapshot, 0, null)).build();
     }
 
@@ -213,6 +226,34 @@ public class SessionResource {
             throw new DomainException(ErrorCode.PROJECT_NOT_FOUND);
         }
         moveSession.run(Ids.parse(id), projectId);
+    }
+
+    /** 030 (R11) : dit ou change la nature de la story ; les versions ne changent pas. */
+    @PUT
+    @Path("/{id}/nature")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public SessionViews.SessionDetail changeNature(@PathParam("id") String id, NatureRequest request) {
+        UUID sessionId = Ids.parse(id);
+        StoryNature nature = nature(request == null ? null : request.nature());
+        if (request == null || request.nature() == null) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "La nature est FUNCTIONAL ou TECHNICAL.");
+        }
+        Session session = changeStoryNature.run(sessionId, nature);
+        int latest = versions.lastNumber(sessionId);
+        return SessionViews.detail(new SessionSnapshot(session, sessions.questionnaire(sessionId).orElseThrow(), List.of()),
+                latest, ticket(sessionId), implementation(sessionId));
+    }
+
+    /** Nature écrite par le front : absente, la story est fonctionnelle ; inconnue, refusée. */
+    static StoryNature nature(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return StoryNature.FUNCTIONAL;
+        }
+        try {
+            return StoryNature.valueOf(raw.strip());
+        } catch (IllegalArgumentException e) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "La nature est FUNCTIONAL ou TECHNICAL.");
+        }
     }
 
     @POST

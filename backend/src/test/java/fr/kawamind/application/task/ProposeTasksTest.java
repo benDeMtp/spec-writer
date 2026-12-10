@@ -84,6 +84,27 @@ class ProposeTasksTest {
     }
 
     @Test
+    void sansModuleNiCasDUsageLesExigencesEtLesDetails() {
+        fr.kawamind.domain.specification.SpecificationContent valid = fr.kawamind.domain.specification.Specs.valid();
+        fr.kawamind.domain.specification.SpecificationContent technical = new fr.kawamind.domain.specification.SpecificationContent(
+                valid.title(), valid.summary(), "Réalisé : la CI. Reste à faire : Helm.", List.of(), List.of(),
+                valid.assumptions(), List.of(new fr.kawamind.domain.specification.Requirement("RT-01",
+                        fr.kawamind.domain.specification.Requirement.Category.TECHNICAL, "Déployer par Helm.")),
+                List.of(), null, List.of());
+        w.versions.save(new fr.kawamind.domain.specification.SpecificationVersion(java.util.UUID.randomUUID(),
+                session.id(), 2, technical, "fp2", fr.kawamind.domain.specification.VersionOrigin.GENERATED, "md",
+                w.clock.now()));
+        w.taskLlm.answer = r -> new ProposedTasks(List.of(
+                new ProposedTask("A", "R", Basis.NONE, List.of(), false),
+                new ProposedTask("B", "R", Basis.NONE, List.of(0), false),
+                new ProposedTask("C", "R", Basis.NONE, List.of(), false)));
+        TaskProposal p = propose.run(session.id());
+        assertThat(p.basing()).isEqualTo(Basing.REQUIREMENTS);
+        assertThat(w.taskLlm.requests.get(0).details()).startsWith("Réalisé");
+        assertThat(w.taskLlm.requests.get(0).requirements()).extracting(q -> q.code()).containsExactly("RT-01");
+    }
+
+    @Test
     void lesSousTachesExistantesSontRepriseesSansEtreRecreees() {
         w.tracker.addSubtask("FACT-120", "FACT-121", "Maquette", "done");
         w.taskLlm.answer = r -> new ProposedTasks(List.of(uc("A")));

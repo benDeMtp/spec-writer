@@ -378,5 +378,26 @@ class MarkdownRendererTest {
                 .contains("- **Q-01** (UC-01, alternative 1) : Qui valide ?");
         assertThat(MarkdownRenderer.render(c, Language.EN)).contains("- **H-01** (UC-01, step 2): Montant TTC");
     }
-}
 
+    /** 030 (R8) : story technique sans use case ; les rubriques vides ne sont pas émises. */
+    @Test
+    void storyTechniqueSansUseCaseAvecEtSansCasDAcceptation() {
+        SpecificationContent bare = new SpecificationContent("Migration de la CD", "Réalisé et reste à faire.",
+                List.of(), List.of(), List.of(), List.of());
+        String md = MarkdownRenderer.render(bare, Language.FR);
+        assertThat(md).doesNotContain("## Use cases").doesNotContain("## Scénarios d'acceptation")
+                .doesNotContain("## Cas d'acceptation").contains("## Résumé");
+
+        fr.kawamind.domain.scenario.AcceptanceScenario acceptance = new fr.kawamind.domain.scenario.AcceptanceScenario(
+                "SC-00-01", null, "Déploiement vérifié", fr.kawamind.domain.scenario.AcceptanceScenario.Kind.NOMINAL,
+                "équipe de livraison", List.of(), List.of("je fusionne"), List.of("le module est déployé"), false);
+        SpecificationContent withAcceptance = new SpecificationContent("Migration de la CD", "Réalisé.", List.of(),
+                List.of(acceptance), List.of(), List.of());
+        String fr = MarkdownRenderer.render(withAcceptance, Language.FR);
+        assertThat(fr).contains("## Cas d'acceptation\n\n#### SC-00-01 : Déploiement vérifié")
+                .doesNotContain("## Scénarios d'acceptation").doesNotContain("## Use cases");
+        assertThat(MarkdownRenderer.render(withAcceptance, Language.EN)).contains("## Acceptance criteria");
+        assertThat(MarkdownRenderer.anchors()).containsEntry("Cas d'acceptation", "acceptance")
+                .containsEntry("Acceptance criteria", "acceptance");
+    }
+}

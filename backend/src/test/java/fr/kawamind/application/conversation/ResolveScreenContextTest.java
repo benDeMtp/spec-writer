@@ -79,6 +79,16 @@ class ResolveScreenContextTest {
     }
 
     @Test
+    void storyTechniqueDiteDansLeLibelle() {
+        Session s = w.generatedSession();
+        w.sessions.save(s.withNature(fr.kawamind.domain.session.StoryNature.TECHNICAL, T), Questionnaire.empty());
+
+        ResolveScreenContext.ScreenContext c = resolve.resolve(Project.DEFAULT_ID, ScreenRef.story(s.id()), 100_000);
+
+        assertThat(c.label()).isEqualTo("Story technique · " + s.name());
+    }
+
+    @Test
     void storyPasEncoreRedigeeTexteDuTicketSinonLeBesoin() {
         Session plain = Session.start(w.ids.next(), Project.DEFAULT_ID, Need.of(JiraWorld.NEED), "Salles", T);
         w.sessions.save(plain, Questionnaire.empty());

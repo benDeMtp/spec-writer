@@ -73,7 +73,7 @@ public class LangChainLlmClient implements LlmClient {
     @Override
     public DraftSpecification generateSpecification(GenerationRequest request) {
         String user = UserMessages.generation(request.need(), request.language(), request.answers(),
-                request.correction(), request.knowledge());
+                request.correction(), request.knowledge(), request.nature());
         return AiCalls.call(drafting, () -> specification.generate(user, LlmSchemas.params(LlmSchemas.SPECIFICATION)));
     }
 
@@ -87,21 +87,21 @@ public class LangChainLlmClient implements LlmClient {
     @Override
     public DraftSpecification editSpecification(EditRequest request) {
         String user = UserMessages.edit(request.need(), request.language(), request.answers(), request.currentMarkdown(),
-                request.instruction(), request.correction(), request.knowledge());
+                request.instruction(), request.correction(), request.knowledge(), request.nature());
         return AiCalls.call(drafting, () -> specification.edit(user, LlmSchemas.params(LlmSchemas.SPECIFICATION)));
     }
 
     @Override
     public DraftSpecification mergeConflict(MergeRequest request) {
         String user = UserMessages.merge(request.need(), request.language(), request.answers(), request.localMarkdown(),
-                request.jiraMarkdown(), request.correction(), request.knowledge());
+                request.jiraMarkdown(), request.correction(), request.knowledge(), request.nature());
         return AiCalls.call(drafting, () -> specification.merge(user, LlmSchemas.params(LlmSchemas.SPECIFICATION)));
     }
 
     @Override
     public DraftSpecification structureImportedText(StructureImportRequest request) {
         String user = UserMessages.structure(request.text(), request.language(), request.correction(),
-                request.knowledge());
+                request.knowledge(), request.nature());
         return AiCalls.call(drafting, () -> specification.structure(user, LlmSchemas.params(LlmSchemas.SPECIFICATION)));
     }
 

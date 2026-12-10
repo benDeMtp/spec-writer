@@ -190,18 +190,20 @@ public final class LlmOutputs {
         }
         List<ProposedTask> tasks = new ArrayList<>();
         for (TaskDto t : dto.tasks()) {
-            if (t == null || blank(t.title()) || blank(t.outcome()) || blank(t.basisRef())) {
+            if (t == null || blank(t.title()) || blank(t.outcome()) || t.basisKind() == null) {
                 throw new IllegalArgumentException("tâche incomplète");
             }
             BasisKind kind = BasisKind.valueOf(t.basisKind());
-            if (kind == BasisKind.NONE) {
+            // NONE (030, R9) : story sans module ni cas d'usage ; la référence éventuelle est ignorée
+            if (kind != BasisKind.NONE && blank(t.basisRef())) {
                 throw new IllegalArgumentException("base absente");
             }
             List<Integer> deps = t.dependsOn() == null ? List.of() : t.dependsOn();
             if (deps.stream().anyMatch(java.util.Objects::isNull)) {
                 throw new IllegalArgumentException("préalable vide");
             }
-            tasks.add(new ProposedTask(t.title(), t.outcome(), new Basis(kind, t.basisRef()), deps, false));
+            Basis basis = kind == BasisKind.NONE ? Basis.NONE : new Basis(kind, t.basisRef());
+            tasks.add(new ProposedTask(t.title(), t.outcome(), basis, deps, false));
         }
         return new ProposedTasks(tasks);
     }

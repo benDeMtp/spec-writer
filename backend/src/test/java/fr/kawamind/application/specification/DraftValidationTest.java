@@ -1,5 +1,7 @@
 package fr.kawamind.application.specification;
 
+import fr.kawamind.domain.specification.TraceabilityValidator;
+import fr.kawamind.domain.session.StoryNature;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.kawamind.domain.knowledge.KnowledgeKind;
@@ -157,5 +159,76 @@ class DraftValidationTest {
             assertThat(d.interpretation().title()).isEqualTo("Notes de frais");
             assertThat(d.interpretation().origin()).isEqualTo(fr.kawamind.domain.knowledge.SourceOrigin.CONFLUENCE);
         });
+    }
+
+    // 030 : rédaction selon la nature de la story
+
+    static DraftSpecification bare(DraftScenario... scenarios) {
+        return new DraftSpecification("Migration de la CD", "Réalisé : modules A et B. Reste : module C.",
+                List.of(), List.of(scenarios), List.of(), List.of());
+    }
+
+    static DraftScenario acceptance() {
+        return new DraftScenario(-1, "Déploiement vérifié", "NOMINAL", "équipe de livraison", List.of(),
+                List.of("je lance le pipeline"), List.of("le module est déployé"), false);
+    }
+
+    @Test
+    void storyTechniqueSansUseCaseAccepteeDuPremierCoup() {
+        List<String> corrections = new ArrayList<>();
+        SpecificationContent content = DraftValidation.produce(c -> {
+            corrections.add(c);
+            return bare(acceptance());
+        }, List.of(), Language.FR, ErrorCode.LLM_INVALID_OUTPUT, ProjectKnowledge.EMPTY, DraftValidation.Discussion.NONE,
+                StoryNature.TECHNICAL);
+
+        assertThat(corrections).containsExactly((String) null);
+        assertThat(content.useCases()).isEmpty();
+        assertThat(content.scenarios()).extracting(sc -> sc.code()).containsExactly("SC-00-01");
+    }
+
+    @Test
+    void storyTechniqueLesUseCasesRetiresNeSontPasRedemandes() {
+        List<String> corrections = new ArrayList<>();
+        SpecificationContent content = DraftValidation.produce(c -> {
+            corrections.add(c);
+            return bare();
+        }, List.of(), Language.FR, ErrorCode.LLM_INVALID_OUTPUT, ProjectKnowledge.EMPTY, DISCUSSION,
+                StoryNature.TECHNICAL);
+
+        assertThat(corrections).containsExactly((String) null);
+        assertThat(content.useCases()).isEmpty();
+    }
+
+    @Test
+    void storyFonctionnelleSansUseCaseProposeDeLaPasserEnTechnique() {
+        List<String> corrections = new ArrayList<>();
+        Assertions.assertThatThrownBy(() -> DraftValidation.produce(c -> {
+            corrections.add(c);
+            return bare();
+        }, List.of(), Language.FR, ErrorCode.LLM_INVALID_OUTPUT, ProjectKnowledge.EMPTY, DraftValidation.Discussion.NONE,
+                StoryNature.FUNCTIONAL))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.code()).isEqualTo(ErrorCode.USE_CASE_REQUIRED));
+        assertThat(corrections).hasSize(DraftValidation.MAX_ATTEMPTS);
+        assertThat(ErrorCode.USE_CASE_REQUIRED.status()).isEqualTo(422);
+        assertThat(ErrorCode.USE_CASE_REQUIRED.defaultMessage()).contains("story technique");
+    }
+
+    @Test
+    void lesAutresEchecsGardentLeurCode() {
+        Assertions.assertThatThrownBy(() -> DraftValidation.produce(c -> bare(new DraftScenario(-1, "", "NOMINAL", " ",
+                List.of(), List.of(), List.of(), false)), List.of(), Language.FR, ErrorCode.LLM_INVALID_OUTPUT,
+                ProjectKnowledge.EMPTY, DraftValidation.Discussion.NONE, StoryNature.TECHNICAL))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.code()).isEqualTo(ErrorCode.LLM_INVALID_OUTPUT));
+    }
+
+    @Test
+    void lesRaisonsDuRefusSontJournaliseesSansTexteDuBesoin() {
+        List<String> logged = DraftValidation.loggedReasons(new fr.kawamind.domain.specification.StructureViolations(
+                List.of("SC-00-01 : « En tant que » est obligatoire", TraceabilityValidator.USE_CASE_REQUIRED)));
+        assertThat(logged).containsExactly("SC-00-01 : « En tant que » est obligatoire",
+                TraceabilityValidator.USE_CASE_REQUIRED);
     }
 }

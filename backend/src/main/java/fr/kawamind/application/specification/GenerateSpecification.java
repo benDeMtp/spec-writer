@@ -113,17 +113,19 @@ public class GenerateSpecification {
         List<QuestionAndAnswer> answers = DraftValidation.answers(treated);
         ProjectKnowledge used = knowledge.forSpecification(session, answers);
         String fingerprint = InputFingerprint.of(session.need().text(), treated, toolVersion, session.language(),
-                used.fingerprint());
+                used.fingerprint(), session.nature());
         var existing = versions.findByFingerprint(sessionId, fingerprint);
         if (existing.isPresent()) {
             return new Generated(existing.get(), true);
         }
         consent.requireGranted(ConsentService.COPILOT);
 
-        GenerationRequest request = new GenerationRequest(session.need().text(), session.language(), answers, null, used);
+        GenerationRequest request = new GenerationRequest(session.need().text(), session.language(), answers, null, used,
+                session.nature());
         SpecificationContent content = DraftValidation.produce(
                 correction -> llm.generateSpecification(correction == null ? request : request.withCorrection(correction)),
-                treated, session.language(), ErrorCode.LLM_INVALID_OUTPUT, used);
+                treated, session.language(), ErrorCode.LLM_INVALID_OUTPUT, used, DraftValidation.Discussion.NONE,
+                session.nature());
         // 013 : les modules à vérifier deviennent des hypothèses, numérotées après celles du LLM
         PerimeterSnapshot perimeter = perimeters == null ? null : perimeters.snapshot(sessionId).orElse(null);
         if (perimeter != null) {

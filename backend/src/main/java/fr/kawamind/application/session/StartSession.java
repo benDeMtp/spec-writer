@@ -1,5 +1,6 @@
 package fr.kawamind.application.session;
 
+import fr.kawamind.domain.session.StoryNature;
 import fr.kawamind.application.attachment.AttachmentDrafts;
 import fr.kawamind.application.knowledge.SessionKnowledge;
 import fr.kawamind.domain.project.Project;
@@ -112,9 +113,20 @@ public class StartSession {
      * démarrage échoue, la session et ses documents sont supprimés, et les brouillons restent.
      */
     public SessionSnapshot run(String needText, String name, Project project, List<UUID> attachmentIds) {
+        return run(needText, name, project, attachmentIds, StoryNature.FUNCTIONAL);
+    }
+
+    /** 030 (R11) : nature choisie sur la page Besoin. */
+    public SessionSnapshot run(String needText, String name, List<UUID> attachmentIds, StoryNature nature) {
+        return run(needText, name, CurrentProject.resolve(projects), attachmentIds, nature);
+    }
+
+    public SessionSnapshot run(String needText, String name, Project project, List<UUID> attachmentIds,
+            StoryNature nature) {
         Need need = Need.of(needText);
         List<AttachmentDraft> joined = drafts == null ? List.of() : drafts.get(attachmentIds);
-        Session session = Session.start(ids.next(), project.id(), need, name, clock.now());
+        Session session = Session.start(ids.next(), project.id(), need, name,
+                nature == null ? StoryNature.FUNCTIONAL : nature, clock.now());
         consent.requireGranted(ConsentService.COPILOT);
         if (joined.isEmpty()) {
             return start(session, project);

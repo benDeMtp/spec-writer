@@ -86,6 +86,15 @@ class AgentFeaturesTest {
         assertThat(get.run("Claude Code", ready.id()).written()).isTrue();
     }
 
+    /** 030 (R12) : la nature de la story est donnée à l'agent. */
+    @Test
+    void laNatureEstDonneeALAgent() {
+        assertThat(get.run("Claude Code", ready.id()).nature()).isEqualTo(fr.kawamind.domain.session.StoryNature.FUNCTIONAL);
+        w.sessions.save(w.sessions.find(ready.id()).orElseThrow()
+                .withNature(fr.kawamind.domain.session.StoryNature.TECHNICAL, T), fr.kawamind.domain.question.Questionnaire.empty());
+        assertThat(get.run("Claude Code", ready.id()).nature()).isEqualTo(fr.kawamind.domain.session.StoryNature.TECHNICAL);
+    }
+
     @Test
     void contenuIdentiqueALExportAvecLaConnaissanceEnregistree() {
         w.projects.save(w.projects.find(Project.DEFAULT_ID).orElseThrow()

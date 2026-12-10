@@ -145,4 +145,40 @@ class TaskResourceIT {
         api().post(base + "/" + taskId + "/release").then().statusCode(409)
                 .body("code", org.hamcrest.Matchers.equalTo("TASK_NOT_READY"));
     }
+
+    /**
+     * 030 (T030) : une story technique sans use case ni module passe par la suite de l'outil, sans
+     * rubrique vide ni demande de use case : export, aperçu Jira, tâches (base NONE), séance.
+     */
+    @Test
+    void storyTechniqueSansUseCaseExportApercuTachesEtSeance() {
+        String id = api().body(Map.of("need", SessionResourceIT.NEED + " IT-TECH", "nature", "TECHNICAL"))
+                .post("/api/sessions").then().statusCode(201).extract().path("id");
+        api().post("/api/sessions/" + id + "/conclude").then().statusCode(200);
+        api().post("/api/sessions/" + id + "/versions").then().statusCode(201);
+
+        String markdown = api().get("/api/sessions/" + id + "/versions/1/export").then().statusCode(200).extract()
+                .asString();
+        org.assertj.core.api.Assertions.assertThat(markdown).contains("## Cas d'acceptation")
+                .doesNotContain("## Use cases").doesNotContain("## Scénarios");
+
+        link(id);
+        String wiki = api().body(Map.of("versionNumber", 1)).post("/api/sessions/" + id + "/jira/preview").then()
+                .statusCode(200).extract().path("descriptionWiki");
+        org.assertj.core.api.Assertions.assertThat(wiki).doesNotContain("Use cases");
+
+        String none = "{\"title\":\"%s\",\"outcome\":\"Résultat %s\",\"basisKind\":\"NONE\",\"basisRef\":\"\",\"dependsOn\":[]}";
+        QuarkusMock.installMockForType(new ScriptedChatModel().then("propose-tasks", List.of("<exigence code="),
+                "{\"tasks\":[" + none.formatted("A", "A") + "," + none.formatted("B", "B") + ","
+                        + none.formatted("C", "C") + "]}"), ChatModel.class);
+        api().post("/api/sessions/" + id + "/tasks/proposal").then().statusCode(200)
+                .body("basis", org.hamcrest.Matchers.equalTo("REQUIREMENTS"))
+                .body("tasks.basis.kind", org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.equalTo("NONE")));
+        api().delete("/api/sessions/" + id + "/tasks/proposal").then().statusCode(204);
+
+        String interview = api().body(Map.of()).post("/api/sessions/" + id + "/interviews").then().statusCode(201)
+                .body("stops.kind", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("USE_CASE")))
+                .body("stops.kind", org.hamcrest.Matchers.hasItem("SCENARIO")).extract().path("id");
+        api().post("/api/interviews/" + interview + "/finish").then().statusCode(204);
+    }
 }

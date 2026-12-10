@@ -83,6 +83,21 @@ class TasksAiTest {
     }
 
     @Test
+    void sansModuleNiCasDUsageLesExigencesSontEnvoyeesEtLaBaseNoneAcceptee() {
+        String none = "{\"tasks\":[" + task("A", "NONE", "", "[]") + "," + task("B", "NONE", "", "[0]") + ","
+                + task("C", "NONE", "", "[]") + "]}";
+        ScriptedChatModel model = new ScriptedChatModel().then("propose-tasks",
+                List.of("<exigence code=\"RT-01\">", "<details>"), none);
+        QuarkusMock.installMockForType(model, ChatModel.class);
+        ProposedTasks tasks = llm.proposeTasks(new TaskProposalRequest(Language.FR, "Migrer la CD", "Vers GitLab CI.",
+                List.of(), List.of(), List.of(), TaskProposal.Bounds.forExisting(0),
+                List.of(new TaskProposalRequest.RequirementRef("RT-01", "Les modules sont déployés par Helm.")),
+                "Réalisé : la CI."));
+        assertThat(tasks.tasks()).extracting(t -> t.basis()).containsOnly(Basis.NONE);
+        assertThat(model.received().get(0).user()).doesNotContain("<cas-usage");
+    }
+
+    @Test
     void troisReponsesHorsBornesDonnentUneErreur() {
         ScriptedChatModel model = new ScriptedChatModel();
         String one = "{\"tasks\":[" + task("A", "USE_CASE", "UC-01", "[]") + "]}";

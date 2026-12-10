@@ -17,6 +17,7 @@ import fr.kawamind.domain.port.LinkedTicketRepository;
 import fr.kawamind.domain.port.SessionRepository;
 import fr.kawamind.domain.port.SpecificationRepository;
 import fr.kawamind.domain.session.Session;
+import fr.kawamind.domain.session.StoryNature;
 import fr.kawamind.domain.specification.SpecificationVersion;
 import java.util.Comparator;
 import java.util.List;
@@ -166,7 +167,9 @@ public class ResolveScreenContext {
 
     private String storyLabel(Session s) {
         String key = linked.findBySession(s.id()).map(LinkedJiraTicket::issueKey).orElse(null);
-        return key == null ? "Story · " + s.name() : "Story " + key + " · " + s.name();
+        // 030 (R12) : l'agent sait qu'une story technique peut n'avoir ni use case ni scénario
+        String story = s.nature() == StoryNature.TECHNICAL ? "Story technique" : "Story";
+        return key == null ? story + " · " + s.name() : story + " " + key + " · " + s.name();
     }
 
     private static String versionLabel(Session s, int number) {

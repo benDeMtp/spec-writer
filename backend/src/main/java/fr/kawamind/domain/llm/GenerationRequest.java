@@ -1,5 +1,6 @@
 package fr.kawamind.domain.llm;
 
+import fr.kawamind.domain.session.StoryNature;
 import fr.kawamind.domain.knowledge.ProjectKnowledge;
 import fr.kawamind.domain.session.Language;
 import java.util.List;
@@ -10,12 +11,18 @@ import java.util.List;
  * du projet (research.md R24 de 002), vide s'il n'en a pas.
  */
 public record GenerationRequest(String need, Language language, List<QuestionAndAnswer> answers, String correction,
-        ProjectKnowledge knowledge) {
+        ProjectKnowledge knowledge, StoryNature nature) {
 
     public GenerationRequest {
         answers = List.copyOf(answers);
         correction = correction == null ? "" : correction;
         knowledge = knowledge == null ? ProjectKnowledge.EMPTY : knowledge;
+        nature = nature == null ? StoryNature.FUNCTIONAL : nature;
+    }
+
+    public GenerationRequest(String need, Language language, List<QuestionAndAnswer> answers, String correction,
+            ProjectKnowledge knowledge) {
+        this(need, language, answers, correction, knowledge, StoryNature.FUNCTIONAL);
     }
 
     public GenerationRequest(String need, Language language, List<QuestionAndAnswer> answers, String correction) {
@@ -27,6 +34,6 @@ public record GenerationRequest(String need, Language language, List<QuestionAnd
     }
 
     public GenerationRequest withCorrection(String newCorrection) {
-        return new GenerationRequest(need, language, answers, newCorrection, knowledge);
+        return new GenerationRequest(need, language, answers, newCorrection, knowledge, nature);
     }
 }
