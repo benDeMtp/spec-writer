@@ -277,7 +277,7 @@ préparer une séance, ouvrir `get_feature` : rien ne réclame de use case.
   2. `./mvnw -B verify -DskipDependencyCheck` (JaCoCo, ArchUnit, SpotBugs, PMD, front) ;
   3. E2E sur le jar.
 - [X] T038 Relever les écarts à l'implémentation en fin de ce fichier.
-- [ ] T039 Évaluation LLM (`./mvnw -pl backend verify -Peval`), **avec l'accord du mainteneur**,
+- [X] T039 Évaluation LLM (`./mvnw -pl backend verify -Peval`), **avec l'accord du mainteneur**,
   puis `ci/check-eval.sh` et commit de `last-run.json`.
 
 ## Dependencies & Execution Order

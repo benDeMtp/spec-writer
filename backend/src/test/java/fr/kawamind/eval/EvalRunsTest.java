@@ -3,8 +3,11 @@ package fr.kawamind.eval;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.kawamind.domain.session.StoryNature;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** 030 (T033, R13) : métrique des stories techniques et scénarios facultatifs. */
 class EvalRunsTest {
@@ -31,5 +34,12 @@ class EvalRunsTest {
         assertThat(run(1, StoryNature.TECHNICAL, 0, 0, null).countedScenarios()).isZero();
         assertThat(run(1, StoryNature.FUNCTIONAL, 0, 0, null).countedScenarios()).isEqualTo(1);
         assertThat(run(1, StoryNature.TECHNICAL, 0, 0, "LLM_INVALID_OUTPUT").countedScenarios()).isEqualTo(1);
+    }
+
+    @Test
+    void sansFichierNatureLeCasEstFonctionnel(@TempDir Path dir) throws Exception {
+        assertThat(EvalRuns.natureOf(dir)).isEqualTo(StoryNature.FUNCTIONAL);
+        Files.writeString(dir.resolve("nature"), "TECHNICAL\n");
+        assertThat(EvalRuns.natureOf(dir)).isEqualTo(StoryNature.TECHNICAL);
     }
 }

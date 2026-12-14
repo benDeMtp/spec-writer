@@ -273,8 +273,7 @@ public final class EvalRuns {
         String name = dir.getFileName().toString();
         String need = read(dir.resolve("need.md"));
         String reference = read(dir.resolve("expected.md"));
-        String natureFile = read(dir.resolve("nature")).strip();
-        StoryNature nature = natureFile.isEmpty() ? StoryNature.FUNCTIONAL : StoryNature.valueOf(natureFile);
+        StoryNature nature = natureOf(dir);
         int useCases = 0;
         InMemorySessions sessions = new InMemorySessions();
         InMemoryConsents consents = new InMemoryConsents();
@@ -508,6 +507,12 @@ public final class EvalRuns {
 
     private static double round(double value) {
         return Math.round(value * 10_000) / 10_000.0;
+    }
+
+    /** Nature du cas (030) : fichier {@code nature} facultatif, fonctionnelle sans lui. */
+    static StoryNature natureOf(Path dir) {
+        Path file = dir.resolve("nature");
+        return Files.exists(file) ? StoryNature.valueOf(read(file).strip()) : StoryNature.FUNCTIONAL;
     }
 
     static String read(Path file) {
