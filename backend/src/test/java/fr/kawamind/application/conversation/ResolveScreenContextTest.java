@@ -18,6 +18,7 @@ import fr.kawamind.domain.session.Session;
 import fr.kawamind.support.InMemoryKnowledgeIndex;
 import fr.kawamind.support.JiraWorld;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
@@ -76,6 +77,29 @@ class ResolveScreenContextTest {
 
         assertThat(c.label()).isEqualTo("Story AUR-7 · " + s.name());
         assertThat(c.sources()).allSatisfy(f -> assertThat(f.ref()).startsWith("spec:" + s.id() + "@v1#"));
+    }
+
+    /** 031 (FR-008) : le sprint en cours de la story est dit dans son libellé. */
+    @Test
+    void sprintEnCoursDitDansLeLibelle() {
+        Session s = w.generatedSession();
+        w.link(s, "AUR-7", "Description");
+        fr.kawamind.support.InMemoryProjectSprints sprints = new fr.kawamind.support.InMemoryProjectSprints();
+        sprints.replace(Project.DEFAULT_ID, new fr.kawamind.domain.sprint.SprintSnapshot(
+                fr.kawamind.domain.sprint.SprintOutcome.AVAILABLE,
+                List.of(new fr.kawamind.domain.sprint.Sprint(412, 7, "Sprint 48", null, null)),
+                java.util.Map.of(412L, java.util.Set.of("AUR-7")), T));
+        resolve.withSprints(sprints);
+
+        assertThat(resolve.resolve(Project.DEFAULT_ID, ScreenRef.story(s.id()), 100_000).label())
+                .isEqualTo("Story AUR-7 · " + s.name() + " (sprint en cours : Sprint 48)");
+        assertThat(resolve.label(Project.DEFAULT_ID, ScreenRef.story(s.id())).label())
+                .endsWith("(sprint en cours : Sprint 48)");
+
+        sprints.replace(Project.DEFAULT_ID, new fr.kawamind.domain.sprint.SprintSnapshot(
+                fr.kawamind.domain.sprint.SprintOutcome.AVAILABLE, List.of(), java.util.Map.of(), T));
+        assertThat(resolve.resolve(Project.DEFAULT_ID, ScreenRef.story(s.id()), 100_000).label())
+                .isEqualTo("Story AUR-7 · " + s.name());
     }
 
     @Test

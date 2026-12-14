@@ -50,7 +50,14 @@ final class SessionViews {
      */
     record SessionSummary(UUID id, String name, String state, Instant updatedAt, Integer latestVersion,
             String jiraKey, boolean readable, String implementationStatus, PendingPoints pending, boolean written,
-            String stage, String nextAction, Instant lastActivityAt, String nature) {
+            String stage, String nextAction, Instant lastActivityAt, String nature,
+            fr.kawamind.domain.sprint.SprintRef sprint) {
+
+        /** 031 (R7) : la story liée à un ticket d'un sprint actif porte ce sprint. */
+        SessionSummary withSprint(fr.kawamind.domain.sprint.SprintRef active) {
+            return new SessionSummary(id, name, state, updatedAt, latestVersion, jiraKey, readable,
+                    implementationStatus, pending, written, stage, nextAction, lastActivityAt, nature, active);
+        }
     }
 
     /** Statut d'implémentation (FR-026) ; {@code evolvedFromSessionId} : spécification d'origine d'une évolution. */
@@ -126,7 +133,8 @@ final class SessionViews {
                 false, status, true);
         return new SessionSummary(s.id(), s.name(), s.state().name(), s.updatedAt(),
                 latestVersion == 0 ? null : latestVersion, ticket == null ? null : ticket.issueKey(), true, status.name(),
-                null, latestVersion > 0, p.stage().name(), p.nextAction().name(), s.updatedAt(), s.nature().name());
+                null, latestVersion > 0, p.stage().name(), p.nextAction().name(), s.updatedAt(), s.nature().name(),
+                null);
     }
 
     /**
@@ -141,7 +149,7 @@ final class SessionViews {
         return new SessionSummary(s.id(), s.name(), s.state() == null ? null : s.state().name(), s.updatedAt(),
                 e.latestVersion() == 0 ? null : e.latestVersion(), ticket == null ? null : ticket.issueKey(), s.readable(),
                 s.implementationStatus().name(), pending, e.latestVersion() > 0, p.stage().name(), p.nextAction().name(),
-                e.lastActivityAt(), s.nature().name());
+                e.lastActivityAt(), s.nature().name(), null);
     }
 
     static LinkedTicketView ticket(LinkedJiraTicket t) {

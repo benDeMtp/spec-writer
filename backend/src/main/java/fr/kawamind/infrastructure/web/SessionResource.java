@@ -32,10 +32,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /** {@code /api/sessions} : besoin, questionnaire et conclusion (contracts/openapi.yaml, US2). */
 @Path("/api/sessions")
@@ -86,6 +83,8 @@ public class SessionResource {
     @Inject
     ManageSessions manageSessions;
     @Inject
+    StorySummaries summaries;
+    @Inject
     MoveSession moveSession;
     @Inject
     ChangeStatus changeStatus;
@@ -100,18 +99,7 @@ public class SessionResource {
 
     @GET
     public List<SessionViews.SessionSummary> list() {
-        Map<UUID, LinkedJiraTicket> linked = tickets.all().stream()
-                .collect(Collectors.toMap(LinkedJiraTicket::sessionId, Function.identity()));
-        java.util.Set<UUID> lost = lostLinks.sessions();
-        // 027 : la liste est déjà triée par dernière activité ; le ticket modifié n'est lu que pour une
-        // story liée sans version (026), la seule à le signaler avant la poussée
-        return manageSessions.list().stream().map(e -> {
-            UUID id = e.session().id();
-            LinkedJiraTicket ticket = linked.get(id);
-            boolean changed = ticket != null && e.latestVersion() == 0 && refreshImportedText.changed(id, ticket);
-            return SessionViews.summary(e, ticket, e.session().readable() && e.latestVersion() > 0
-                    ? prepareInterview.pending(id).orElse(null) : null, changed, lost.contains(id));
-        }).toList();
+        return summaries.all();
     }
 
     @PATCH

@@ -64,6 +64,12 @@ final class JqlBuilder {
         return "project = " + projectKey + " AND key in (" + String.join(", ", keys) + ") ORDER BY key ASC";
     }
 
+    /** Les tickets du projet, sans ordre : filtre des tickets d'un sprint (031, research R1). */
+    static String project(String projectKey) {
+        requireProject(projectKey);
+        return "project = " + projectKey;
+    }
+
     /** Tous les tickets du projet, par clé, pour en lister les clés. */
     static String allKeys(String projectKey) {
         requireProject(projectKey);
