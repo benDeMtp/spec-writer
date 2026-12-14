@@ -1,7 +1,14 @@
 # spec-writer
 
 Outil local de rédaction de spécifications : front Angular 22, backend Quarkus 4 (Java 25), SQLite.
-La feature en cours est `specs/032-statut-story-non-redigee/` (statut d'implémentation
+La feature en cours est `specs/031-sprint-en-cours/` (sprints actifs lus par l'API Agile de Jira à
+chaque synchronisation Jira, port `SprintReader` sur `JiraRestClient`, état remplacé dans les tables
+V42 `project_sprint`, `ticket_sprint` et `project_sprint_read` (`ProjectSprints`), 404 → `NO_AGILE`,
+403 ou aucun tableau → `NO_BOARD`, autre erreur → `SPRINTS_UNREADABLE` non bloquante, état gardé ;
+rubrique « Sprint en cours » de l'accueil par `CurrentSprint` et `GET /api/projects/{id}/sprint`,
+rangs `SprintRank` ; champ `sprint` de `GET /api/sessions` et de la vue Jira, filtre `sprint=true`,
+case partagée par les deux onglets dans `sessionStorage` ; sprint donné à `get_feature` et au
+contexte d'écran), après `specs/032-statut-story-non-redigee/` (statut d'implémentation
 changé depuis la page d'une story sans version par le composant partagé `sw-implementation-status` ;
 `StartQuestioning` et `RefreshImportedText` gardés par `SpecificationLock`), après
 `specs/030-story-technique/` (nature d'une story, `StoryNature` sur `Session`,

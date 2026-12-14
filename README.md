@@ -292,6 +292,33 @@ changent pas.
 La page **Stories** filtre par nature et marque les stories techniques d'un badge. Sur une story
 technique sans use case ni module, les tâches sont découpées d'après les exigences et les détails.
 
+### Sprint en cours
+
+À chaque synchronisation Jira, automatique comme manuelle, l'outil lit les sprints actifs du projet
+par l'API Agile de Jira Software. Il lit ses tableaux Scrum, puis leurs sprints actifs, puis les
+tickets du projet dans chacun. Il n'a pas besoin de droits de plus que pour lire les tickets.
+
+- L'accueil commence par la rubrique **Sprint en cours**. Elle donne le nom de chaque sprint actif
+  et sa date de fin, puis ses tickets du premier niveau dans le périmètre du projet. L'ordre est le
+  suivant :
+  1. les tickets à importer, avec **Importer** ;
+  2. les stories pas encore rédigées ;
+  3. les stories qui attendent une action de votre part ;
+  4. les autres stories ;
+  5. les tickets terminés, en fin de liste.
+
+  Chaque ticket a son étape et l'action qui le fait avancer. La rubrique dit quand aucun sprint
+  n'est en cours, quand Jira ne gère pas les sprints (sans Jira Software) ou quand le projet n'a
+  pas de tableau Scrum.
+- Les deux onglets de la page **Stories** ont une case **Sprint en cours**, partagée entre eux et
+  gardée le temps de la session du navigateur. Les stories et les tickets du sprint portent un
+  badge au nom du sprint. Sans sprint actif, la case est désactivée et l'outil dit pourquoi.
+- Si Jira ne répond pas pendant la lecture des sprints, la synchronisation continue. Le bilan
+  signale « Les sprints du projet n'ont pas pu être lus ». L'accueil garde alors le dernier sprint
+  lu, avec sa date de lecture.
+- L'agent et les agents de code (`get_feature`, champ `sprint`) savent si la story est dans le
+  sprint en cours.
+
 ## Converser avec l'agent
 
 ### L'agent sur chaque écran
