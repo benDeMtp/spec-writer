@@ -1,5 +1,6 @@
 package fr.kawamind.domain.port;
 
+import fr.kawamind.domain.session.StoryNature;
 import fr.kawamind.domain.sources.ModuleCorrection;
 import fr.kawamind.domain.sources.PerimeterSnapshot;
 import fr.kawamind.domain.conversation.CitedSource;
@@ -88,13 +89,21 @@ public interface ConversationLlm {
      */
     record ReviseRequest(Language language, String need, List<QuestionAndAnswer> answers, String currentMarkdown,
             ProjectKnowledge knowledge, String memory, List<DiscussionLine> discussion, List<CitedSource> cited,
-            String correction, PerimeterSnapshot perimeter) {
+            String correction, PerimeterSnapshot perimeter, StoryNature nature) {
 
         public ReviseRequest {
             answers = List.copyOf(answers);
             discussion = List.copyOf(discussion);
             cited = List.copyOf(cited);
             knowledge = knowledge == null ? ProjectKnowledge.EMPTY : knowledge;
+            nature = nature == null ? StoryNature.FUNCTIONAL : nature;
+        }
+
+        public ReviseRequest(Language language, String need, List<QuestionAndAnswer> answers, String currentMarkdown,
+                ProjectKnowledge knowledge, String memory, List<DiscussionLine> discussion, List<CitedSource> cited,
+                String correction, PerimeterSnapshot perimeter) {
+            this(language, need, answers, currentMarkdown, knowledge, memory, discussion, cited, correction, perimeter,
+                    StoryNature.FUNCTIONAL);
         }
 
         /** Sans périmètre analysé (013) : les modules ne se corrigent pas. */
@@ -106,7 +115,7 @@ public interface ConversationLlm {
 
         public ReviseRequest withCorrection(String newCorrection) {
             return new ReviseRequest(language, need, answers, currentMarkdown, knowledge, memory, discussion, cited,
-                    newCorrection, perimeter);
+                    newCorrection, perimeter, nature);
         }
     }
 

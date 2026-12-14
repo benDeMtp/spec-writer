@@ -69,7 +69,10 @@ public class ProposeTasks {
         TaskProposalRequest request = new TaskProposalRequest(session.language(), content.title(), content.summary(),
                 content.useCases().stream().map(u -> new TaskProposalRequest.UseCaseRef(u.code(), u.title(), u.goal()))
                         .toList(), modules, existing.stream().map(SpecTask::title).toList(),
-                TaskProposal.Bounds.forExisting(existing.size()));
+                TaskProposal.Bounds.forExisting(existing.size()),
+                content.requirements().stream()
+                        .map(q -> new TaskProposalRequest.RequirementRef(q.code(), q.statement())).toList(),
+                content.details());
         ProposedTasks proposed;
         try {
             proposed = llm.proposeTasks(request);

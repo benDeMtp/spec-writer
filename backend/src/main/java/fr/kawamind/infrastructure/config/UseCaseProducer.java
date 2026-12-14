@@ -83,11 +83,13 @@ import fr.kawamind.application.knowledge.SynchronizeKnowledge;
 import fr.kawamind.application.project.CheckJiraProjectKey;
 import fr.kawamind.application.project.CreateProject;
 import fr.kawamind.application.project.DeleteProject;
+import fr.kawamind.application.project.ManageTechnicalIssueTypes;
 import fr.kawamind.application.project.MoveSession;
 import fr.kawamind.application.project.SelectCurrentProject;
 import fr.kawamind.application.project.UpdateProject;
 import fr.kawamind.application.search.UnifiedSearch;
 import fr.kawamind.application.session.AnswerQuestion;
+import fr.kawamind.application.session.ChangeStoryNature;
 import fr.kawamind.application.session.ChangeStatus;
 import fr.kawamind.application.session.ConcludeQuestionnaire;
 import fr.kawamind.application.session.EvolveSpecification;
@@ -175,6 +177,7 @@ import fr.kawamind.domain.port.SettingsRepository;
 import fr.kawamind.domain.port.SpecificationDiscussionRepository;
 import fr.kawamind.domain.port.SpecificationRepository;
 import fr.kawamind.domain.port.TaskWorkflowRepository;
+import fr.kawamind.domain.port.TechnicalIssueTypesRepository;
 import fr.kawamind.domain.port.TextDiff;
 import fr.kawamind.domain.port.TicketLabels;
 import fr.kawamind.domain.port.TicketLinkRepository;
@@ -815,6 +818,12 @@ public class UseCaseProducer {
         return new MoveSession(sessions, projects, clock);
     }
 
+    @Produces
+    @ApplicationScoped
+    ChangeStoryNature changeStoryNature(SessionRepository sessions, ClockPort clock) {
+        return new ChangeStoryNature(sessions, clock);
+    }
+
     // ---------- Recherche et Jira (User Story 6) ----------
 
     @Produces
@@ -931,9 +940,9 @@ public class UseCaseProducer {
     ImportJiraIssue importJiraIssue(IssueTracker tracker, JiraAccess jira, WikiMarkup markup, LlmClient llm,
             ConsentPolicy consent, SessionRepository sessions, ProjectRepository projects, SpecificationRepository versions,
             LinkedTicketRepository tickets, ClockPort clock, IdGenerator ids, @Drafting SessionKnowledge knowledge,
-            JiraLabelling labelling) {
+            JiraLabelling labelling, TechnicalIssueTypesRepository technicalTypes) {
         return new ImportJiraIssue(tracker, jira, markup, llm, consent, sessions, projects, versions, tickets, clock,
-                ids, knowledge, labelling);
+                ids, knowledge, labelling, technicalTypes);
     }
 
     /** 026 (R7) : ticket modifié depuis l'import d'une story non rédigée, et reprise de son texte. */
@@ -987,6 +996,13 @@ public class UseCaseProducer {
     ManageTaskWorkflow manageTaskWorkflow(ProjectRepository projects, TaskWorkflowRepository workflows,
             ClockPort clock) {
         return new ManageTaskWorkflow(projects, workflows, clock);
+    }
+
+    @Produces
+    @ApplicationScoped
+    ManageTechnicalIssueTypes manageTechnicalIssueTypes(ProjectRepository projects,
+            TechnicalIssueTypesRepository types, JiraAccess jira, IssueTracker tracker, ClockPort clock) {
+        return new ManageTechnicalIssueTypes(projects, types, jira, tracker, clock);
     }
 
     @Produces

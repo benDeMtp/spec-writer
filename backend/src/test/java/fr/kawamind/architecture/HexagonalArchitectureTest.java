@@ -90,6 +90,16 @@ class HexagonalArchitectureTest {
             .should().dependOnClassesThat().resideInAnyPackage("fr.kawamind.infrastructure..", "fr.kawamind.application..");
 
     /** 014 (FR-017) : tout le code livré vit sous {@code fr.kawamind}, plus rien sous l'ancien nom. */
+    /** 030 (T031) : la nature d'une story est une notion du domaine ; ses règles n'en sortent pas. */
+    @ArchTest
+    static final ArchRule natureDeStoryDansLeDomaine = classes().that().haveSimpleName("StoryNature")
+            .should().resideInAPackage("fr.kawamind.domain.session");
+
+    @ArchTest
+    static final ArchRule reglesParNatureDansLeDomaine = classes()
+            .that().haveSimpleNameEndingWith("Validator").and().resideInAPackage("fr.kawamind..")
+            .should().resideInAPackage("fr.kawamind.domain..");
+
     @ArchTest
     static void toutLeCodeSousKawamind(JavaClasses analyzed) {
         JavaClasses all = new ClassFileImporter().importPath(Path.of("target/classes"));

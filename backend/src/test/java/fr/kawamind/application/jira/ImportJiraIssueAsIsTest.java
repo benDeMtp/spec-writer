@@ -26,13 +26,15 @@ class ImportJiraIssueAsIsTest {
 
     // Jira seulement : l'import tel quel ne demande pas le consentement Copilot
     final JiraWorld w = new JiraWorld().configureJira().grant(ConsentService.JIRA);
+    final fr.kawamind.support.InMemoryTechnicalIssueTypes technicalTypes =
+            new fr.kawamind.support.InMemoryTechnicalIssueTypes();
     ImportJiraIssue importer;
 
     @BeforeEach
     void setUp() {
         importer = new ImportJiraIssue(w.tracker, w.jira, w.markup, w.llm, w.policy, w.sessions, w.projects, w.versions,
                 w.tickets, w.clock, w.ids, SessionKnowledge.sheetOnly(w.projects),
-                new JiraLabelling(w.jiraLabels, w.ticketLabels, w.tracker));
+                new JiraLabelling(w.jiraLabels, w.ticketLabels, w.tracker), technicalTypes);
         w.tracker.issues.put("PAY-4", new JiraIssue("PAY-4", "Paiement en ligne", DESCRIPTION, JiraWorld.JIRA_T0));
     }
 
@@ -121,5 +123,28 @@ class ImportJiraIssueAsIsTest {
                 noJira.sessions, noJira.projects, noJira.versions, noJira.tickets, noJira.clock, noJira.ids);
         assertThatThrownBy(() -> i.asIs("PAY-4")).isInstanceOfSatisfying(DomainException.class,
                 e -> assertThat(e.code()).isEqualTo(ErrorCode.CONSENT_REQUIRED));
+    }
+
+    /** 030 (R10) : le type du ticket propose la nature ; sans réglage, la story est fonctionnelle. */
+    @Test
+    void laNatureEstProposeeDApresLeTypeDuTicket() {
+        w.tracker.issues.put("PAY-20", new JiraIssue("PAY-20", "Migrer la CD", DESCRIPTION, JiraWorld.JIRA_T0,
+                "Tâche technique"));
+        w.tracker.issues.put("PAY-21", new JiraIssue("PAY-21", "Payer en trois fois", DESCRIPTION, JiraWorld.JIRA_T0,
+                "Story"));
+        assertThat(importer.asIs("PAY-20").session().nature())
+                .isEqualTo(fr.kawamind.domain.session.StoryNature.FUNCTIONAL);
+
+        technicalTypes.save(fr.kawamind.application.project.CurrentProject.resolve(w.projects).id(),
+                fr.kawamind.domain.project.TechnicalIssueTypes.of(java.util.List.of("tâche TECHNIQUE")), JiraWorld.JIRA_T0);
+        w.tracker.issues.put("PAY-22", new JiraIssue("PAY-22", "Migrer la CI", DESCRIPTION, JiraWorld.JIRA_T0,
+                "Tâche technique"));
+        ImportJiraIssue.Imported technical = importer.asIs("PAY-22");
+        assertThat(technical.session().nature()).isEqualTo(fr.kawamind.domain.session.StoryNature.TECHNICAL);
+        assertThat(technical.ticket().issueType()).isEqualTo("Tâche technique");
+        assertThat(w.sessions.find(technical.session().id()).orElseThrow().nature())
+                .isEqualTo(fr.kawamind.domain.session.StoryNature.TECHNICAL);
+        assertThat(importer.asIs("PAY-21").session().nature())
+                .isEqualTo(fr.kawamind.domain.session.StoryNature.FUNCTIONAL);
     }
 }

@@ -50,7 +50,7 @@ final class SessionViews {
      */
     record SessionSummary(UUID id, String name, String state, Instant updatedAt, Integer latestVersion,
             String jiraKey, boolean readable, String implementationStatus, PendingPoints pending, boolean written,
-            String stage, String nextAction, Instant lastActivityAt) {
+            String stage, String nextAction, Instant lastActivityAt, String nature) {
     }
 
     /** Statut d'implémentation (FR-026) ; {@code evolvedFromSessionId} : spécification d'origine d'une évolution. */
@@ -74,7 +74,7 @@ final class SessionViews {
             String jiraKey, LinkedTicketView linkedTicket, String origin, String need, String language, Progress progress, List<QuestionView> currentBatch,
             List<QuestionView> answeredQuestions, List<String> warnings, RevisionView revision,
             ImplementationView implementation, String lostJiraIssueKey, boolean written, String ticketText,
-            boolean ticketChanged) {
+            boolean ticketChanged, String nature) {
     }
 
     /** {@code conversationId} : discussion d'une version {@code DISCUSSION}, tant qu'elle existe (011). */
@@ -126,7 +126,7 @@ final class SessionViews {
                 false, status, true);
         return new SessionSummary(s.id(), s.name(), s.state().name(), s.updatedAt(),
                 latestVersion == 0 ? null : latestVersion, ticket == null ? null : ticket.issueKey(), true, status.name(),
-                null, latestVersion > 0, p.stage().name(), p.nextAction().name(), s.updatedAt());
+                null, latestVersion > 0, p.stage().name(), p.nextAction().name(), s.updatedAt(), s.nature().name());
     }
 
     /**
@@ -141,7 +141,7 @@ final class SessionViews {
         return new SessionSummary(s.id(), s.name(), s.state() == null ? null : s.state().name(), s.updatedAt(),
                 e.latestVersion() == 0 ? null : e.latestVersion(), ticket == null ? null : ticket.issueKey(), s.readable(),
                 s.implementationStatus().name(), pending, e.latestVersion() > 0, p.stage().name(), p.nextAction().name(),
-                e.lastActivityAt());
+                e.lastActivityAt(), s.nature().name());
     }
 
     static LinkedTicketView ticket(LinkedJiraTicket t) {
@@ -191,7 +191,7 @@ final class SessionViews {
                 q.treated().stream().map(SessionViews::question).toList(), warnings,
                 new RevisionView(snapshot.revision().removed(), snapshot.revision().added()),
                 ImplementationView.of(implementation), ticket == null ? lostJiraIssueKey : null, latestVersion > 0,
-                ticket == null ? null : ticket.importedText(), latestVersion == 0 && ticketChanged);
+                ticket == null ? null : ticket.importedText(), latestVersion == 0 && ticketChanged, s.nature().name());
     }
 
     static QuestionView question(Question q) {

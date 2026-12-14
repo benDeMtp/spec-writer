@@ -206,4 +206,24 @@ class GenerateSpecificationTest {
         assertThat(fr.kawamind.domain.specification.TraceabilityValidator.validate(g.version().content(), treated)
                 .isEmpty()).isTrue();
     }
+
+    /** 030 : une story technique se rédige sans use case ; sa nature compte dans l'empreinte. */
+    @Test
+    void storyTechniqueRedigeeSansUseCaseEtNonConfondueAvecLaFonctionnelle() {
+        llm.drafts.add(valid("Réservation"));
+        generate.run(sessionId);
+        var session = sessions.find(sessionId).orElseThrow();
+        sessions.save(session.withNature(fr.kawamind.domain.session.StoryNature.TECHNICAL, clock.now()),
+                sessions.questionnaire(sessionId).orElseThrow());
+        llm.drafts.add(new DraftSpecification("Migration", "Réalisé et reste à faire.", List.of(), List.of(), List.of(),
+                List.of()));
+
+        GenerateSpecification.Generated technical = generate.run(sessionId);
+
+        assertThat(technical.reused()).isFalse();
+        assertThat(technical.version().content().useCases()).isEmpty();
+        assertThat(llm.generationRequests.getLast().nature()).isEqualTo(fr.kawamind.domain.session.StoryNature.TECHNICAL);
+        assertThat(llm.generationRequests.getFirst().nature())
+                .isEqualTo(fr.kawamind.domain.session.StoryNature.FUNCTIONAL);
+    }
 }

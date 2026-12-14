@@ -67,7 +67,8 @@ final class Tools {
         tools.add(tool("get_feature",
                 "Contenu complet d'une feature : Markdown de la dernière version, identique à l'export, et connaissance du "
                         + "projet (fiche générale, ADR cités, modules impactés et leurs relations). jiraTicket donne la clé, "
-                        + "le type (issueType) et le ticket parent (parentKey) du ticket Jira de la feature." + DATA_NOTICE,
+                        + "le type (issueType) et le ticket parent (parentKey) du ticket Jira de la feature. nature vaut FUNCTIONAL "
+                        + "ou TECHNICAL : une story technique peut n'avoir ni use case ni scénario." + DATA_NOTICE,
                 schema("featureId", "Identifiant de la feature (list_features).")));
         ObjectNode search = schema("projectId", "Identifiant du projet.");
         ((ObjectNode) search.get("properties")).putObject("query").put("type", "string").put("maxLength", 2000)

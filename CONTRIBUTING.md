@@ -148,7 +148,9 @@ boucle d'outils appartient au framework. Une capacité s'ajoute par déclaration
   système d'une opération par une ligne `[skill:<nom>]` (`SkillLibrary`). Une consigne absente
   arrête le démarrage. Exemples : `decoupage-taches` (opération `propose-tasks`, 015) et
   `redaction-story` (les cinq rédactions de spécification), `fiabilite-sources` (lecture de la
-  provenance et arbitrage entre sources, 016 : l'agent, les questions et les cinq rédactions).
+  provenance et arbitrage entre sources, 016 : l'agent, les questions et les cinq rédactions),
+  `nature-story` (030 : règles d'une story fonctionnelle ou technique, lues avec le bloc
+  `<nature-story>` du message des cinq rédactions).
 
 Dans tous les cas : un test sur le rejeu (`ScriptedChatModel` ou `ReplayChatModel`, voir
 `AgentToolsExtensionTest`), une fixture de rejeu pour les E2E

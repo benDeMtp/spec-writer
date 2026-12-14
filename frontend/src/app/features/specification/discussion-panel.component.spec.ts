@@ -8,6 +8,7 @@ import { TURN_STREAM } from '../../core/conversations/conversations.api';
 import { ConversationMessage, TurnEvent } from '../../core/conversations/conversations.model';
 import { ConsentGate } from '../../shared/ui/consent-gate.service';
 import { MENTION_DELAYS } from '../../shared/ui/mention.directive';
+import { StoryNatureStore } from '../../core/sessions/story-nature.store';
 import { DiscussionPanelComponent } from './discussion-panel.component';
 
 async function settle(fixture: ComponentFixture<unknown>): Promise<void> {
@@ -364,6 +365,40 @@ describe('DiscussionPanelComponent', () => {
     expect(alert.closest('[swComposerTop]')).not.toBeNull();
     expect(alert.querySelector('a[href="/journal"]')).toBeNull();
     expect(button('Proposer une nouvelle version').disabled).toBe(false);
+  });
+
+  it('030 : une story fonctionnelle sans use case propose de la passer en technique, puis de réessayer', async () => {
+    await settle(fixture);
+    await answer('c1', 3, [message('u1', 1, 'USER'), message('a1', 2, 'AGENT')]);
+
+    await confirmOne();
+    listeners.at(-1)!({
+      type: 'error',
+      code: 'USE_CASE_REQUIRED',
+      userMessage: 'Une story fonctionnelle garde au moins un use case. Passez-la en story technique pour une spécification sans use case.',
+    });
+    await settle(fixture);
+
+    const alert = el.querySelector('[data-testid="discussion-problem"]')!;
+    expect(alert.textContent).toContain('Une story fonctionnelle garde au moins un use case.');
+    button('Passer en story technique').click();
+    await settle(fixture);
+    const put = ctrl.expectOne({ method: 'PUT', url: '/api/sessions/s1/nature' });
+    expect(put.request.body).toEqual({ nature: 'TECHNICAL' });
+    put.flush({ id: 's1', nature: 'TECHNICAL' });
+    await settle(fixture);
+
+    expect(TestBed.inject(StoryNatureStore).changed()).toEqual({ sessionId: 's1', nature: 'TECHNICAL' });
+    expect(el.querySelector('[data-testid="discussion-problem"]')?.textContent).toContain(
+      'La story est maintenant technique. Réessayez la rédaction.',
+    );
+    expect([...el.querySelectorAll('button')].some((b) => b.textContent?.includes('Passer en story technique'))).toBe(
+      false,
+    );
+    button('Réessayer').click();
+    await settle(fixture);
+    ctrl.expectOne({ method: 'POST', url: '/api/conversations/c1/proposals' }).flush({ turnId: 't11', message: null });
+    await settle(fixture);
   });
 
   it('une erreur inattendue renvoie au journal', async () => {

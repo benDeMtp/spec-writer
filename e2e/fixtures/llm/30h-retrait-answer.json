@@ -1,0 +1,8 @@
+{
+  "operation": "converse-agent",
+  "userContains": [
+    "E2E-RETRAIT",
+    "<specification-discutee"
+  ],
+  "text": "La prochaine version garderait le résumé et les exigences, sans use case, scénario ni énoncé de story."
+}

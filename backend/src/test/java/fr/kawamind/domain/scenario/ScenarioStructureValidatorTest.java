@@ -1,5 +1,7 @@
 package fr.kawamind.domain.scenario;
 
+import fr.kawamind.domain.specification.SpecificationContent;
+import fr.kawamind.domain.session.StoryNature;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.kawamind.domain.scenario.AcceptanceScenario.Kind;
@@ -77,5 +79,37 @@ class ScenarioStructureValidatorTest {
     void titreObligatoire() {
         assertThat(check(new AcceptanceScenario("SC-01-01", "UC-01", " ", Kind.NOMINAL, "x", List.of(), List.of("a"),
                 List.of("b"), false)).messages()).anyMatch(m -> m.contains("titre"));
+    }
+
+    static AcceptanceScenario acceptance(String code) {
+        return new AcceptanceScenario(code, null, "Déploiement vérifié", Kind.NOMINAL, "équipe de livraison",
+                List.of(), List.of("je lance le pipeline"), List.of("le module est déployé"), false);
+    }
+
+    @Test
+    void storyTechniqueUnCasDAcceptationSansUseCaseEstAdmis() {
+        SpecificationContent noUseCase = Specs.with(List.of(), List.of(acceptance("SC-00-01")), List.of());
+        assertThat(ScenarioStructureValidator.validate(noUseCase, StoryNature.TECHNICAL).isEmpty()).isTrue();
+        // la structure reste contrôlée
+        AcceptanceScenario empty = new AcceptanceScenario("SC-00-01", null, "Titre", Kind.NOMINAL, " ", List.of(),
+                List.of(), List.of("ok"), false);
+        assertThat(ScenarioStructureValidator.validate(Specs.with(List.of(), List.of(empty), List.of()),
+                StoryNature.TECHNICAL).messages()).anyMatch(m -> m.contains("En tant que"))
+                .anyMatch(m -> m.contains("Quand"));
+        // un use case cité qui n'existe pas reste une erreur
+        AcceptanceScenario dangling = new AcceptanceScenario("SC-02-01", "UC-02", "Titre", Kind.NOMINAL, "équipe",
+                List.of(), List.of("a"), List.of("b"), false);
+        assertThat(ScenarioStructureValidator.validate(Specs.with(List.of(), List.of(dangling), List.of()),
+                StoryNature.TECHNICAL).messages()).anyMatch(m -> m.contains("n'existe pas"));
+    }
+
+    @Test
+    void storyFonctionnelleUnScenarioSansUseCaseEstRefuse() {
+        SpecificationContent orphan = Specs.with(List.of(Specs.useCase("UC-01", NEED)),
+                List.of(Specs.scenario("SC-01-01", "UC-01", Kind.NOMINAL), acceptance("SC-00-01")), List.of());
+        assertThat(ScenarioStructureValidator.validate(orphan, StoryNature.FUNCTIONAL).messages())
+                .anyMatch(m -> m.contains("SC-00-01") && m.contains("aucun use case"));
+        assertThat(ScenarioStructureValidator.validate(orphan).messages())
+                .anyMatch(m -> m.contains("aucun use case"));
     }
 }

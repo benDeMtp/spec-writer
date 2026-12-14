@@ -1,5 +1,6 @@
 package fr.kawamind.eval;
 
+import fr.kawamind.domain.session.StoryNature;
 import fr.kawamind.domain.specification.StoryPart;
 import fr.kawamind.domain.specification.UserStory;
 import fr.kawamind.infrastructure.llm.CopilotSdkGateway;
@@ -12,7 +13,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Juge de l'énoncé de story (015, T077, SC-007) : rôle, capacité et bénéfice tirés du besoin ou des
- * réponses, ou marqués supposés. Une génération sans énoncé est {@code ABSENTE}.
+ * réponses, ou marqués supposés. Une génération sans énoncé est {@code ABSENTE}, sauf pour une story
+ * technique (030), où elle est conforme.
  */
 final class StoryJudge {
 
@@ -39,8 +41,14 @@ final class StoryJudge {
     }
 
     Verdict judge(String need, List<EvalRuns.Asked> asked, UserStory story) {
+        return judge(need, asked, story, StoryNature.FUNCTIONAL);
+    }
+
+    /** 030 (R13) : une story technique n'a pas d'énoncé à juger ; son absence est conforme. */
+    Verdict judge(String need, List<EvalRuns.Asked> asked, UserStory story, StoryNature nature) {
         if (story == null) {
-            return new Verdict(ABSENT, "");
+            return nature == StoryNature.TECHNICAL ? new Verdict(CONFORM, "story technique sans énoncé")
+                    : new Verdict(ABSENT, "");
         }
         StringBuilder prompt = new StringBuilder("<besoin>\n").append(need).append('\n');
         asked.forEach(a -> prompt.append("Question : ").append(a.label()).append("\nRéponse : ").append(a.answer())

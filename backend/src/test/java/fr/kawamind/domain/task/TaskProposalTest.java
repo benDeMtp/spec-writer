@@ -64,6 +64,25 @@ class TaskProposalTest {
     }
 
     @Test
+    void sansModuleNiCasDUsageLaBaseEstNone() {
+        assertThat(Basing.of(false, false)).isEqualTo(Basing.REQUIREMENTS);
+        assertThat(Basing.of(false, true)).isEqualTo(Basing.USE_CASES);
+        assertThat(Basing.of(true, true)).isEqualTo(Basing.MODULES);
+        TaskProposal p = new TaskProposal(Basing.REQUIREMENTS, List.of(
+                new ProposedTask("A", "R", Basis.NONE, List.of(), false),
+                new ProposedTask("B", "R", Basis.useCase("UC-01"), List.of(), false)));
+        assertThat(p.modelProblems(new Bounds(1, 8), Set.of(), Set.of(), Set.of()))
+                .containsExactly("Tâche 2 : sans modules ni cas d'usage, la base est NONE.");
+    }
+
+    @Test
+    void laBaseNoneResteRefuseeAvecDesCasDUsage() {
+        TaskProposal p = of(new ProposedTask("A", "R", Basis.NONE, List.of(), false));
+        assertThat(p.modelProblems(new Bounds(1, 8), Set.of(), UC, Set.of()))
+                .containsExactly("Tâche 1 : la base doit être un code de cas d'usage cité tel quel.");
+    }
+
+    @Test
     void laFormeSeuleVautPourLesCorrectionsDeLUtilisateur() {
         TaskProposal p = of(new ProposedTask("Ajoutée", "R", Basis.NONE, List.of(), true));
         assertThat(p.shapeProblems()).isEmpty();

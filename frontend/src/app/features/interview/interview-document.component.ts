@@ -118,7 +118,7 @@ export interface SlotContext {
 
     @if (orphans().length) {
       <section aria-labelledby="doc-scenarios">
-        <h2 id="doc-scenarios">Autres scénarios</h2>
+        <h2 id="doc-scenarios">Cas d'acceptation</h2>
         @for (sc of orphans(); track sc.code) {
           <div class="el scenario" [attr.data-anchor]="sc.code">
             <sw-scenario [scenario]="sc" [language]="language()" />
@@ -227,7 +227,7 @@ export class InterviewDocumentComponent {
 
   protected readonly orphans = computed(() => {
     const codes = new Set(this.spec().useCases.map((u) => u.code));
-    return this.spec().scenarios.filter((sc) => !codes.has(sc.useCaseCode));
+    return this.spec().scenarios.filter((sc) => !sc.useCaseCode || !codes.has(sc.useCaseCode));
   });
 
   protected readonly requirements = computed(() => [

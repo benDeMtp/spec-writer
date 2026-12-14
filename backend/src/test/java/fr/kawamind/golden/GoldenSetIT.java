@@ -1,5 +1,6 @@
 package fr.kawamind.golden;
 
+import fr.kawamind.domain.session.StoryNature;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.kawamind.application.session.AnswerQuestion;
@@ -105,8 +106,11 @@ class GoldenSetIT {
         SessionKnowledge knowledge = new SelectKnowledge(projects, index, new FakeEmbedding(),
                 new AnalyzeArchitecture(index, llm, policy));
 
+        // nature, s'il existe : la nature de la story (030), fonctionnelle par défaut
+        String natureFile = read(dir.resolve("nature")).strip();
+        StoryNature nature = natureFile.isEmpty() ? StoryNature.FUNCTIONAL : StoryNature.valueOf(natureFile);
         SessionSnapshot s = new StartSession(sessions, projects, llm, policy, clock, ids, null, null, knowledge)
-                .run(Files.readString(dir.resolve("need.md")), null);
+                .run(Files.readString(dir.resolve("need.md")), null, List.of(), nature);
         Deque<JsonNode> answers = new ArrayDeque<>();
         JSON.readTree(Files.readString(dir.resolve("answers.json"))).forEach(answers::add);
         AnswerQuestion answer = new AnswerQuestion(sessions, llm, policy, clock, ids, knowledge);
@@ -125,15 +129,21 @@ class GoldenSetIT {
         SpecificationContent c = version.content();
         List<Question> treatedQuestions = sessions.questionnaire(s.session().id()).orElseThrow().treated();
         Set<java.util.UUID> treated = treatedQuestions.stream().map(Question::id).collect(Collectors.toSet());
-        assertThat(ScenarioStructureValidator.validate(c).messages()).isEmpty();
+        assertThat(ScenarioStructureValidator.validate(c, nature).messages()).isEmpty();
         // l'analyse d'architecture est gardée pour la session : aucun nouvel appel
         ProjectKnowledge used = knowledge.forSpecification(s.session(), DraftValidation.answers(treatedQuestions));
-        assertThat(TraceabilityValidator.validate(c, treated, used).messages()).isEmpty();
+        assertThat(TraceabilityValidator.validate(c, treated, used, Set.of(), nature).messages()).isEmpty();
         assertThat(version.knowledge()).isEqualTo(used.selection());
         for (int i = 0; i < c.useCases().size(); i++) {
             assertThat(c.useCases().get(i).code()).isEqualTo("UC-%02d".formatted(i + 1));
         }
         for (AcceptanceScenario sc : c.scenarios()) {
+            if (sc.useCaseCode() == null) {
+                // cas d'acceptation d'une story technique (030) : rattaché à la spécification
+                assertThat(nature).isEqualTo(StoryNature.TECHNICAL);
+                assertThat(sc.code()).startsWith("SC-00-");
+                continue;
+            }
             assertThat(sc.code()).startsWith("SC-" + sc.useCaseCode().substring(3) + "-");
             assertThat(c.useCases().stream().map(UseCase::code)).contains(sc.useCaseCode());
         }

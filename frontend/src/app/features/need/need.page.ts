@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { StoryNature } from '../../core/sessions/sessions.model';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -66,6 +67,24 @@ export const MIN_WORDS = 10;
           [fields]="needFields()"
           (changed)="attachmentIds.set($event)"
         />
+        <!-- 030 : nature de la story, fonctionnelle par défaut -->
+        <fieldset class="nature" aria-describedby="nature-help">
+          <legend>Nature de la story</legend>
+          <label>
+            <input type="radio" name="nature" value="FUNCTIONAL" [checked]="nature() === 'FUNCTIONAL'"
+              (change)="nature.set('FUNCTIONAL')" />
+            Fonctionnelle
+          </label>
+          <label>
+            <input type="radio" name="nature" value="TECHNICAL" [checked]="nature() === 'TECHNICAL'"
+              (change)="nature.set('TECHNICAL')" />
+            Technique
+          </label>
+          <p id="nature-help" class="hint">
+            Technique : migration, montée de version, étude… La spécification décrit le travail sans use case
+            obligatoire.
+          </p>
+        </fieldset>
         @if (showError()) {
           <p class="status warn" role="alert">
             Décrivez votre besoin en au moins 10 mots, pour que les questions portent sur votre cas.
@@ -168,6 +187,8 @@ export class NeedPage {
   protected readonly refused = signal(false);
   /** Documents joints avant le démarrage (009) : brouillons rattachés à la session au démarrage. */
   protected readonly attachmentIds = signal<string[]>([]);
+  /** 030 : nature choisie, envoyée à la création. */
+  protected readonly nature = signal<StoryNature>('FUNCTIONAL');
   protected readonly needFields = computed(() => [{ field: 'NEED' as const, text: this.text() }]);
 
   protected readonly length = computed(() => this.text().length);
@@ -205,7 +226,7 @@ export class NeedPage {
     }
     this.sending.set(true);
     try {
-      const session = await this.api.create(this.text().trim(), this.attachmentIds());
+      const session = await this.api.create(this.text().trim(), this.attachmentIds(), this.nature());
       await this.router.navigate(['/sessions', session.id]);
     } catch {
       // Le bandeau affiche la cause ; le texte saisi est conservé (FR-023a).

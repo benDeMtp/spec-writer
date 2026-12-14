@@ -1,0 +1,1 @@
+Migrer le déploiement continu des modules de Jenkins vers GitLab CI et Helm. Le module facturation est déjà migré ; restent les modules portail et notifications. Les anciens jobs Jenkins sont supprimés une fois le module migré.

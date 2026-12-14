@@ -34,6 +34,10 @@ public class SessionEntity {
     @Column(nullable = false)
     public String state;
 
+    /** 030 (V41) : FUNCTIONAL ou TECHNICAL. */
+    @Column(nullable = false)
+    public String nature;
+
     @Convert(converter = StringListJsonConverter.class)
     @Column(name = "covered_themes", nullable = false)
     public List<String> coveredThemes;

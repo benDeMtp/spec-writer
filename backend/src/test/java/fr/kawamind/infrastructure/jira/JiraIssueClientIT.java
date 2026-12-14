@@ -88,11 +88,20 @@ class JiraIssueClientIT {
         JiraIssue issue = client.getIssue(endpoint(), "PROJ-7");
         assertThat(issue).isEqualTo(new JiraIssue("PROJ-7", "Titre", "h1. Desc", Instant.parse("2026-10-30T09:00:00Z")));
         jira.verify(getRequestedFor(urlPathEqualTo("/rest/api/2/issue/PROJ-7"))
-                .withQueryParam("fields", equalTo("summary,description,updated")));
+                .withQueryParam("fields", equalTo("summary,description,updated,issuetype")));
 
         client.updateDescription(endpoint(), "PROJ-7", "h1. Nouvelle");
         jira.verify(putRequestedFor(urlPathEqualTo("/rest/api/2/issue/PROJ-7"))
                 .withRequestBody(equalToJson("{\"fields\":{\"description\":\"h1. Nouvelle\"}}")));
+    }
+
+    /** 030 (R10) : le type du ticket est lu à l'import ; absent, il vaut nul. */
+    @Test
+    void typeDuTicketLu() {
+        jira.stubFor(get(urlPathEqualTo("/rest/api/2/issue/PROJ-17")).willReturn(okJson("""
+                {"key":"PROJ-17","fields":{"summary":"Migrer la CD","description":"x","updated":"2026-10-30T09:00:00.000+0000",
+                "issuetype":{"id":"10005","name":"Tâche technique"}}}""")));
+        assertThat(client.getIssue(endpoint(), "PROJ-17").issueType()).isEqualTo("Tâche technique");
     }
 
     @Test

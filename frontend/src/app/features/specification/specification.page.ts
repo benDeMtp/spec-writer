@@ -1,4 +1,5 @@
 import { StoryFeatureComponent } from '../story-feature/story-feature.component';
+import { StoryNatureComponent } from '../../shared/ui/story-nature.component';
 import { ExplorationsComponent } from './explorations.component';
 import { SwDatePipe } from '../../shared/ui/sw-date.pipe';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
@@ -117,6 +118,7 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
   selector: 'sw-specification-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    StoryNatureComponent,
     StoryFeatureComponent,
     ExplorationsComponent,
     ElapsedComponent,
@@ -189,6 +191,16 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
                   </button>
                 }
               </p>
+            }
+            @if (session(); as s) {
+              <!-- 030 : nature de la story, dite ou changée en un clic -->
+              <sw-story-nature
+                class="nature"
+                mode="menu"
+                [sessionId]="s.id"
+                [nature]="s.nature"
+                [withoutUseCases]="!v.useCases.length"
+              />
             }
             @if (session()?.lostJiraIssueKey; as lost) {
               <p class="ticket lost" role="status">
@@ -400,6 +412,7 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
                 </section>
               }
 
+              @if (v.useCases.length) {
               <section aria-labelledby="use-cases">
                 <h2 id="use-cases">Use cases</h2>
                 @for (uc of v.useCases; track uc.code) {
@@ -462,18 +475,31 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
                   </article>
                 }
               </section>
+              }
 
-              <section aria-labelledby="scenarios">
-                <h2 id="scenarios">Scénarios d'acceptation</h2>
-                @for (uc of v.useCases; track uc.code) {
-                  <h3 [id]="'scenarios-' + uc.code">
-                    <span class="code">{{ uc.code }}</span> {{ uc.title }}
-                  </h3>
-                  @for (sc of scenariosOf(uc.code); track sc.code) {
+              <!-- 030 (R8) : rubriques vides omises ; cas d'acceptation sans use case à part -->
+              @if (hasAttachedScenarios()) {
+                <section aria-labelledby="scenarios">
+                  <h2 id="scenarios">Scénarios d'acceptation</h2>
+                  @for (uc of v.useCases; track uc.code) {
+                    <h3 [id]="'scenarios-' + uc.code">
+                      <span class="code">{{ uc.code }}</span> {{ uc.title }}
+                    </h3>
+                    @for (sc of scenariosOf(uc.code); track sc.code) {
+                      <sw-scenario [scenario]="sc" [language]="language()" />
+                    }
+                  }
+                </section>
+              }
+
+              @if (acceptanceCriteria().length) {
+                <section aria-labelledby="acceptance">
+                  <h2 id="acceptance">Cas d'acceptation</h2>
+                  @for (sc of acceptanceCriteria(); track sc.code) {
                     <sw-scenario [scenario]="sc" [language]="language()" />
                   }
-                }
-              </section>
+                </section>
+              }
 
               <section aria-labelledby="assumptions">
                 <h2 id="assumptions">Hypothèses</h2>
@@ -1601,6 +1627,16 @@ export class SpecificationPage {
     } finally {
       this.startingInterview.set(false);
     }
+  }
+
+  /** 030 : scénarios rattachés à un use case. */
+  protected hasAttachedScenarios(): boolean {
+    return this.spec()?.scenarios.some((s) => !!s.useCaseCode) ?? false;
+  }
+
+  /** 030 : cas d'acceptation de la spécification elle-même (story technique, `SC-00-nn`). */
+  protected acceptanceCriteria() {
+    return this.spec()?.scenarios.filter((s) => !s.useCaseCode) ?? [];
   }
 
   protected scenariosOf(code: string) {

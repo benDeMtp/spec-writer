@@ -16,6 +16,7 @@ import fr.kawamind.domain.session.Session;
 import fr.kawamind.domain.session.SessionListing;
 import fr.kawamind.domain.session.SessionOrigin;
 import fr.kawamind.domain.session.SessionState;
+import fr.kawamind.domain.session.StoryNature;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -56,6 +57,7 @@ public class SessionJpaRepository implements SessionRepository {
         e.language = s.language().name();
         e.origin = s.origin().name();
         e.state = s.state().name();
+        e.nature = s.nature().name();
         e.coveredThemes = q.coveredByNeed().stream().map(Enum::name).sorted().toList();
         e.createdAt = s.createdAt();
         e.updatedAt = s.updatedAt();
@@ -126,7 +128,8 @@ public class SessionJpaRepository implements SessionRepository {
     @SuppressWarnings("unchecked")
     public List<SessionListing> list() {
         List<Object[]> rows = em.createNativeQuery(
-                "select id, name, need, language, origin, state, covered_themes, updated_at, project_id, implementation_status"
+                "select id, name, need, language, origin, state, covered_themes, updated_at, project_id, implementation_status,"
+                        + " nature"
                         + " from session"
                         + " order by updated_at desc").getResultList();
         Set<String> damaged = new HashSet<>();
@@ -144,8 +147,10 @@ public class SessionJpaRepository implements SessionRepository {
             SessionState state = parseEnum(SessionState.class, (String) r[5]);
             boolean readable = !damaged.contains(id) && state != null && updatedAt != null && readableSession(r);
             ImplementationStatus status = parseEnum(ImplementationStatus.class, (String) r[9]);
+            StoryNature nature = parseEnum(StoryNature.class, (String) r[10]);
             out.add(new SessionListing(UUID.fromString(id), UUID.fromString((String) r[8]), (String) r[1], state, updatedAt,
-                    readable, status == null ? ImplementationStatus.DRAFT : status));
+                    readable, status == null ? ImplementationStatus.DRAFT : status,
+                    nature == null ? StoryNature.FUNCTIONAL : nature));
         }
         return out;
     }
@@ -254,7 +259,7 @@ public class SessionJpaRepository implements SessionRepository {
 
     private static Session toDomain(SessionEntity e) {
         return new Session(UUID.fromString(e.id), UUID.fromString(e.projectId), e.name, new Need(e.need),
-                Language.valueOf(e.language), SessionOrigin.valueOf(e.origin), SessionState.valueOf(e.state), e.createdAt,
-                e.updatedAt);
+                Language.valueOf(e.language), SessionOrigin.valueOf(e.origin), SessionState.valueOf(e.state),
+                e.nature == null ? StoryNature.FUNCTIONAL : StoryNature.valueOf(e.nature), e.createdAt, e.updatedAt);
     }
 }

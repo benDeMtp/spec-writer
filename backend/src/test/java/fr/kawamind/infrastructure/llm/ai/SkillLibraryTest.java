@@ -63,4 +63,19 @@ class SkillLibraryTest {
                     .doesNotContain("[skill:");
         }
     }
+
+    /** 030 (R6) : la nature de la story est développée dans les cinq consignes de rédaction. */
+    @Test
+    void laNatureDeLaStoryEstDeveloppeeDansLesCinqRedactions() throws java.io.IOException {
+        for (String op : List.of("generate-specification", "edit-specification", "merge-conflict",
+                "structure-imported-text", "revise-specification")) {
+            String raw;
+            try (var in = SkillLibraryTest.class.getClassLoader().getResourceAsStream("prompts/" + op + ".txt")) {
+                raw = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            }
+            assertThat(raw).contains("[skill:nature-story]").contains("<nature-story>");
+            assertThat(SkillLibrary.expand(raw)).doesNotContain("[skill:nature-story]")
+                    .contains("Story technique (TECHNICAL)").contains("\"useCaseIndex\": -1");
+        }
+    }
 }

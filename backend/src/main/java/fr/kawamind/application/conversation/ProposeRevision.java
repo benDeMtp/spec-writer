@@ -335,7 +335,7 @@ public class ProposeRevision {
         PerimeterSnapshot analysed = perimeters == null ? null
                 : perimeters.last(cid).map(PerimeterSnapshot::of).orElse(current.orElse(null));
         ConversationLlm.ReviseRequest request = new ConversationLlm.ReviseRequest(language, session.need().text(),
-                answers, base.markdown(), known, prepared.memory(), lines, cited, null, analysed);
+                answers, base.markdown(), known, prepared.memory(), lines, cited, null, analysed, session.nature());
         DraftValidation.Discussion discussion = new DraftValidation.Discussion(citable, base.content().useCases());
         List<ModuleCorrection> corrections = new ArrayList<>();
         SpecificationContent content;
@@ -349,7 +349,7 @@ public class ProposeRevision {
                 corrections.clear();
                 corrections.addAll(revision.perimeter());
                 return revision.draft();
-            }, treated, language, ErrorCode.LLM_INVALID_OUTPUT, known, discussion);
+            }, treated, language, ErrorCode.LLM_INVALID_OUTPUT, known, discussion, session.nature());
         } catch (Unchanged u) {
             // seul le périmètre change, ou seule l'issue de la séance : la version reprend le contenu courant
             if (outcome == null && (analysed == null || analysed.corrected(u.corrections).equals(current.orElse(null)))) {

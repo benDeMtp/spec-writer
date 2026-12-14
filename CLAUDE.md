@@ -1,7 +1,12 @@
 # spec-writer
 
 Outil local de rédaction de spécifications : front Angular 22, backend Quarkus 4 (Java 25), SQLite.
-La feature en cours est `specs/029-feature-contexte/` (chantier 4 de la refonte UX : feature
+La feature en cours est `specs/030-story-technique/` (nature d'une story, `StoryNature` sur `Session`,
+V41 : une story technique accepte zéro use case et des cas d'acceptation `SC-00-nn` sans use case,
+validateurs paramétrés par la nature ; bloc `<nature-story>` et compétence `nature-story` des cinq
+rédactions ; `USE_CASE_REQUIRED` pour une story fonctionnelle sans use case ; types Jira techniques
+par projet, `project_technical_issue_type` ; tâches de base `NONE` en mode `REQUIREMENTS`),
+après `specs/029-feature-contexte/` (chantier 4 de la refonte UX : feature
 d'une story retrouvée par le lien d'Epic du ticket lié (« Epic Link », Epic lu seul même dans un
 autre projet Jira, `EpicLookup`) puis par les liens de l'Epic vers Confluence ; page lue hors index
 et gardée par version (`feature_page`, V40), choix ou écart dans `story_feature` ; transmise d'office

@@ -180,7 +180,7 @@ public class PushToJira {
         consent.requireGranted(ConsentService.COPILOT);
         ProjectKnowledge used = knowledge.forSpecification(session, List.of());
         SpecificationContent content = ImportJiraIssue.structure(llm, markup.toMarkdown(current.description(), ticket.issueUrl()),
-                session.language(), used);
+                session.language(), used, session.nature());
         PerimeterSnapshot perimeter = perimeters == null ? null : perimeters.snapshot(session.id()).orElse(null);
         if (perimeter != null) {
             content = perimeter.withAssumptions(content, session.language());
@@ -205,9 +205,10 @@ public class PushToJira {
         List<QuestionAndAnswer> answers = DraftValidation.answers(treated);
         ProjectKnowledge used = knowledge.forSpecification(session, answers);
         MergeRequest request = new MergeRequest(session.need().text(), session.language(), answers, local.markdown(),
-                markup.toMarkdown(current.description(), issueUrl), null, used);
+                markup.toMarkdown(current.description(), issueUrl), null, used, session.nature());
         SpecificationContent content = DraftValidation.produce(c -> llm.mergeConflict(request.withCorrection(c)), treated,
-                session.language(), ErrorCode.LLM_INVALID_OUTPUT, used);
+                session.language(), ErrorCode.LLM_INVALID_OUTPUT, used, DraftValidation.Discussion.NONE,
+                session.nature());
         return new MergeProposed(proposals.propose(session, local, content, VersionOrigin.CONFLICT_MERGE, current.updated(),
                 ConflictDetector.hash(current.description()), used));
     }

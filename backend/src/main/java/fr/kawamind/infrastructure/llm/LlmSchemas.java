@@ -182,7 +182,7 @@ final class LlmSchemas {
             .addProperty("tasks", array(JsonObjectSchema.builder()
                     .addStringProperty("title")
                     .addStringProperty("outcome")
-                    .addEnumProperty("basisKind", List.of("MODULE", "USE_CASE"))
+                    .addEnumProperty("basisKind", List.of("MODULE", "USE_CASE", "NONE"))
                     .addStringProperty("basisRef")
                     .addProperty("dependsOn", array(JsonIntegerSchema.builder().build()))
                     .build()))

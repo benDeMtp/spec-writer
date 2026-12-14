@@ -1,5 +1,6 @@
 package fr.kawamind.infrastructure.llm;
 
+import fr.kawamind.domain.session.StoryNature;
 import fr.kawamind.domain.sources.ModuleRef;
 import fr.kawamind.domain.sources.PerimeterAnalysis;
 import fr.kawamind.domain.sources.PerimeterModule;
@@ -54,27 +55,28 @@ public final class UserMessages {
     }
 
     static String generation(String need, Language language, List<QuestionAndAnswer> answers, String correction,
-            ProjectKnowledge knowledge) {
-        return language(language) + "\n" + knowledge(knowledge) + need(need) + "\n" + answers(answers) + "\n<correction>" + data(correction)
+            ProjectKnowledge knowledge, StoryNature nature) {
+        return nature(nature) + language(language) + "\n" + knowledge(knowledge) + need(need) + "\n" + answers(answers) + "\n<correction>" + data(correction)
                 + "</correction>";
     }
 
     static String edit(String need, Language language, List<QuestionAndAnswer> answers, String currentMarkdown,
-            String instruction, String correction, ProjectKnowledge knowledge) {
-        return language(language) + "\n" + knowledge(knowledge) + need(need) + "\n" + answers(answers) + "\n" + block("specification-actuelle",
+            String instruction, String correction, ProjectKnowledge knowledge, StoryNature nature) {
+        return nature(nature) + language(language) + "\n" + knowledge(knowledge) + need(need) + "\n" + answers(answers) + "\n" + block("specification-actuelle",
                 currentMarkdown) + "\n" + block("instruction", instruction) + "\n<correction>" + data(correction)
                 + "</correction>";
     }
 
     static String merge(String need, Language language, List<QuestionAndAnswer> answers, String localMarkdown,
-            String jiraMarkdown, String correction, ProjectKnowledge knowledge) {
-        return language(language) + "\n" + knowledge(knowledge) + need(need) + "\n" + answers(answers) + "\n" + block("version-locale",
+            String jiraMarkdown, String correction, ProjectKnowledge knowledge, StoryNature nature) {
+        return nature(nature) + language(language) + "\n" + knowledge(knowledge) + need(need) + "\n" + answers(answers) + "\n" + block("version-locale",
                 localMarkdown) + "\n" + block("version-jira", jiraMarkdown) + "\n<correction>" + data(correction)
                 + "</correction>";
     }
 
-    static String structure(String text, Language language, String correction, ProjectKnowledge knowledge) {
-        return language(language) + "\n" + knowledge(knowledge) + block("texte-importe", text) + "\n<correction>" + data(correction)
+    static String structure(String text, Language language, String correction, ProjectKnowledge knowledge,
+            StoryNature nature) {
+        return nature(nature) + language(language) + "\n" + knowledge(knowledge) + block("texte-importe", text) + "\n<correction>" + data(correction)
                 + "</correction>";
     }
 
@@ -88,6 +90,16 @@ public final class UserMessages {
         for (TaskProposalRequest.UseCaseRef u : r.useCases()) {
             out.append("<cas-usage code=\"").append(attribute(u.code())).append("\" titre=\"")
                     .append(attribute(u.title())).append("\">").append(data(u.goal())).append("</cas-usage>\n");
+        }
+        // 030 (R9) : sans cas d'usage ni module, le découpage s'appuie sur les exigences et les détails
+        if (r.basing() == TaskProposal.Basing.REQUIREMENTS) {
+            for (TaskProposalRequest.RequirementRef q : r.requirements()) {
+                out.append("<exigence code=\"").append(attribute(q.code())).append("\">").append(data(q.statement()))
+                        .append("</exigence>\n");
+            }
+            if (!r.details().isBlank()) {
+                out.append("<details>\n").append(data(r.details())).append("\n</details>\n");
+            }
         }
         out.append("</specification>\n");
         if (!r.modules().isEmpty()) {
@@ -419,8 +431,8 @@ public final class UserMessages {
         StringBuilder cited = new StringBuilder("<sources-citees>\n");
         r.cited().forEach(c -> cited.append("<source sorte=\"").append(c.kind().name()).append("\" ref=\"")
                 .append(attribute(c.ref())).append("\" titre=\"").append(attribute(c.title())).append("\"/>\n"));
-        return language(r.language()) + "\n" + knowledge(r.knowledge()) + need(r.need()) + "\n" + answers(r.answers())
-                + "\n" + block("specification-courante", r.currentMarkdown()) + "\n"
+        return nature(r.nature()) + language(r.language()) + "\n" + knowledge(r.knowledge()) + need(r.need()) + "\n"
+                + answers(r.answers()) + "\n" + block("specification-courante", r.currentMarkdown()) + "\n"
                 + discussion.append("</discussion>") + "\n" + cited.append("</sources-citees>") + "\n"
                 + perimeter(r.perimeter()) + "<correction>" + data(r.correction()) + "</correction>";
     }
@@ -497,6 +509,11 @@ public final class UserMessages {
 
     private static String block(String tag, String content) {
         return "<" + tag + ">\n" + data(content) + "\n</" + tag + ">";
+    }
+
+    /** 030 (R6) : nature de la story, donnée construite par le code, en tête des messages de rédaction. */
+    private static String nature(StoryNature nature) {
+        return "<nature-story>" + (nature == null ? StoryNature.FUNCTIONAL : nature).name() + "</nature-story>\n";
     }
 
     private static String language(Language language) {

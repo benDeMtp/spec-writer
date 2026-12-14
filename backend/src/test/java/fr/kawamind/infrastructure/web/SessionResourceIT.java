@@ -122,4 +122,30 @@ class SessionResourceIT {
         api().get("/api/sessions/00000000-0000-0000-0000-000000000000").then().statusCode(404);
         api().get("/api/sessions/00000000-0000-0000-0000-000000000000/versions").then().statusCode(404);
     }
+
+    /** 030 : une story technique créée par l'API se rédige sans use case ; sa nature se change. */
+    @Test
+    void storyTechniqueCreeeRedigeeSansUseCasePuisRepasseeEnFonctionnelle() {
+        String id = api().body(Map.of("need", NEED + " IT-TECH", "nature", "TECHNICAL")).post("/api/sessions").then()
+                .statusCode(201).body("nature", equalTo("TECHNICAL")).extract().jsonPath().getString("id");
+        api().post("/api/sessions/" + id + "/conclude").then().statusCode(200);
+        api().post("/api/sessions/" + id + "/versions").then().statusCode(201)
+                .body("useCases", hasSize(0))
+                .body("scenarios[0].code", equalTo("SC-00-01"))
+                .body("scenarios[0].useCaseCode", nullValue());
+        api().get("/api/sessions").then().statusCode(200)
+                .body("find { it.id == '" + id + "' }.nature", equalTo("TECHNICAL"));
+
+        api().body(Map.of("nature", "FUNCTIONAL")).put("/api/sessions/" + id + "/nature").then().statusCode(200)
+                .body("nature", equalTo("FUNCTIONAL")).body("latestVersion", equalTo(1));
+        // la version existante ne change pas
+        api().get("/api/sessions/" + id + "/versions/1").then().statusCode(200).body("useCases", hasSize(0));
+        api().body(Map.of("nature", "AUTRE")).put("/api/sessions/" + id + "/nature").then().statusCode(422)
+                .body("code", equalTo("VALIDATION_FAILED"));
+        api().body(Map.of()).put("/api/sessions/" + id + "/nature").then().statusCode(422);
+        api().body(Map.of("nature", "TECHNICAL")).put("/api/sessions/00000000-0000-0000-0000-000000000000/nature")
+                .then().statusCode(404);
+        api().body(Map.of("need", NEED + " IT-TECH", "nature", "AUTRE")).post("/api/sessions").then().statusCode(422)
+                .body("code", equalTo("VALIDATION_FAILED"));
+    }
 }

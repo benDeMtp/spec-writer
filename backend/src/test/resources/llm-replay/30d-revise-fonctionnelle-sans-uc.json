@@ -1,0 +1,33 @@
+{
+ "operation": "revise-specification",
+ "userContains": [
+  "<nature-story>FUNCTIONAL",
+  "IT-RETIRE"
+ ],
+ "reasoning": "La discussion demande de retirer use cases, scénarios et énoncé de story.",
+ "response": {
+  "changed": true,
+  "reason": "Retire les use cases, les scénarios et l'énoncé de story.",
+  "specification": {
+   "title": "Migration de la CD vers GitLab CI",
+   "summary": "Les modules passent de Jenkins à GitLab CI et Helm.",
+   "details": "## Réalisé\n- Module A migré\n\n## Reste à faire\n- Module B",
+   "useCases": [],
+   "scenarios": [],
+   "assumptions": [],
+   "requirements": [
+    {
+     "category": "TECHNICAL",
+     "statement": "Les modules sont déployés par Helm."
+    }
+   ],
+   "adrDeviations": [],
+   "story": {
+    "role": "",
+    "capability": "",
+    "benefit": "",
+    "assumed": []
+   }
+  }
+ }
+}

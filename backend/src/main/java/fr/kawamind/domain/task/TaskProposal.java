@@ -13,8 +13,21 @@ import java.util.Set;
  */
 public record TaskProposal(Basing basing, List<ProposedTask> tasks) {
 
-    /** Ce sur quoi la proposition s'appuie : les modules touchés (013) ou les cas d'usage. */
-    public enum Basing { MODULES, USE_CASES }
+    /**
+     * Ce sur quoi la proposition s'appuie : les modules touchés (013), les cas d'usage, ou, sans l'un
+     * ni l'autre (story technique, 030), les exigences et les détails : les tâches ont alors la base
+     * {@link BasisKind#NONE}.
+     */
+    public enum Basing {
+        MODULES, USE_CASES, REQUIREMENTS;
+
+        public static Basing of(boolean hasModules, boolean hasUseCases) {
+            if (hasModules) {
+                return MODULES;
+            }
+            return hasUseCases ? USE_CASES : REQUIREMENTS;
+        }
+    }
 
     /** Nombre de tâches attendu du modèle. */
     public record Bounds(int min, int max) {
@@ -66,6 +79,7 @@ public record TaskProposal(Basing basing, List<ProposedTask> tasks) {
             problems.add("Proposez de " + bounds.min() + " à " + bounds.max() + " tâches, pas " + tasks.size() + ".");
         }
         problems.addAll(shapeProblems());
+        Basing expected = Basing.of(!modules.isEmpty(), !useCases.isEmpty());
         Set<String> taken = new HashSet<>();
         existingTitles.forEach(t -> taken.add(key(t)));
         for (int i = 0; i < tasks.size(); i++) {
@@ -75,11 +89,14 @@ public record TaskProposal(Basing basing, List<ProposedTask> tasks) {
             boolean known = switch (b.kind()) {
                 case MODULE -> modules.contains(b.ref());
                 case USE_CASE -> useCases.contains(b.ref());
-                case NONE -> false;
+                case NONE -> expected == Basing.REQUIREMENTS;
             };
             if (!known) {
-                problems.add(which + " : la base doit être " + (modules.isEmpty() ? "un code de cas d'usage"
-                        : "un module de <modules>") + " cité tel quel.");
+                problems.add(which + " : " + switch (expected) {
+                    case MODULES -> "la base doit être un module de <modules> cité tel quel.";
+                    case USE_CASES -> "la base doit être un code de cas d'usage cité tel quel.";
+                    case REQUIREMENTS -> "sans modules ni cas d'usage, la base est NONE.";
+                });
             }
             if (!taken.add(key(t.title()))) {
                 problems.add(which + " : ce titre existe déjà.");

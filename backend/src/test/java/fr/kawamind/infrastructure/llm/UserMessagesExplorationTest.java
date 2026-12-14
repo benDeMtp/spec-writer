@@ -25,7 +25,7 @@ class UserMessagesExplorationTest {
         ProjectKnowledge k = new ProjectKnowledge("", null, List.of(entry), List.of(), List.of(), List.of())
                 .withExplorations(List.of(x));
 
-        String out = UserMessages.generation("Rendez-vous", Language.FR, List.of(), "", k);
+        String out = UserMessages.generation("Rendez-vous", Language.FR, List.of(), "", k, null);
 
         assertThat(out).contains("<document ref=\"joint:Regles.docx\" titre=\"Règles\" designe=\"oui\""
                 + " lecture=\"extraction-ciblee\">\n<provenance source=\"document-joint\" maj=\"inconnue\"/>\n"
@@ -38,7 +38,7 @@ class UserMessagesExplorationTest {
         ProjectKnowledge.Entry entry = new ProjectKnowledge.Entry(KnowledgeKind.DOC_SECTION, null, "docs:s/a.docx", 0,
                 "A", null, false, "Texte entier.", "h");
         String out = UserMessages.generation("Besoin", Language.FR, List.of(), "",
-                new ProjectKnowledge("", null, List.of(entry), List.of(), List.of(), List.of()));
+                new ProjectKnowledge("", null, List.of(entry), List.of(), List.of(), List.of()), null);
         assertThat(out).contains("<document ref=\"docs:s/a.docx\" titre=\"A\">\nTexte entier.\n</document>")
                 .doesNotContain("extraction-ciblee");
     }

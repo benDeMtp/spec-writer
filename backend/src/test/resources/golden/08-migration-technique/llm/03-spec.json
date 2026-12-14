@@ -1,0 +1,16 @@
+{"operation": "generate-specification", "userContains": ["<nature-story>TECHNICAL", "de Jenkins vers GitLab CI et Helm"], "response": {
+  "title": "Migration du déploiement continu vers GitLab CI et Helm",
+  "summary": "Le déploiement continu des modules passe de Jenkins à GitLab CI et au chart Helm commun.",
+  "details": "## Réalisé\n\n- Module facturation migré.\n\n## Reste à faire\n\n- Migrer le module portail.\n- Migrer le module notifications.\n- Supprimer les jobs Jenkins de chaque module migré.",
+  "useCases": [],
+  "scenarios": [
+    {"useCaseIndex": -1, "title": "Module déployé par le chart commun", "kind": "NOMINAL", "asA": "équipe de livraison",
+     "given": ["le module portail a son pipeline GitLab CI"], "when": ["je fusionne sur la branche principale"],
+     "then": ["le module portail est déployé en recette par le chart Helm commun"], "assumption": false}
+  ],
+  "assumptions": [],
+  "requirements": [
+    {"category": "TECHNICAL", "statement": "Chaque module est déployé en recette par le chart Helm commun."},
+    {"category": "TECHNICAL", "statement": "Les jobs Jenkins d'un module migré sont supprimés."}
+  ],
+  "story": {"role": "", "capability": "", "benefit": "", "assumed": []}}}

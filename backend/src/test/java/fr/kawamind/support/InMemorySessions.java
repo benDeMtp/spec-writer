@@ -41,7 +41,7 @@ public class InMemorySessions implements SessionRepository {
         List<Session> all = new ArrayList<>(sessions.values());
         all.sort(Comparator.comparing(Session::updatedAt).reversed());
         return all.stream().map(s -> new SessionListing(s.id(), s.projectId(), s.name(), s.state(), s.updatedAt(), true,
-                implementation(s.id()).orElseThrow().status())).toList();
+                implementation(s.id()).orElseThrow().status(), s.nature())).toList();
     }
 
     @Override

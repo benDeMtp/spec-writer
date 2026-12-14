@@ -263,6 +263,19 @@
       ]
     },
     {
+      "name": "revision-technique-retrait",
+      "kind": "REVISION",
+      "nature": "TECHNICAL",
+      "discussion": [
+        ["USER", "C'est une story technique : retire les cas d'usage, les scénarios et le « En tant que… »."],
+        ["AGENT", "La proposition garderait le résumé, les détails et les exigences, sans cas d'usage, scénario ni énoncé de story. C'est bien cela ?"],
+        ["USER", "Oui, exactement."]
+      ],
+      "mustContain": [],
+      "emptied": ["useCases", "scenarios", "story"],
+      "preserve": []
+    },
+    {
       "name": "sans-changement-questions",
       "kind": "UNCHANGED",
       "discussion": [

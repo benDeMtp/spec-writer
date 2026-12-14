@@ -59,14 +59,15 @@ public final class IdentifierAssigner {
         Map<Integer, Integer> perUseCase = new HashMap<>();
         for (int i = 0; i < draft.scenarios().size(); i++) {
             DraftScenario d = draft.scenarios().get(i);
-            int uc = d.useCaseIndex() + 1;
+            // 030 (R3) : useCaseIndex négatif, cas d'acceptation de la spécification (SC-00-nn, sans use case)
+            int uc = Math.max(d.useCaseIndex() + 1, 0);
             int n = perUseCase.merge(uc, 1, Integer::sum);
-            String code = "SC-%02d-%02d".formatted(Math.max(uc, 0), n);
+            String code = "SC-%02d-%02d".formatted(uc, n);
             AcceptanceScenario.Kind kind = parse(AcceptanceScenario.Kind.class, d.kind()).orElseGet(() -> {
                 violations.add(code + " : type de scénario inconnu (NOMINAL, ERROR ou EDGE)");
                 return AcceptanceScenario.Kind.NOMINAL;
             });
-            scenarios.add(new AcceptanceScenario(code, "UC-%02d".formatted(Math.max(uc, 0)), strip(d.title()), kind,
+            scenarios.add(new AcceptanceScenario(code, uc == 0 ? null : "UC-%02d".formatted(uc), strip(d.title()), kind,
                     strip(d.asA()), strips(d.given()), strips(d.when()), strips(d.then()), d.assumption()));
         }
 

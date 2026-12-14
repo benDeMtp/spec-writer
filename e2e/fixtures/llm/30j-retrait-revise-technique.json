@@ -1,0 +1,32 @@
+{
+  "operation": "revise-specification",
+  "userContains": [
+    "<nature-story>TECHNICAL",
+    "E2E-RETRAIT"
+  ],
+  "reasoning": "La discussion demande de retirer use cases, scénarios et énoncé de story.",
+  "response": {
+    "changed": true,
+    "reason": "Retire les use cases, les scénarios et l'énoncé de story.",
+    "specification": {
+      "title": "Supervision des déploiements",
+      "summary": "L'équipe de livraison suit l'état des déploiements des modules.",
+      "details": "## Reste à faire\n\n- Tableau des déploiements.",
+      "useCases": [],
+      "scenarios": [],
+      "assumptions": [],
+      "requirements": [
+        {
+          "category": "TECHNICAL",
+          "statement": "L'état de chaque déploiement est lu dans GitLab."
+        }
+      ],
+      "story": {
+        "role": "",
+        "capability": "",
+        "benefit": "",
+        "assumed": []
+      }
+    }
+  }
+}

@@ -37,8 +37,8 @@ public class TasksGuardrail extends JsonOutputGuardrail {
         }
         UserMessages.TasksContext context = UserMessages.tasksContext(data.toString());
         ProposedTasks tasks = (ProposedTasks) shape.successfulResult();
-        List<String> problems = new TaskProposal(context.modules().isEmpty() ? TaskProposal.Basing.USE_CASES
-                : TaskProposal.Basing.MODULES, tasks.tasks()).modelProblems(context.bounds(), context.modules(),
+        List<String> problems = new TaskProposal(TaskProposal.Basing.of(!context.modules().isEmpty(),
+                !context.useCases().isEmpty()), tasks.tasks()).modelProblems(context.bounds(), context.modules(),
                         context.useCases(), context.existingTitles());
         if (problems.isEmpty()) {
             return shape;

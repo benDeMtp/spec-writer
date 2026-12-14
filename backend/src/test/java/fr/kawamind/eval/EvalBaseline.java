@@ -60,6 +60,8 @@ public record EvalBaseline(double tolerance, Map<String, Double> minimum, Map<St
     public static final String DECIDED_REMOVED = "decidedRemoved";
     /** 021 (US4) : hypothèses et écarts générés rattachés à un élément de la spécification. */
     public static final String ANCHORED_RATE = "anchoredRate";
+    /** 030 (R13) : générations d'une story technique sans use case inventé. */
+    public static final String TECHNICAL_NO_INVENTED_USE_CASE = "technicalNoInventedUseCase";
 
     private static final double EPSILON = 1e-9;
 

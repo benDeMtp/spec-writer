@@ -3,6 +3,7 @@ package fr.kawamind.domain.specification;
 import fr.kawamind.domain.knowledge.KnowledgeKind;
 import fr.kawamind.domain.knowledge.ProjectKnowledge;
 import fr.kawamind.domain.scenario.AcceptanceScenario;
+import fr.kawamind.domain.session.StoryNature;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -17,6 +18,9 @@ import java.util.UUID;
  * 002).
  */
 public final class TraceabilityValidator {
+
+    /** Règle propre aux stories fonctionnelles (030, R4) : reconnue par {@code DraftValidation}. */
+    public static final String USE_CASE_REQUIRED = "la spécification doit contenir au moins un use case";
 
     private TraceabilityValidator() {
     }
@@ -40,10 +44,21 @@ public final class TraceabilityValidator {
      */
     public static StructureViolations validate(SpecificationContent content, Set<UUID> answeredQuestions,
             ProjectKnowledge knowledge, Set<String> discussion) {
+        return validate(content, answeredQuestions, knowledge, discussion, StoryNature.FUNCTIONAL);
+    }
+
+    /**
+     * @param nature story fonctionnelle : au moins un use case, chaque scénario rattaché à un use case ;
+     *     story technique (030, R3) : use cases facultatifs, un scénario sans use case est un cas
+     *     d'acceptation de la spécification. Un use case présent garde ses règles dans les deux cas.
+     */
+    public static StructureViolations validate(SpecificationContent content, Set<UUID> answeredQuestions,
+            ProjectKnowledge knowledge, Set<String> discussion, StoryNature nature) {
+        boolean technical = nature == StoryNature.TECHNICAL;
         String context = normalized(knowledge.generalSheet());
         List<String> out = new ArrayList<>();
-        if (content.useCases().isEmpty()) {
-            out.add("la spécification doit contenir au moins un use case");
+        if (content.useCases().isEmpty() && !technical) {
+            out.add(USE_CASE_REQUIRED);
         }
         for (UseCase uc : content.useCases()) {
             SourceRef s = uc.source();
@@ -95,6 +110,9 @@ public final class TraceabilityValidator {
         }
         Set<String> codes = content.useCases().stream().map(UseCase::code).collect(java.util.stream.Collectors.toSet());
         for (AcceptanceScenario sc : content.scenarios()) {
+            if (technical && sc.useCaseCode() == null) {
+                continue;
+            }
             if (!codes.contains(sc.useCaseCode())) {
                 out.add(sc.code() + " : le scénario doit référencer un use case de la version");
             }

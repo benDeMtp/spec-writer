@@ -1,0 +1,18 @@
+{
+  "operation": "generate-specification",
+  "userContains": ["<nature-story>TECHNICAL", "IT-TECH"],
+  "response": {
+    "title": "Migration de la CD vers GitLab CI",
+    "summary": "Les modules passent de Jenkins à GitLab CI et Helm.",
+    "details": "## Réalisé\n- Module A migré\n\n## Reste à faire\n- Module B",
+    "useCases": [],
+    "scenarios": [
+      {"useCaseIndex": -1, "title": "Déploiement par le nouveau pipeline", "kind": "NOMINAL",
+       "asA": "équipe de livraison", "given": [], "when": ["je fusionne sur la branche principale"],
+       "then": ["le module est déployé par Helm"], "assumption": false}
+    ],
+    "assumptions": [],
+    "requirements": [{"category": "TECHNICAL", "statement": "Le déploiement passe par le chart Helm commun."}],
+    "story": {"role": "", "capability": "", "benefit": "", "assumed": []}
+  }
+}

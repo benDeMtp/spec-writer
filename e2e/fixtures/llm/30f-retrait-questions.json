@@ -1,0 +1,11 @@
+{
+  "operation": "propose-questions",
+  "userContains": [
+    "E2E-RETRAIT"
+  ],
+  "response": {
+    "questions": [],
+    "contradictions": [],
+    "coveredThemes": []
+  }
+}

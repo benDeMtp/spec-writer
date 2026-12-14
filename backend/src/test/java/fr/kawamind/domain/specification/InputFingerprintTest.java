@@ -81,4 +81,15 @@ class InputFingerprintTest {
         assertThat(InputFingerprint.of("ab", List.of(), "c", Language.FR))
                 .isNotEqualTo(InputFingerprint.of("a", List.of(), "bc", Language.FR));
     }
+
+    /** 030 (R7) : seule la nature technique entre dans l'empreinte ; les fonctionnelles ne changent pas. */
+    @Test
+    void laNatureTechniqueEntreDansLEmpreinte() {
+        List<Question> treated = IdentifierAssignerTest.treated();
+        String base = InputFingerprint.of(NEED, treated, "0.1.0", Language.FR, "ctx");
+        assertThat(InputFingerprint.of(NEED, treated, "0.1.0", Language.FR, "ctx",
+                fr.kawamind.domain.session.StoryNature.FUNCTIONAL)).isEqualTo(base);
+        assertThat(InputFingerprint.of(NEED, treated, "0.1.0", Language.FR, "ctx",
+                fr.kawamind.domain.session.StoryNature.TECHNICAL)).isNotEqualTo(base);
+    }
 }

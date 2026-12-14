@@ -50,6 +50,22 @@ class WalkthroughTest {
     }
 
     @Test
+    void storyTechniqueSansUseCaseAvecCasDAcceptation() {
+        // 030 (T028) : un cas d'acceptation n'a pas de use case ; le parcours n'en exige aucun
+        AcceptanceScenario ac = new AcceptanceScenario("SC-00-01", null, "Déploiement vérifié",
+                AcceptanceScenario.Kind.NOMINAL, "équipe de livraison", List.of(), List.of("je fusionne"),
+                List.of("le module est déployé"), false);
+        SpecificationContent technical = new SpecificationContent("Migrer la CD", "Vers GitLab CI.", "Réalisé : la CI.",
+                List.of(), List.of(ac), List.of(),
+                List.of(new Requirement("ET-01", Requirement.Category.TECHNICAL, "Déployer par Helm")));
+        Walkthrough w = Walkthrough.of(List.of(new Walkthrough.SpecInput(S1, technical, Set.of(), List.of())),
+                Language.FR);
+
+        assertThat(w.stops()).extracting(Walkthrough.Stop::kind).containsExactly(Walkthrough.Kind.SUMMARY,
+                Walkthrough.Kind.SCENARIO, Walkthrough.Kind.REQUIREMENT);
+    }
+
+    @Test
     void ordreEtRattachement() {
         InterviewPoint remark = point(S1, new Anchor("UC-01", 3, false), InterviewPoint.Origin.REMARK, null,
                 InterviewPoint.Outcome.CHANGE, "Validation du manager");

@@ -11,6 +11,7 @@ import {
   signal,
   viewChildren,
 } from '@angular/core';
+import { StoryNatureComponent } from '../../shared/ui/story-nature.component';
 import { StoryFeatureComponent } from '../story-feature/story-feature.component';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -37,6 +38,7 @@ import { AgentPanelStore } from '../../core/agent/agent-panel.store';
   selector: 'sw-questionnaire-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    StoryNatureComponent,
     StoryFeatureComponent,
     ElapsedComponent,
     FormsModule,
@@ -53,6 +55,8 @@ import { AgentPanelStore } from '../../core/agent/agent-panel.store';
   template: `
     @if (session(); as s) {
       <h1>{{ s.name }}</h1>
+      <!-- 030 : nature de la story, à dire avant la rédaction -->
+      <sw-story-nature mode="menu" [sessionId]="s.id" [nature]="s.nature" />
       <!-- 029 : la feature de la story, donnée d'office à l'IA -->
       <sw-story-feature [sessionId]="s.id" />
       @if (origin(); as o) {
