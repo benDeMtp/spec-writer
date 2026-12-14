@@ -1,5 +1,5 @@
 import { SwDatePipe } from '../../shared/ui/sw-date.pipe';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -15,6 +15,9 @@ import { ProjectsStore } from '../../core/projects/projects.store';
 import { SessionsApi } from '../../core/sessions/sessions.api';
 import { PendingPoints, SessionState, SessionSummary, StoryNature } from '../../core/sessions/sessions.model';
 import { StoryNatureComponent } from '../../shared/ui/story-nature.component';
+import { SprintBadgeComponent } from '../../shared/ui/sprint-badge.component';
+import { SprintApi } from '../../core/sprint/sprint.api';
+import { setSprintFilter, sprintFilter } from '../../core/sprint/sprint-filter';
 import { inProgress, stageLabel } from '../../core/sessions/story-progress';
 import { confirmDeleteSpecification } from '../../shared/ui/confirm-delete-specification';
 import { SearchPage } from '../search/search.page';
@@ -56,6 +59,7 @@ const STATES: Record<SessionState, string> = {
     RouterLink,
     SearchPage,
     StoryNatureComponent,
+    SprintBadgeComponent,
   ],
   template: `
     @if (prepared().length) {
@@ -108,6 +112,19 @@ const STATES: Record<SessionState, string> = {
               <input type="checkbox" [checked]="onlyPending()" (change)="toggleFilter($event)" />
               Avec des points à traiter
             </label>
+            <label class="filter">
+              <input
+                type="checkbox"
+                [checked]="onlySprint()"
+                [disabled]="!sprintAvailable()"
+                [attr.aria-describedby]="sprintAvailable() ? null : 'stories-sprint-hint'"
+                (change)="setSprint($any($event.target).checked)"
+              />
+              Sprint en cours
+            </label>
+            @if (!sprintAvailable()) {
+              <span id="stories-sprint-hint" class="hint">Aucun sprint n'est en cours.</span>
+            }
             @if (selected().size) {
               <button mat-flat-button type="button" [disabled]="preparing()" (click)="prepareSelected()">
                 Préparer une séance ({{ selected().size }})
@@ -150,6 +167,7 @@ const STATES: Record<SessionState, string> = {
                 }
                 <p class="meta">
                   <sw-story-nature [sessionId]="s.id" [nature]="s.nature" />
+                  <sw-sprint-badge [sprint]="s.sprint" />
                   @if (s.readable) {
                     {{ meta(s) }}, modifiée le {{ s.updatedAt | swDate: 'd MMMM y, HH:mm' }}
                   } @else {
@@ -256,6 +274,10 @@ const STATES: Record<SessionState, string> = {
       gap: 0.5rem 1rem;
       margin-bottom: 1rem;
     }
+    .tools .hint {
+      color: var(--sw-ink-soft);
+      font-size: 0.875rem;
+    }
     .pick {
       margin-right: 0.5rem;
     }
@@ -307,6 +329,11 @@ export class StoriesListPage {
   protected readonly stageFilter = signal<StageFilterId>('all');
   /** 030 : filtre par nature de la story. */
   protected readonly natureFilter = signal<'all' | StoryNature>('all');
+  /** 031 : seulement les stories du sprint en cours, choix commun aux deux onglets. */
+  protected readonly onlySprint = signal(false);
+  protected readonly sprintAvailable = signal(false);
+  private readonly sprints = inject(SprintApi);
+  private projectId: string | null = null;
   protected readonly shown = computed(() => {
     const all = this.sessions() ?? [];
     const keep = STAGE_FILTERS.find((f) => f.id === this.stageFilter())!.keep;
@@ -315,6 +342,7 @@ export class StoriesListPage {
       (s) =>
         keep(s) &&
         (nature === 'all' || (s.nature ?? 'FUNCTIONAL') === nature) &&
+        (!this.onlySprint() || !!s.sprint) &&
         (!this.onlyPending() || (s.readable && total(s.pending) > 0)),
     );
   });
@@ -326,7 +354,8 @@ export class StoriesListPage {
     // la liste ne montre que le projet courant : elle est relue quand il change
     const projects = inject(ProjectsStore);
     effect(() => {
-      projects.currentId();
+      const id = projects.currentId();
+      untracked(() => this.followSprint(id ?? null));
       void this.reload();
     });
   }
@@ -464,6 +493,26 @@ export class StoriesListPage {
     await this.api.delete(s.id, confirmed.keepDiscussions);
     this.announce.set(`Story « ${s.name} » supprimée.`);
     await this.reload();
+  }
+
+  /** 031 : le filtre du sprint, gardé pour l'onglet et commun à la vue des tickets. */
+  protected setSprint(on: boolean): void {
+    if (this.projectId) {
+      setSprintFilter(this.projectId, on);
+    }
+    this.onlySprint.set(on);
+  }
+
+  private followSprint(projectId: string | null): void {
+    this.projectId = projectId;
+    this.onlySprint.set(projectId ? sprintFilter(projectId) : false);
+    this.sprintAvailable.set(false);
+    if (projectId) {
+      this.sprints
+        .current(projectId)
+        .then((view) => this.sprintAvailable.set(view.outcome === 'AVAILABLE' && view.sprints.length > 0))
+        .catch(() => this.sprintAvailable.set(false));
+    }
   }
 
   private async reload(): Promise<void> {

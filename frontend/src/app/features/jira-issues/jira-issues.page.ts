@@ -11,6 +11,9 @@ import { KnowledgeApi } from '../../core/projects/knowledge.api';
 import { ProjectsStore } from '../../core/projects/projects.store';
 import { SettingsStore } from '../../core/settings/settings.store';
 import { PagerComponent } from '../../shared/ui/pager.component';
+import { SprintBadgeComponent } from '../../shared/ui/sprint-badge.component';
+import { SprintApi } from '../../core/sprint/sprint.api';
+import { setSprintFilter, sprintFilter } from '../../core/sprint/sprint-filter';
 
 export const ISSUES_PAGE_SIZE = 50;
 
@@ -62,7 +65,7 @@ function failure(error: unknown): string {
 @Component({
   selector: 'sw-jira-issues-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SwDatePipe, MatButtonModule, PagerComponent, RouterLink],
+  imports: [SwDatePipe, MatButtonModule, PagerComponent, RouterLink, SprintBadgeComponent],
   template: `
     <h2 class="sw-visually-hidden">Tickets Jira</h2>
     @if (projectKey(); as key) {
@@ -93,6 +96,19 @@ function failure(error: unknown): string {
           <input type="checkbox" [checked]="filters().done" (change)="setFilter('done', $any($event.target).checked)" />
           Afficher les tickets terminés
         </label>
+        <label>
+          <input
+            type="checkbox"
+            [checked]="onlySprint()"
+            [disabled]="!sprintAvailable()"
+            [attr.aria-describedby]="sprintAvailable() ? null : 'sprint-hint'"
+            (change)="setSprint($any($event.target).checked)"
+          />
+          Sprint en cours
+        </label>
+        @if (!sprintAvailable()) {
+          <span id="sprint-hint" class="hint">Aucun sprint n'est en cours.</span>
+        }
       </fieldset>
       <p class="sw-visually-hidden" aria-live="polite">{{ announce() }}</p>
       @if (error(); as message) {
@@ -145,6 +161,7 @@ function failure(error: unknown): string {
                     </td>
                     <td>
                       {{ i.title }}
+                      <sw-sprint-badge [sprint]="i.sprint" />
                       @if (i.parentKey) {
                         <span class="parent">Sous-tâche de {{ i.parentKey }}</span>
                       }
@@ -253,6 +270,10 @@ function failure(error: unknown): string {
       align-items: center;
       gap: 0.4rem;
     }
+    .filters .hint {
+      color: var(--sw-ink-soft);
+      font-size: 0.875rem;
+    }
     .notice {
       display: flex;
       flex-wrap: wrap;
@@ -334,6 +355,7 @@ function failure(error: unknown): string {
 })
 export class JiraIssuesPage {
   private readonly api = inject(JiraApi);
+  private readonly sprints = inject(SprintApi);
   private readonly knowledge = inject(KnowledgeApi);
   private readonly projects = inject(ProjectsStore);
   private readonly route = inject(ActivatedRoute);
@@ -371,12 +393,16 @@ export class JiraIssuesPage {
   protected readonly page = signal<IssuePage | null>(null);
   /** 024 : filtres de la vue, relus pour chaque projet. */
   protected readonly filters = signal<IssueFiltersChoice>(DEFAULT_FILTERS);
+  /** 031 : seulement les tickets du sprint en cours, choix commun aux deux onglets. */
+  protected readonly onlySprint = signal(false);
+  /** 031 : un sprint est en cours ; sans lui, la case est désactivée. */
+  protected readonly sprintAvailable = signal(false);
   /** Le nombre de tickets n'est annoncé qu'après un changement de filtre. */
   private filtersChanged = false;
   /** Un filtre retient des tickets : le label appliqué, ou les terminés écartés. */
   protected readonly filtered = computed(() => {
     const p = this.page();
-    return !!p && (!!p.labelled || p.done === false);
+    return !!p && (!!p.labelled || p.done === false || this.onlySprint());
   });
   /** 022 : tickets dépliés ; tout se replie au changement de page ou de tri. */
   protected readonly open = signal<ReadonlySet<string>>(new Set());
@@ -401,12 +427,15 @@ export class JiraIssuesPage {
       const id = this.projectId();
       if (id) {
         this.filters.set(storedFilters(id));
+        this.onlySprint.set(sprintFilter(id));
+        untracked(() => void this.loadSprint(id));
       }
     });
     effect(() => {
       // projet, tri, page ou filtres : la liste est relue
       if (this.projectKey() && this.projectId()) {
         this.filters();
+        this.onlySprint();
         this.sort();
         this.dir();
         this.pageNumber();
@@ -466,7 +495,30 @@ export class JiraIssuesPage {
   }
 
   protected clearFilters(): void {
+    this.setSprint(false);
     this.applyFilters({ labelled: false, done: true });
+  }
+
+  /** 031 : le filtre du sprint, gardé pour l'onglet et commun à la page des stories. */
+  protected setSprint(on: boolean): void {
+    const id = this.projectId();
+    if (id) {
+      setSprintFilter(id, on);
+    }
+    this.filtersChanged = true;
+    this.onlySprint.set(on);
+    if (this.pageNumber() > 1) {
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { page: null }, queryParamsHandling: 'merge' });
+    }
+  }
+
+  private async loadSprint(projectId: string): Promise<void> {
+    try {
+      const view = await this.sprints.current(projectId);
+      this.sprintAvailable.set(view.outcome === 'AVAILABLE' && view.sprints.length > 0);
+    } catch {
+      this.sprintAvailable.set(false);
+    }
   }
 
   private applyFilters(next: IssueFiltersChoice): void {
@@ -508,7 +560,7 @@ export class JiraIssuesPage {
         this.dir(),
         (this.pageNumber() - 1) * this.size,
         this.size,
-        this.filters(),
+        { ...this.filters(), sprint: this.onlySprint() },
       );
       this.page.set(page);
       if (this.filtersChanged) {
@@ -540,6 +592,8 @@ export class JiraIssuesPage {
         }
       }
       await this.load();
+      // 031 : la synchronisation a relu les sprints
+      await this.loadSprint(id);
     } catch {
       // le bandeau d'erreur global explique le refus (indexation déjà en cours…)
     } finally {

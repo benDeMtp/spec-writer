@@ -42,7 +42,7 @@ export class JiraApi {
     dir: SortDirection,
     startAt: number,
     size: number,
-    filters: { labelled: boolean; done: boolean; unlinked?: boolean } = { labelled: true, done: false },
+    filters: { labelled: boolean; done: boolean; unlinked?: boolean; sprint?: boolean } = { labelled: true, done: false },
   ): Promise<IssuePage> {
     return firstValueFrom(
       this.http.get<IssuePage>(`/api/projects/${encodeURIComponent(projectId)}/jira-issues`, {
@@ -54,6 +54,7 @@ export class JiraApi {
           labelled: filters.labelled,
           done: filters.done,
           ...(filters.unlinked ? { unlinked: true } : {}),
+          ...(filters.sprint ? { sprint: true } : {}),
         },
         headers: new HttpHeaders({ 'X-Sw-Silent': '1' }),
       }),

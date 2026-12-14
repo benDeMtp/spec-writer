@@ -1,3 +1,5 @@
+import { ProjectsStore } from '../../core/projects/projects.store';
+import { Project } from '../../core/projects/projects.model';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -251,5 +253,72 @@ describe('StoriesListPage', () => {
       expect(navigate).toHaveBeenCalledWith(['/seances', 'i1']);
     });
   });
-});
 
+  describe('031 : sprint en cours', () => {
+    const ACTIVE = {
+      outcome: 'AVAILABLE',
+      readAt: '2026-12-14T08:00:00Z',
+      sprints: [{ id: 412, name: 'Sprint 48', startAt: null, endAt: null, items: [] }],
+    };
+    const STORIES: SessionSummary[] = [
+      { id: 'a', name: 'Dans le sprint', state: 'GENERATED', updatedAt: 'x', latestVersion: 1, jiraKey: 'AUR-1',
+        readable: true, stage: 'WRITTEN', nextAction: 'REVIEW', sprint: { id: 412, name: 'Sprint 48' } },
+      { id: 'b', name: 'Hors sprint', state: 'GENERATED', updatedAt: 'x', latestVersion: 1, jiraKey: 'AUR-2',
+        readable: true, stage: 'WRITTEN', nextAction: 'REVIEW', sprint: null },
+    ];
+
+    let root: HTMLElement;
+    let page: ComponentFixture<StoriesListPage>;
+
+    async function openWith(sprint: object): Promise<void> {
+      TestBed.inject(ProjectsStore).current.set({ id: 'p1', effectiveJiraProjectKey: 'AUR' } as Project);
+      page = TestBed.createComponent(StoriesListPage);
+      root = page.nativeElement as HTMLElement;
+      page.detectChanges();
+      await settle(page);
+      for (const r of ctrl.match('/api/sessions')) {
+        r.flush(STORIES);
+      }
+      for (const r of ctrl.match((x) => x.url === '/api/interviews')) {
+        r.flush([]);
+      }
+      for (const r of ctrl.match('/api/projects/p1/sprint')) {
+        r.flush(sprint);
+      }
+      await settle(page);
+    }
+
+    function sprintBox(): HTMLInputElement {
+      return Array.from(root.querySelectorAll<HTMLLabelElement>('.tools label'))
+        .find((l) => l.textContent?.includes('Sprint en cours'))!
+        .querySelector('input')!;
+    }
+
+    beforeEach(() => sessionStorage.clear());
+
+    it('la case ne garde que les stories du sprint, qui portent leur marque, et le choix est gardé', async () => {
+      await openWith(ACTIVE);
+      expect(root.querySelectorAll('li [data-testid="sprint-badge"]')).toHaveLength(1);
+      expect(sprintBox().disabled).toBe(false);
+      sprintBox().click();
+      await settle(page);
+      expect(Array.from(root.querySelectorAll('li a.name')).map((a) => a.textContent)).toEqual(['Dans le sprint']);
+      expect(sessionStorage.getItem('sw-sprint-filtre:p1')).toBe('true');
+    });
+
+    it('le choix gardé est relu, et sans sprint actif la case est désactivée avec son explication', async () => {
+      sessionStorage.setItem('sw-sprint-filtre:p1', 'true');
+      await openWith(ACTIVE);
+      expect(sprintBox().checked).toBe(true);
+      expect(Array.from(root.querySelectorAll('li a.name')).map((a) => a.textContent)).toEqual(['Dans le sprint']);
+
+      sessionStorage.clear();
+      await openWith({ outcome: 'NO_AGILE', readAt: null, sprints: [] });
+      const box = sprintBox();
+      expect(box.disabled).toBe(true);
+      expect(root.querySelector('#' + box.getAttribute('aria-describedby'))?.textContent).toContain(
+        "Aucun sprint n'est en cours",
+      );
+    });
+  });
+});

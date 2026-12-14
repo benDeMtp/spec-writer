@@ -74,7 +74,15 @@ describe('HomePage (027)', () => {
     } as Project);
   });
 
-  async function open(stories: SessionSummary[], jira: object | null, issues: object[] = [], total = issues.length) {
+  const NOT_READ = { outcome: 'NOT_READ', readAt: null, sprints: [] };
+
+  async function open(
+    stories: SessionSummary[],
+    jira: object | null,
+    issues: object[] = [],
+    total = issues.length,
+    sprint: object = NOT_READ,
+  ) {
     fixture = TestBed.createComponent(HomePage);
     el = fixture.nativeElement;
     fixture.detectChanges();
@@ -89,9 +97,30 @@ describe('HomePage (027)', () => {
       expect(req.request.params.get('size')).toBe('10');
       expect(req.request.params.get('sort')).toBe('updated');
       req.flush({ jiraProjectKey: 'AUR', lastSync: null, total, startAt: 0, issues });
+      ctrl.expectOne('/api/projects/p1/sprint').flush(sprint);
       await settle(fixture);
     }
   }
+
+  function sprintItem(key: string, over: object = {}): object {
+    return {
+      key,
+      title: `Ticket ${key}`,
+      status: 'À faire',
+      statusCategory: 'new',
+      sessionId: null,
+      rank: 'TO_IMPORT',
+      step: null,
+      nextAction: 'IMPORT',
+      ...over,
+    };
+  }
+
+  function sprint(name: string, items: object[], endAt: string | null = '2026-12-19T16:00:00Z'): object {
+    return { id: name.length, name, startAt: null, endAt, items };
+  }
+
+  const SPRINT = 'section[aria-labelledby="sprint-title"]';
 
   function links(section: string): HTMLAnchorElement[] {
     return Array.from(el.querySelectorAll<HTMLAnchorElement>(`section[aria-labelledby="${section}"] li a[mat-stroked-button]`));
@@ -174,6 +203,80 @@ describe('HomePage (027)', () => {
   it('aucun ticket à reprendre', async () => {
     await open([], { enabled: true }, []);
     expect(el.textContent).toContain('Aucun ticket à reprendre.');
+  });
+
+  describe('sprint en cours (031)', () => {
+    it('en tête de l’accueil : nom, fin, tickets dans l’ordre et action de chacun', async () => {
+      await open(
+        [story('s3', { name: 'Avoirs', jiraKey: 'AUR-3', latestVersion: 2, stage: 'WRITTEN', nextAction: 'REVIEW' })],
+        { enabled: true },
+        [],
+        0,
+        {
+          outcome: 'AVAILABLE',
+          readAt: '2026-12-14T08:00:00Z',
+          sprints: [
+            sprint('Sprint 48', [
+              sprintItem('AUR-1'),
+              sprintItem('AUR-3', { sessionId: 's3', rank: 'ACTION', step: 'WRITTEN', nextAction: 'REVIEW', status: 'En cours' }),
+              sprintItem('AUR-2', { rank: 'DONE', statusCategory: 'done', status: 'Terminé' }),
+            ]),
+          ],
+        },
+      );
+      const sections = Array.from(el.querySelectorAll('section'));
+      expect(sections[0].getAttribute('aria-labelledby')).toBe('sprint-title');
+      const section = el.querySelector(SPRINT)!;
+      expect(section.querySelector('h2')?.textContent).toContain('Sprint en cours');
+      expect(section.textContent).toContain('Sprint 48');
+      expect(section.textContent).toContain('fin le 19 décembre');
+      const items = section.querySelectorAll('li');
+      expect(Array.from(items).map((i) => i.querySelector('.key')?.textContent?.trim())).toEqual(['AUR-1', 'AUR-3', 'AUR-2']);
+      expect(items[0].querySelector('button')?.textContent?.trim()).toBe('Importer');
+      expect(items[1].textContent).toContain('Rédigée');
+      const review = items[1].querySelector<HTMLAnchorElement>('a[mat-stroked-button]')!;
+      expect(review.textContent?.trim()).toBe('Relire la spécification');
+      expect(review.getAttribute('href')).toBe('/sessions/s3/versions/2');
+      expect(items[2].textContent).toContain('Terminé');
+      expect(items[2].querySelector('button, a[mat-stroked-button]')).toBeNull();
+      expect(section.textContent).toContain('Lu le 14 décembre');
+
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      (items[0].querySelector('button') as HTMLButtonElement).click();
+      await settle(fixture);
+      ctrl.expectOne({ method: 'POST', url: '/api/jira/issues/AUR-1/import' }).flush({ id: 's1', warnings: [] });
+      await settle(fixture);
+      expect(navigate).toHaveBeenCalledWith(['/sessions', 's1'], { state: { warnings: [] } });
+    });
+
+    it('plusieurs sprints : un groupe par sprint', async () => {
+      await open([], { enabled: true }, [], 0, {
+        outcome: 'AVAILABLE',
+        readAt: '2026-12-14T08:00:00Z',
+        sprints: [sprint('Sprint 48', [sprintItem('AUR-1')]), sprint('Tableau B', [sprintItem('AUR-1')], null)],
+      });
+      const titles = Array.from(el.querySelectorAll(`${SPRINT} h3`)).map((h) => h.textContent?.trim());
+      expect(titles[0]).toContain('Sprint 48');
+      expect(titles[1]).toContain('Tableau B');
+    });
+
+    it.each([
+      [{ outcome: 'AVAILABLE', readAt: '2026-12-14T08:00:00Z', sprints: [] }, "Aucun sprint n'est en cours pour ce projet."],
+      [{ outcome: 'NO_BOARD', readAt: '2026-12-14T08:00:00Z', sprints: [] }, "Le projet n'a pas de tableau Scrum dans Jira."],
+      [{ outcome: 'NO_AGILE', readAt: '2026-12-14T08:00:00Z', sprints: [] }, 'Votre Jira ne gère pas les sprints.'],
+      [NOT_READ, 'Les sprints seront lus à la prochaine synchronisation.'],
+    ])('sans sprint lisible, la rubrique le dit (%o)', async (view, message) => {
+      await open([], { enabled: true }, [], 0, view);
+      const section = el.querySelector(SPRINT)!;
+      expect(section.textContent).toContain(message);
+      expect(section.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('sans Jira, ni rubrique ni lecture du sprint', async () => {
+      await open([], null);
+      expect(el.querySelector(SPRINT)).toBeNull();
+      ctrl.expectNone('/api/projects/p1/sprint');
+    });
   });
 
   it('la question à l’agent part dans le panneau, l’accueil reste ; vide, rien ne part', async () => {
