@@ -16,6 +16,13 @@
   avec l'étape et l'action suivante de chaque story, **et** un filtre « Sprint en cours » sur la
   page Stories (onglet des stories et onglet des tickets).
 
+### Session 2026-12-15
+
+- Q : L'agent doit-il connaître les stories du sprint en cours ? → R : oui. L'agent conversationnel
+  reçoit un outil qui rend le sprint en cours (tickets, étape et action suivante de chaque story),
+  appelé quand la question porte sur le sprint. La rubrique de l'accueil et l'outil donnent la même
+  information.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Le sprint en cours sur l'accueil (Priority: P1)
@@ -77,6 +84,32 @@ filtre ne laisse que ceux du sprint, dans les deux onglets ; le retirer rend la 
 
 ---
 
+### User Story 3 - Demander à l'agent où en est le sprint (Priority: P3)
+
+L'utilisateur demande à l'agent « qu'est-ce qui reste à rédiger dans le sprint ? » ou « quelles
+stories du sprint attendent une relecture ? ». L'agent lit le sprint en cours du projet et répond
+avec les tickets concernés, leur étape et l'action suivante, en citant chaque ticket comme une
+source.
+
+**Why this priority**: l'agent est présent sur tous les écrans (028). Sans cette information, il ne
+peut pas répondre à une question sur le sprint, alors que l'accueil la connaît.
+
+**Independent Test**: sur un projet dont le sprint actif compte un ticket à importer et une story
+pas encore rédigée, poser la question à l'agent. La réponse cite ces deux tickets, avec ce qu'il
+reste à faire pour chacun.
+
+**Acceptance Scenarios**:
+
+1. **Given** un sprint actif lu à la dernière synchronisation, **When** l'utilisateur pose une
+   question sur le sprint, **Then** l'agent lit le sprint en cours (étape visible dans la
+   réponse) et cite les tickets du sprint avec leur étape et leur action suivante.
+2. **Given** aucun sprint actif, un Jira sans sprints ou des sprints jamais lus, **When** la
+   question porte sur le sprint, **Then** l'agent le dit en clair, sans inventer de tickets.
+3. **Given** une question sans rapport avec le sprint, **When** l'agent répond, **Then** il ne lit
+   pas le sprint.
+
+---
+
 ### Edge Cases
 
 - **Plusieurs sprints actifs** (plusieurs tableaux sur le même projet Jira) : tous sont pris en
@@ -115,6 +148,11 @@ filtre ne laisse que ceux du sprint, dans les deux onglets ; le retirer rend la 
 - **FR-008**: L'agent et la passerelle MCP SHOULD pouvoir savoir si une story est dans le sprint en
   cours (même information que l'écran).
 - **FR-009**: Les nouvelles parties d'écran MUST respecter les règles d'accessibilité du projet.
+- **FR-010**: L'agent conversationnel MUST pouvoir lire le sprint en cours du projet à la demande :
+  nom et fin de chaque sprint actif, tickets du premier niveau dans le périmètre, étape et action
+  suivante de leur story, ou l'absence de sprint et sa raison. Les tickets lus deviennent des
+  sources citables de la réponse. La lecture compte comme une étape de recherche, n'appelle jamais
+  Jira et se fait au plus une fois par réponse.
 
 ### Key Entities
 
@@ -135,6 +173,8 @@ filtre ne laisse que ceux du sprint, dans les deux onglets ; le retirer rend la 
   du sprint actif, dans 100 % des cas de test.
 - **SC-004**: L'affichage de l'accueil n'est pas ralenti de manière perceptible (aucune lecture de
   Jira à l'ouverture de l'accueil : l'information vient de la dernière synchronisation).
+- **SC-005**: À une question sur le sprint en cours, l'agent cite 100 % des tickets du sprint qui
+  répondent à la question (jeu d'évaluation), et aucun ticket hors sprint.
 
 ## Assumptions
 

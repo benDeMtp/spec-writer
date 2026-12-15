@@ -283,6 +283,48 @@ onglets. Le filtre est gardé au rechargement (quickstart 2 et 3).
 - [ ] T035 Dérouler à la main le quickstart 5 (Jira en 500 pendant la lecture des sprints) en dev
   mode, avec le Jira simulé. Ce cas est déjà couvert par T006 en unitaire.
 
+## Phase 6: User Story 3 - Demander à l'agent où en est le sprint (Priority: P3)
+
+**Goal** : l'agent conversationnel lit le sprint en cours à la demande et cite ses tickets (FR-010,
+research R10).
+
+**Independent Test** : sur un sprint qui compte un ticket à importer et une story pas encore
+rédigée, la question « qu'est-ce qui reste à rédiger dans le sprint ? » obtient une réponse qui
+cite ces deux tickets.
+
+- [X] T036 [P] [US3] `BM/application/sprint/SprintDigest` : le texte d'un ticket du sprint pour
+  l'agent (sprint et fin, statut Jira, étape et action suivante avec les mots de l'écran, « à
+  importer » sans story) et le motif d'une indisponibilité par résultat (`NO_AGILE`, `NO_BOARD`,
+  `NOT_READ`, `NO_JIRA`, aucun sprint). Tests d'abord : `SprintDigestTest`.
+- [X] T037 [US3] `BM/domain/port/TurnTools` : `SprintRead(List<TurnSource> tickets, String
+  unavailable)` et `default SprintRead sprint()`, indisponible par défaut.
+- [X] T038 [US3] `BM/application/conversation/Converse` : `withSprint(Function<UUID,
+  CurrentSprint.View>)`. `Tools.sprint()` : une lecture par réponse, une étape « Sprint en cours »
+  enregistrée et publiée, tickets ajoutés aux sources du tour dans l'ordre des rangs. Tests
+  d'abord dans `ConverseToolsTest` (ou le test des outils du tour existant) : sources et étape,
+  lecture unique, indisponibilité, plafond des étapes.
+- [X] T039 [US3] `BM/infrastructure/llm/ai/AgentTools` : outil `current_sprint` sans paramètre,
+  `@ToolInputGuardrails(SearchCap.class)` ; `UserMessages.sprint(SprintRead, stepsLeft)` rend les
+  sources ou `<sprint-indisponible>`. Tests d'abord : `AgentToolsTest`, `UserMessagesTest`, et le
+  rejeu (`AgentToolsExtensionTest`).
+- [X] T040 [US3] `backend/src/main/resources/prompts/converse-agent.txt` : outil dans la liste des
+  outils, balise `<sprint-indisponible>` dans la règle de sécurité, consigne d'appel. Vérifier
+  `PromptRulesTest` et la liste blanche des outils de la session Copilot.
+- [X] T041 [US3] `BM/infrastructure/config/UseCaseProducer` : `Converse.withSprint(projectId ->
+  currentSprint.run(projectId, storySummaries.progress()::get))`.
+- [X] T042 [US3] Évaluation : `eval/conversation/cases.json` gagne un `sprint` fictif (Aurora) et
+  deux cas `CITATION` ; `ConversationRuns` le donne à `Converse`. Test d'abord dans le test du
+  chargement des cas (sans Copilot).
+- [X] T043 [US3] E2E : fixtures `e2e/fixtures/llm/31a-sprint-plan.json` (appel de `current_sprint`)
+  et `31b-sprint-answer.json` (réponse qui cite `SPR-1` et `SPR-2`), question marquée
+  `E2E-SPRINT` ; scénario 5 de `E/us31-sprint-en-cours.spec.ts` dans le panneau de l'agent.
+  Documenter les fixtures dans `e2e/fixtures/llm/README.md`.
+- [X] T044 [US3] Documentation : README (section « Sprint en cours ») et CONTRIBUTING (outils de
+  l'agent).
+- [ ] T045 [US3] Gates : `verify`, E2E sur le jar, puis évaluation LLM réelle
+  (`./mvnw -pl backend verify -Peval -DskipDependencyCheck`, accord du mainteneur donné le
+  2026-12-15), `ci/check-eval.sh`, et `last-run.json` commité.
+
 ## Dependencies & Execution Order
 
 - **Phase 1** puis **Phase 2** : Phase 2 bloque les deux user stories.

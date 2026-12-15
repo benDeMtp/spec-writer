@@ -23,6 +23,8 @@
     dans les deux onglets, avec un badge de sprint sur les lignes (R7).
 - **Agent et MCP (FR-008)** : le sprint s'ajoute à `get_feature` et au contexte d'écran. Les
   consignes LLM ne changent pas (R8).
+- **Agent conversationnel (US3, FR-010)** : un outil `current_sprint` rend le sprint en cours en
+  sources citables (R10). La consigne `converse-agent` change : l'évaluation LLM est relancée.
 
 ## Technical Context
 
@@ -53,7 +55,7 @@
 - `JiraThrottle` et `RateLimitHandler` appliqués aux nouveaux appels ;
 - bundle initial ≤ 500 ko ;
 - RGAA et axe ;
-- aucune consigne LLM modifiée.
+- une seule consigne LLM modifiée (`converse-agent`, US3) : évaluation relancée.
 
 **Scale/Scope** :
 - **Backend** :
@@ -81,7 +83,7 @@
 | I. Expérience guidée | L'accueil dit quoi faire pour chaque ticket du sprint, en un clic. L'absence de sprint est expliquée sans erreur : on sait pourquoi et quoi faire. ✅ |
 | II. Scénarios structurés et traçables | Ni la rédaction ni la structure des spécifications ne changent. ✅ |
 | III. Test-First | Chaque élément est testé avant son code : lecture Agile (WireMock), remplacement de l'état, erreur non bloquante, rangs, filtre, vues et composants. ✅ |
-| IV. E2E et évaluation | Un nouvel E2E, `us31`, avec axe. L'évaluation LLM n'est pas à relancer : aucune consigne et aucun code de `infrastructure/llm` ne change. ✅ |
+| IV. E2E et évaluation | Un nouvel E2E, `us31`, avec axe. US3 change la consigne `converse-agent` et ajoute un outil dans `infrastructure/llm` : deux cas d'évaluation sur le sprint, fixture de rejeu de l'E2E, évaluation réelle relancée avec l'accord du mainteneur. ✅ |
 | V. Sécurité | Même jeton et mêmes droits Jira que la lecture des tickets. Seuls des clés, des noms et des dates de sprint sont stockés en local. Aucun texte utilisateur ne va vers Jira, et la JQL est construite par le code à partir de la clé de projet validée (`JqlBuilder`). ✅ |
 
 Aucun amendement n'est requis.

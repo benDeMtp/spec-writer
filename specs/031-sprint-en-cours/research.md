@@ -129,6 +129,37 @@ Ce sont les règles de la vue Jira (`SqliteListedIssues`), qui gagne un filtre `
 - Les consignes LLM ne changent pas, et l'évaluation n'a pas à être relancée : le contexte d'écran
   est du texte de données, et le jeu d'évaluation n'en dépend pas.
 
+## R10. L'agent conversationnel lit le sprint en cours (US3, FR-010)
+
+**Decision** : un quatrième outil de l'agent, `current_sprint`, sans paramètre.
+- **Côté application** : `TurnTools.sprint()` rend un `SprintRead`, soit les tickets devenus sources
+  numérotées du tour, soit le motif de l'indisponibilité. `Converse` l'implémente à partir de
+  `CurrentSprint` (R6), reçu par `withSprint(...)` sur le modèle de `withFeatures` (029). L'avancement
+  des stories vient de `StorySummaries`, comme pour l'accueil.
+- **Sources** : chaque ticket du sprint devient une source `TICKET` de référence `KEY`, de titre
+  « Sprint 48 · KEY · titre ». Son texte, rédigé par `SprintDigest` (application), donne le sprint
+  et sa fin, le statut Jira, l'étape de la story et l'action suivante, avec les mêmes mots que
+  l'écran (`story-progress.ts`), ou « à importer » pour un ticket sans story. Les tickets sont
+  rendus dans l'ordre des rangs (R6).
+- **Étape** : la lecture compte comme une étape de recherche, montrée « Sprint en cours », et se
+  fait au plus une fois par réponse. Elle ne lit jamais Jira : seulement l'état local.
+- **Indisponibilité** : `<sprint-indisponible>` donne le motif en clair : aucun sprint en cours,
+  Jira sans sprints, aucun tableau Scrum, sprints pas encore lus, ou Jira non configuré.
+- **Consigne** (`converse-agent.txt`) : l'outil est ajouté à la liste des outils, à la règle de
+  sécurité (`<sprint-indisponible>`) et à « Chercher avant de répondre » : l'appeler quand la
+  question porte sur le sprint, l'itération ou ce qui reste à faire dans le sprint, et ne pas
+  chercher ces tickets par `search_knowledge`.
+- **Évaluation** : `eval/conversation/cases.json` gagne un état de sprint fictif (Aurora, sprint
+  « Sprint 12 ») et deux cas `CITATION` sur le sprint. `ConversationRuns` donne cet état à
+  `Converse`. L'empreinte change (consigne et `infrastructure/llm`) : l'évaluation réelle est relancée.
+
+**Rationale** : un outil ne coûte rien aux questions sans rapport avec le sprint (spec US3,
+scénario 3). Rendre les tickets comme des sources les rend citables et cliquables, sans nouveau
+format de réponse.
+
+**Alternatives considered** : un résumé du sprint ajouté d'office à chaque tour. Rejeté : il
+alourdit chaque requête et l'agent le citerait hors de propos.
+
 ## R9. Tests
 
 **Decision** :
