@@ -8,9 +8,11 @@ V42 `project_sprint`, `ticket_sprint` et `project_sprint_read` (`ProjectSprints`
 rubrique « Sprint en cours » de l'accueil par `CurrentSprint` et `GET /api/projects/{id}/sprint`,
 rangs `SprintRank` ; champ `sprint` de `GET /api/sessions` et de la vue Jira, filtre `sprint=true`,
 case partagée par les deux onglets dans `sessionStorage` ; sprint donné à `get_feature` et au
-contexte d'écran), après `specs/032-statut-story-non-redigee/` (statut d'implémentation
-changé depuis la page d'une story sans version par le composant partagé `sw-implementation-status` ;
-`StartQuestioning` et `RefreshImportedText` gardés par `SpecificationLock`), après
+contexte d'écran ; outil `current_sprint` de l'agent conversationnel, `TurnTools.sprint()`, textes
+de `SprintDigest`, une lecture par réponse), après `specs/032-statut-story-non-redigee/` (statut
+d'implémentation changé depuis la page d'une story sans version par le composant partagé
+`sw-implementation-status` ; `StartQuestioning` et `RefreshImportedText` gardés par
+`SpecificationLock` ; stories prêtes non rédigées listées aux agents), après
 `specs/030-story-technique/` (nature d'une story, `StoryNature` sur `Session`,
 V41 : une story technique accepte zéro use case et des cas d'acceptation `SC-00-nn` sans use case,
 validateurs paramétrés par la nature ; bloc `<nature-story>` et compétence `nature-story` des cinq
@@ -190,8 +192,9 @@ dev mode ne remplace aucune gate. Le jar de `backend/target/quarkus-app` est rec
   (`backend/src/main/java/fr/kawamind/`), vérifiée par ArchUnit. Les cas d'usage sont câblés dans
   `infrastructure/config/UseCaseProducer`.
 - Couche LLM (014) : AI Services de quarkus-langchain4j dans `infrastructure/llm/ai`, consignes
-  dans `backend/src/main/resources/prompts/`. L'agent (`AgentAi`, opération `converse-agent`) a deux
-  outils, `search_knowledge` et `analyze_perimeter` (`AgentTools`, plafond `SearchCap`) ; la boucle
+  dans `backend/src/main/resources/prompts/`. L'agent (`AgentAi`, opération `converse-agent`) a quatre
+  outils, `search_knowledge`, `explore_document`, `analyze_perimeter` et `current_sprint` (`AgentTools`,
+  plafond `SearchCap`) ; la boucle
   appartient au framework, le tour (sources numérotées, étapes, arrêt) à `Converse` par
   `TurnTools`. Un tour se rejoue en plusieurs entrées (`afterTools`, `toolCalls` puis `text`,
   `e2e/fixtures/llm/README.md`). Ajouter une capacité : `CONTRIBUTING.md`.

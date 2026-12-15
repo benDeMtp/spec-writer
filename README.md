@@ -316,8 +316,12 @@ tickets du projet dans chacun. Il n'a pas besoin de droits de plus que pour lire
 - Si Jira ne répond pas pendant la lecture des sprints, la synchronisation continue. Le bilan
   signale « Les sprints du projet n'ont pas pu être lus ». L'accueil garde alors le dernier sprint
   lu, avec sa date de lecture.
-- L'agent et les agents de code (`get_feature`, champ `sprint`) savent si la story est dans le
-  sprint en cours.
+- L'agent sait si la story que vous regardez est dans le sprint en cours. Demandez-lui par exemple
+  « qu'est-ce qui reste à rédiger dans le sprint ? » : il lit le sprint (étape « Sprint en cours »)
+  et cite chaque ticket concerné, avec son étape et l'action suivante. Il ne lit pas Jira pour cela,
+  seulement la dernière synchronisation.
+- Les agents de code savent aussi si une feature est dans le sprint en cours (`get_feature`, champ
+  `sprint`).
 
 ## Converser avec l'agent
 
