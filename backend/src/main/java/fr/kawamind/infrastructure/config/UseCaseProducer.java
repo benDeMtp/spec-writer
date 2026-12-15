@@ -344,7 +344,9 @@ public class UseCaseProducer {
             AnalyzeArchitecture analyze, DocSourceRepository docSources, DocumentFolder folder,
             ConversationAttachmentRepository attachments, DiscussSpecification discussions, AnalyzePerimeter perimeter,
             PerimeterRepository perimeters, ProvenanceResolver provenance, ExploreKnowledge explore,
-            ResolveScreenContext screens, StoryFeatureKnowledge features) {
+            ResolveScreenContext screens, StoryFeatureKnowledge features,
+            fr.kawamind.application.sprint.CurrentSprint currentSprint,
+            fr.kawamind.infrastructure.web.StorySummaries summaries) {
         SelectKnowledge select = new SelectKnowledge(projects, index, embedding, analyze, StoryFamily.none(), docSources,
                 folder, capacities, null, provenance);
         return new Converse(projects, conversations, llm,
@@ -352,7 +354,9 @@ public class UseCaseProducer {
                 new DesignatedDocuments(select, attachments), capacities, consent, operations, events, clock, ids,
                 task -> Thread.ofVirtual().name("conversation").start(task), discussions, perimeter, perimeters,
                 new ExploreDocument((project, ref) -> select.wholeDocument(project, ref)
-                        .or(() -> features.whole(project, ref)), explore, consent), screens).withFeatures(features);
+                        .or(() -> features.whole(project, ref)), explore, consent), screens).withFeatures(features)
+                // 031 (US3) : le sprint en cours, lu par l'agent à la demande, avec l'avancement des stories
+                .withSprint(projectId -> currentSprint.run(projectId, summaries.progress()::get));
     }
 
     /** Contexte de l'écran d'où part une question (028). */

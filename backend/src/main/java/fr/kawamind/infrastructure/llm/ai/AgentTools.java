@@ -104,6 +104,29 @@ public class AgentTools {
         }
     }
 
+    @Tool(name = "current_sprint", value = "Lit le sprint Jira en cours du projet : pour chaque ticket du sprint, "
+            + "son statut, l'étape de sa story dans spec-writer et l'action suivante, ou s'il reste à importer. "
+            + "Renvoie des sources numérotées, à citer par leur numéro. À utiliser pour une question sur le sprint ou "
+            + "ce qu'il reste à faire dans le sprint. Compte comme une recherche ; une seule lecture par réponse.")
+    @ToolInputGuardrails(SearchCap.class)
+    public String currentSprint(InvocationParameters parameters) {
+        TurnTools turn = turn(parameters);
+        if (turn.cancelled()) {
+            return "";
+        }
+        long start = System.nanoTime();
+        try {
+            return UserMessages.sprint(turn.sprint(), turn.stepsLeft());
+        } catch (DomainException e) {
+            return error(e.userMessage());
+        } catch (RuntimeException e) {
+            LOG.warnf("Outil current_sprint : échec (%s)", e.getClass().getSimpleName());
+            return error(FAILED);
+        } finally {
+            LOG.infof("Outil current_sprint : %d ms", (System.nanoTime() - start) / 1_000_000);
+        }
+    }
+
     @Tool(name = "analyze_perimeter", value = "Analyse exhaustive des sources du code du projet pour une évolution : "
             + "recense les modules qui contiennent les termes, propage par les dépendances et qualifie chaque module. "
             + "À utiliser pour une question de périmètre, de modules touchés, de tâches techniques ou de ce qu'il "

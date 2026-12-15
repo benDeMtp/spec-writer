@@ -20,6 +20,18 @@
     {"name": "abstention-sso", "kind": "ABSTENTION", "question": "Quel fournisseur d'identité gère la connexion unique à Aurora ?"},
     {"name": "incoherence-lettrage", "kind": "INCONSISTENCY", "question": "Les sources sont-elles cohérentes sur le délai avant lettrage manuel d'un paiement ?", "expected": ["https://docs.aurora.example/lettrage.html#delai", "AUR-31"]},
     {"name": "incoherence-relances", "kind": "INCONSISTENCY", "question": "Les relances postales sont-elles cohérentes avec les décisions du projet ?", "expected": ["https://docs.aurora.example/adr/adr-004.html", "AUR-40"]},
-    {"name": "incoherence-echeances", "kind": "INCONSISTENCY", "question": "Combien d'échéances au plus pour une facture ? Vérifie que la documentation et les spécifications concordent.", "expected": ["spec:aurora-echeances@v2", "https://docs.aurora.example/echeances.html"]}
-  ]
+    {"name": "incoherence-echeances", "kind": "INCONSISTENCY", "question": "Combien d'échéances au plus pour une facture ? Vérifie que la documentation et les spécifications concordent.", "expected": ["spec:aurora-echeances@v2", "https://docs.aurora.example/echeances.html"]},
+    {"name": "sprint-a-rediger", "kind": "CITATION", "question": "Dans le sprint en cours, quelles stories ne sont pas encore rédigées ?", "expected": ["AUR-52"]},
+    {"name": "sprint-a-importer", "kind": "CITATION", "question": "Quels tickets du sprint en cours ne sont repris par aucune story dans spec-writer ?", "expected": ["AUR-51"]}
+  ],
+  "sprint": {
+    "name": "Sprint 12",
+    "endAt": "2026-12-19T16:00:00Z",
+    "items": [
+      {"key": "AUR-51", "title": "Relance par SMS des impayés", "status": "À faire", "category": "new", "rank": "TO_IMPORT"},
+      {"key": "AUR-52", "title": "Export comptable mensuel", "status": "À faire", "category": "new", "rank": "TO_WRITE", "stage": "NOT_WRITTEN", "action": "WRITE"},
+      {"key": "AUR-53", "title": "Lettrage des virements groupés", "status": "En cours", "category": "indeterminate", "rank": "ACTION", "stage": "CHANGES_TO_SEND", "action": "SEND_TO_JIRA"},
+      {"key": "AUR-54", "title": "Numérotation des avoirs", "status": "Terminé", "category": "done", "rank": "DONE", "stage": "DONE", "action": "NONE"}
+    ]
+  }
 }

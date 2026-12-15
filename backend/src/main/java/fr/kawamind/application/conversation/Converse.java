@@ -19,6 +19,8 @@ import fr.kawamind.domain.conversation.Thinking;
 import fr.kawamind.domain.conversation.TurnSource;
 import fr.kawamind.domain.error.DomainException;
 import fr.kawamind.domain.error.ErrorCode;
+import fr.kawamind.application.sprint.CurrentSprint;
+import fr.kawamind.application.sprint.SprintDigest;
 import fr.kawamind.domain.knowledge.KnowledgeBudget;
 import fr.kawamind.domain.port.ClockPort;
 import fr.kawamind.domain.port.ConversationLlm;
@@ -86,6 +88,8 @@ public class Converse {
 
     /** 028 : contexte de l'écran d'où part une question ; nul pour les tests qui n'en ont pas besoin. */
     private final ResolveScreenContext screens;
+    /** 031 (US3) : sprint en cours du projet ; nul, l'outil de l'agent le dit indisponible. */
+    private java.util.function.Function<UUID, CurrentSprint.View> sprint;
     private fr.kawamind.application.feature.StoryFeatures features =
             fr.kawamind.application.feature.StoryFeatures.NONE;
 
@@ -167,6 +171,12 @@ public class Converse {
     /** Feature des stories, donnée d'office avec la story de la question (029, R9). */
     public Converse withFeatures(fr.kawamind.application.feature.StoryFeatures storyFeatures) {
         this.features = storyFeatures == null ? fr.kawamind.application.feature.StoryFeatures.NONE : storyFeatures;
+        return this;
+    }
+
+    /** Sprint en cours du projet, lu par l'agent à la demande (031, US3, research R10). */
+    public Converse withSprint(java.util.function.Function<UUID, CurrentSprint.View> currentSprint) {
+        this.sprint = currentSprint;
         return this;
     }
 
@@ -394,6 +404,7 @@ public class Converse {
         private final List<Exchange> exchanges;
         private final ThinkingLog thinking;
         private boolean perimeterDone;
+        private boolean sprintRead;
 
         Tools(UUID projectId, ConversationMessage question, Progress progress, Sources sources,
                 Optional<DiscussSpecification.Context> discussed, Optional<ResolveScreenContext.ScreenContext> screen,
@@ -462,6 +473,38 @@ public class Converse {
             thinking.stage(Thinking.Stage.PLAN);
             return r.refusal() != null ? Explored.refused(r.refusal())
                     : new Explored(r.request().title(), numbered, null);
+        }
+
+        @Override
+        public synchronized SprintRead sprint() {
+            if (cancelled()) {
+                return SprintRead.unavailable("réponse arrêtée");
+            }
+            if (sprintRead) {
+                return SprintRead.unavailable("le sprint en cours a déjà été lu dans cette réponse : ses tickets "
+                        + "sont dans les sources");
+            }
+            if (stepsLeft() <= 0) {
+                return SprintRead.unavailable("étapes épuisées");
+            }
+            if (sprint == null) {
+                return SprintRead.unavailable("le sprint en cours n'est pas disponible");
+            }
+            sprintRead = true;
+            UUID turn = progress.answer.id();
+            thinking.flush();
+            CurrentSprint.View view = sprint.apply(projectId);
+            String unavailable = SprintDigest.unavailable(view);
+            List<TurnSource> numbered = unavailable != null ? List.of() : sources.add(view.sprints().stream()
+                    .flatMap(g -> g.items().stream().map(i -> new ConversationSearch.Found(SourceKind.TICKET,
+                            i.issue().key(), SprintDigest.title(g.sprint(), i), SprintDigest.text(g.sprint(), i))))
+                    .toList());
+            SearchStep step = new SearchStep(++progress.steps, "Sprint en cours", Set.of(SourceKind.TICKET),
+                    numbered.size());
+            conversations.saveStep(turn, step);
+            events.publish(turn, new Event.Step(step));
+            thinking.stage(Thinking.Stage.PLAN);
+            return new SprintRead(numbered, unavailable);
         }
 
         @Override
