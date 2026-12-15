@@ -1,5 +1,6 @@
 import { expect, request, test, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 import { expectNoA11yViolations } from './support/a11y';
+import { ensureCopilotConnected } from './support/copilot';
 import { baseURL, jiraURL, storageStatePath } from './support/env';
 
 const DEFAULT_PROJECT = '00000000-0000-0000-0000-000000000001';
@@ -195,6 +196,24 @@ test.describe.serial('031 sprint en cours', () => {
     await expect(page.getByRole('checkbox', { name: 'Sprint en cours' })).toBeChecked();
     await expect(stories).toHaveCount(1);
     await page.getByRole('checkbox', { name: 'Sprint en cours' }).uncheck();
+  });
+
+  test('5 : l’agent lit le sprint en cours et en cite les tickets (US3)', async () => {
+    await ensureCopilotConnected(page.request);
+    await page.request.put('/api/consents/COPILOT', { headers, data: { granted: true } });
+    await page.goto('/');
+    const ask = page.getByRole('search', { name: "Demander à l'agent" });
+    await ask.getByLabel("Demander à l'agent…").fill('E2E-SPRINT Que reste-t-il à faire dans le sprint en cours ?');
+    await ask.getByRole('button', { name: 'Envoyer' }).click();
+    const panel = page.locator('#agent-panel');
+    const answer = panel.locator('li.answer').first();
+    await expect(answer).toContainText('il reste à l\'importer', { timeout: 60_000 });
+    await expect(answer).toContainText('Sprint en cours');
+    const sources = answer.getByRole('list', { name: 'Sources de la réponse' });
+    await expect(sources).toContainText('SPR-1');
+    await expect(sources).toContainText('SPR-2');
+    await expectNoA11yViolations(page);
+    await page.getByRole('button', { name: 'Fermer l’agent' }).click();
   });
 
   test('3 : sans sprint actif, l’accueil le dit et la case est désactivée avec son explication', async () => {

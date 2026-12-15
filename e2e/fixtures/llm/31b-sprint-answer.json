@@ -1,0 +1,12 @@
+{
+  "operation": "converse-agent",
+  "userContains": [
+    "E2E-SPRINT",
+    "n=\"1\" sorte=\"TICKET\" ref=\"SPR-1\"",
+    "n=\"2\" sorte=\"TICKET\" ref=\"SPR-2\"",
+    "à importer dans spec-writer",
+    "étape : Pas encore rédigée"
+  ],
+  "afterTools": 1,
+  "text": "Dans le Sprint 48, SPR-1 n'est repris par aucune story : il reste à l'importer [1]. La story de SPR-2 n'est pas encore rédigée [2]. SPR-3 est terminé."
+}
