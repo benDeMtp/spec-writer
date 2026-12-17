@@ -12,13 +12,14 @@ import fr.kawamind.domain.port.SessionRepository;
 import fr.kawamind.domain.port.SpecificationRepository;
 import fr.kawamind.domain.question.Questionnaire;
 import fr.kawamind.domain.session.Session;
+import fr.kawamind.domain.session.SpecificationLock;
 import java.util.List;
 import java.util.UUID;
 
 /**
  * Lance la rédaction d'une story reprise telle quelle (026, US3, R5) : premier lot de questions
  * déduit du texte du ticket. Sans question à poser, la story reste prête à générer. Pas d'étape
- * « tickets proches » : la story est déjà le ticket.
+ * « tickets proches » : la story est déjà le ticket. Une story implémentée ne se rédige pas (032).
  */
 public class StartQuestioning {
 
@@ -43,6 +44,7 @@ public class StartQuestioning {
 
     public SessionSnapshot run(UUID sessionId) {
         Session session = sessions.find(sessionId).orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND));
+        SpecificationLock.requireEditable(sessions, sessionId);
         Questionnaire questionnaire = sessions.questionnaire(sessionId).orElse(Questionnaire.empty());
         if (!questionnaire.questions().isEmpty() || versions.lastNumber(sessionId) > 0) {
             throw new DomainException(ErrorCode.VALIDATION_FAILED,

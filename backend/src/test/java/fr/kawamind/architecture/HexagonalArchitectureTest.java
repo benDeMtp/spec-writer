@@ -132,7 +132,9 @@ class HexagonalArchitectureTest {
             "fr.kawamind.application.jira.PushToJira",
             "fr.kawamind.application.specification.DeleteVersion",
             "fr.kawamind.application.attachment.ManageAttachments",
-            "fr.kawamind.application.conversation.ProposeRevision");
+            "fr.kawamind.application.conversation.ProposeRevision",
+            "fr.kawamind.application.session.StartQuestioning",
+            "fr.kawamind.application.jira.RefreshImportedText");
 
     static final String VERROU = "fr.kawamind.domain.session.SpecificationLock";
 

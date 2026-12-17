@@ -20,7 +20,6 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatDialog } from '@angular/material/dialog';
@@ -39,7 +38,7 @@ import { SessionsApi } from '../../core/sessions/sessions.api';
 import {
   CitedExtract,
   IMPLEMENTATION_LABELS,
-  ImplementationStatus,
+  Implementation,
   Language,
   LinkedTicket,
   SessionDetail,
@@ -51,6 +50,7 @@ import {
 } from '../../core/sessions/sessions.model';
 import { AttachmentsComponent } from '../../shared/ui/attachments.component';
 import { ConfirmData, ConfirmDialogComponent } from '../../shared/ui/confirm-dialog.component';
+import { ImplementationStatusComponent } from '../../shared/ui/implementation-status.component';
 import { confirmDeleteSpecification } from '../../shared/ui/confirm-delete-specification';
 import { ConsentGate } from '../../shared/ui/consent-gate.service';
 import { ScenarioComponent } from '../../shared/ui/scenario.component';
@@ -130,7 +130,7 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
     MatButtonModule,
     MatInputModule,
     MatFormFieldModule,
-    MatSelectModule,
+    ImplementationStatusComponent,
     MatMenuModule,
     MatDividerModule,
     RouterLink,
@@ -227,27 +227,14 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
             }
             @if (session(); as s) {
               <div class="implementation">
-                <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                  <mat-label>Statut d'implémentation</mat-label>
-                  <mat-select
-                    [value]="s.implementation.status"
-                    (selectionChange)="changeStatus($event.value)"
-                  >
-                    @for (o of statusOptions; track o.value) {
-                      <mat-option
-                        [value]="o.value"
-                        [disabled]="followsTasks() && (o.value === 'IN_PROGRESS' || o.value === 'IMPLEMENTED')"
-                        >{{ o.label }}</mat-option
-                      >
-                    }
-                  </mat-select>
-                </mat-form-field>
-                @if (followsTasks()) {
-                  <p class="hint">
-                    « En cours » et « Implémentée » suivent l’avancement des tâches. Repasser en Brouillon
-                    ou en Prête suspend leur suivi par les agents.
-                  </p>
-                }
+                <sw-implementation-status
+                  [sessionId]="s.id"
+                  [name]="s.name"
+                  [implementation]="s.implementation"
+                  [followsTasks]="followsTasks()"
+                  (changed)="statusChanged($event)"
+                  (announce)="status.set($event)"
+                />
                 @if (locked()) {
                   <p id="locked-reason" class="hint">
                     Implémentée le {{ s.implementation.implementedAt | swDate: 'd MMMM y' }} : cette
@@ -1042,12 +1029,6 @@ export class SpecificationPage {
     return this.projects.projects().filter((p) => p.id !== projectId);
   });
   protected readonly language = computed<Language>(() => this.session()?.language ?? 'fr');
-  protected readonly statusOptions = (
-    Object.keys(IMPLEMENTATION_LABELS) as ImplementationStatus[]
-  ).map((value) => ({
-    value,
-    label: IMPLEMENTATION_LABELS[value],
-  }));
   /** Implémentée : aucune nouvelle version, aucun envoi, aucune suppression de version (FR-026a de 002). */
   protected readonly locked = computed(
     () => this.session()?.implementation?.status === 'IMPLEMENTED',
@@ -1325,7 +1306,6 @@ export class SpecificationPage {
     }
   }
 
-  /** Statut d'implémentation ; quitter « implémentée » se confirme, en rappelant sa date (FR-026b de 002). */
   protected startRename(name: string): void {
     this.draftName.set(name);
     this.renaming.set(true);
@@ -1347,34 +1327,11 @@ export class SpecificationPage {
     }
   }
 
-  protected async changeStatus(target: ImplementationStatus): Promise<void> {
+  protected statusChanged(implementation: Implementation): void {
     const session = this.session();
-    if (!session || target === session.implementation.status) {
-      return;
+    if (session) {
+      this.session.set({ ...session, implementation });
     }
-    const leaving = session.implementation.status === 'IMPLEMENTED';
-    if (leaving) {
-      const since = session.implementation.implementedAt
-        ? new Date(session.implementation.implementedAt).toLocaleDateString('fr-FR', {
-            dateStyle: 'long',
-          })
-        : '';
-      const confirmed = await this.confirm({
-        title: 'Rétablir un statut antérieur ?',
-        message:
-          `« ${session.name} » a été implémentée le ${since}. Elle redeviendra modifiable, ` +
-          `au statut « ${IMPLEMENTATION_LABELS[target]} ».`,
-        confirm: 'Rétablir',
-      });
-      if (!confirmed) {
-        // le sélecteur reprend la valeur enregistrée
-        this.session.set({ ...session, implementation: { ...session.implementation } });
-        return;
-      }
-    }
-    const implementation = await this.api.setStatus(session.id, target, leaving);
-    this.session.set({ ...session, implementation });
-    this.status.set(`Statut : ${IMPLEMENTATION_LABELS[implementation.status]}.`);
   }
 
   /** Évolution : une nouvelle spécification en brouillon, qui part de cette version (FR-026b de 002). */

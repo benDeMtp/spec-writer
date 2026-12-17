@@ -59,14 +59,24 @@ class AgentFeaturesTest {
         w.link(ready, "PROJ-9", "d");
     }
 
+    /** 032 : une story prête sans version est listée, sous son nom, et se lit par get_feature (026, R9). */
     @Test
-    void seulesLesFeaturesPretesOuEnCoursAvecUneVersion() {
+    void seulesLesFeaturesPretesOuEnCoursMemeSansVersion() {
         Session readyWithoutVersion = w.generatedSession();
         w.versions.delete(readyWithoutVersion.id(), 1);
         user.run(readyWithoutVersion.id(), ImplementationStatus.READY, false);
         List<ListFeatures.Feature> features = list.run("Claude Code", Project.DEFAULT_ID);
-        assertThat(features).extracting(ListFeatures.Feature::id).containsExactly(ready.id());
-        assertThat(features.getFirst().latestVersion()).isEqualTo(1);
+        assertThat(features).extracting(ListFeatures.Feature::id)
+                .containsExactlyInAnyOrder(ready.id(), readyWithoutVersion.id());
+        ListFeatures.Feature written = features.stream().filter(f -> f.id().equals(ready.id())).findFirst().orElseThrow();
+        assertThat(written.latestVersion()).isEqualTo(1);
+        assertThat(written.written()).isTrue();
+        ListFeatures.Feature unwritten = features.stream().filter(f -> f.id().equals(readyWithoutVersion.id()))
+                .findFirst().orElseThrow();
+        assertThat(unwritten.latestVersion()).isZero();
+        assertThat(unwritten.written()).isFalse();
+        assertThat(unwritten.title()).isEqualTo(w.sessions.find(readyWithoutVersion.id()).orElseThrow().name());
+        assertThat(unwritten.status()).isEqualTo(ImplementationStatus.READY);
         assertThat(access.entries).extracting(AgentAccess::operation).containsExactly(AgentOperation.LIST_FEATURES);
         assertThat(access.entries.getFirst().agentName()).isEqualTo("Claude Code");
     }

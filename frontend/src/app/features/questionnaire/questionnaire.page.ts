@@ -12,6 +12,9 @@ import {
   viewChildren,
 } from '@angular/core';
 import { StoryNatureComponent } from '../../shared/ui/story-nature.component';
+import { ImplementationStatusComponent } from '../../shared/ui/implementation-status.component';
+import { SwDatePipe } from '../../shared/ui/sw-date.pipe';
+import { TasksApi } from '../../core/tasks/tasks.api';
 import { StoryFeatureComponent } from '../story-feature/story-feature.component';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -20,7 +23,7 @@ import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { ConversationsApi } from '../../core/conversations/conversations.api';
 import { SessionsApi } from '../../core/sessions/sessions.api';
-import { RelatedIssues, SessionDetail } from '../../core/sessions/sessions.model';
+import { Implementation, RelatedIssues, SessionDetail } from '../../core/sessions/sessions.model';
 import { ProgressComponent } from './progress.component';
 import { QuestionCardComponent } from './question-card.component';
 import { RelatedChoice, RelatedIssuesComponent } from './related-issues.component';
@@ -40,6 +43,8 @@ import { AgentPanelStore } from '../../core/agent/agent-panel.store';
   imports: [
     StoryNatureComponent,
     StoryFeatureComponent,
+    ImplementationStatusComponent,
+    SwDatePipe,
     ElapsedComponent,
     FormsModule,
     MatButtonModule,
@@ -59,6 +64,27 @@ import { AgentPanelStore } from '../../core/agent/agent-panel.store';
       <sw-story-nature mode="menu" [sessionId]="s.id" [nature]="s.nature" />
       <!-- 029 : la feature de la story, donnée d'office à l'IA -->
       <sw-story-feature [sessionId]="s.id" />
+      <!-- 032 : le statut d'implémentation se change aussi avant toute version -->
+      <div class="implementation">
+        <sw-implementation-status
+          [sessionId]="s.id"
+          [name]="s.name"
+          [implementation]="s.implementation"
+          [followsTasks]="followsTasks()"
+          (changed)="statusChanged($event)"
+          (announce)="statusMessage.set($event)"
+        />
+        @if (locked()) {
+          <p id="locked-reason" class="status warn">
+            Implémentée le {{ s.implementation.implementedAt | swDate: 'd MMMM y' }} : cette
+            spécification est implémentée. Ses réponses ne peuvent plus changer et elle ne se rédige
+            plus. Rétablissez un statut antérieur pour la reprendre{{
+              s.written ? ', ou créez une évolution depuis la spécification' : ''
+            }}.
+          </p>
+        }
+        <p class="status-announce" role="status" aria-live="polite">{{ statusMessage() }}</p>
+      </div>
       @if (origin(); as o) {
         <p class="origin">
           Issue de la conversation <a [routerLink]="['/conversations', o.id]">{{ o.name }}</a>
@@ -81,13 +107,25 @@ import { AgentPanelStore } from '../../core/agent/agent-panel.store';
           @if (s.ticketChanged) {
             <div class="status changed" role="status">
               <p>Le ticket a changé dans Jira depuis son import.</p>
-              <button mat-stroked-button type="button" [disabled]="busy()" (click)="refreshTicket()">
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="busy() || locked()"
+                [attr.aria-describedby]="locked() ? 'locked-reason' : null"
+                (click)="refreshTicket()"
+              >
                 Reprendre le texte du ticket
               </button>
             </div>
           }
           <div class="actions">
-            <button mat-flat-button type="button" [disabled]="busy() || locked()" (click)="startWriting()">
+            <button
+              mat-flat-button
+              type="button"
+              [disabled]="busy() || locked()"
+              [attr.aria-describedby]="locked() ? 'locked-reason' : null"
+              (click)="startWriting()"
+            >
               Rédiger la spécification
             </button>
             <button mat-button type="button" (click)="discuss()">Discuter avec l'IA</button>
@@ -117,13 +155,6 @@ import { AgentPanelStore } from '../../core/agent/agent-panel.store';
 
         @for (w of s.warnings; track w) {
           <p class="status warn" role="alert">{{ w }}</p>
-        }
-        @if (locked()) {
-          <p class="status warn">
-            Cette spécification est implémentée : ses réponses ne peuvent plus changer, et aucune
-            nouvelle version n'est possible. Rétablissez un statut antérieur, ou créez une
-            évolution, depuis la spécification.
-          </p>
         }
 
         @if (awaiting(); as r) {
@@ -320,7 +351,8 @@ import { AgentPanelStore } from '../../core/agent/agent-panel.store';
     .hint {
       color: var(--sw-ink-soft);
     }
-    .announce:empty {
+    .announce:empty,
+    .status-announce:empty {
       display: none;
     }
     .answered {
@@ -381,6 +413,7 @@ export class QuestionnairePage implements OnInit {
   private readonly conversations = inject(ConversationsApi);
   private readonly follower = inject(ProjectFollower);
   private readonly consent = inject(ConsentGate);
+  private readonly tasksApi = inject(TasksApi);
 
   /** Identifiant de session, lu dans l'URL. */
   readonly id = input.required<string>();
@@ -393,6 +426,10 @@ export class QuestionnairePage implements OnInit {
     () => this.session()?.implementation?.status === 'IMPLEMENTED',
   );
   protected readonly busy = signal(false);
+  /** Des tâches sont suivies : « En cours » et « Implémentée » viennent d'elles (015, FR-020a). */
+  protected readonly followsTasks = signal(false);
+  /** Annonce du changement de statut (032, FR-005). */
+  protected readonly statusMessage = signal('');
   protected readonly busyMessage = signal('');
   protected readonly editing = signal<string | null>(null);
   protected readonly draft = signal('');
@@ -419,6 +456,11 @@ export class QuestionnairePage implements OnInit {
       () => undefined,
     );
     const detail = await this.api.get(this.id());
+    // 032 : tâches illisibles = aucune tâche suivie, le statut reste modifiable
+    void this.tasksApi.list(this.id()).then(
+      (view) => this.followsTasks.set(view.progress.total > 0),
+      () => undefined,
+    );
     // 012 : un questionnaire d'un autre projet rend ce projet courant
     void this.follower.follow(detail.projectId).catch(() => undefined);
     if (
@@ -438,6 +480,14 @@ export class QuestionnairePage implements OnInit {
       }
     }
     this.show(detail, true);
+  }
+
+  /** 032 : le statut enregistré met à jour la session, donc le verrou de la page. */
+  protected statusChanged(implementation: Implementation): void {
+    const session = this.session();
+    if (session) {
+      this.session.set({ ...session, implementation });
+    }
   }
 
   /** « C'est la même » ouvre le ticket importé avec le besoin proposé ; sinon les questions commencent. */

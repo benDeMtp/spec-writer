@@ -16,12 +16,14 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Outil MCP {@code list_features} (FR-025) : les spécifications « prêtes à implémenter » ou « en
- * cours » d'un projet, qui ont au moins une version.
+ * Outil MCP {@code list_features} (FR-025) : les stories « prêtes à implémenter » ou « en cours »
+ * d'un projet. Une story sans version y figure sous son nom, {@code written} faux et
+ * {@code latestVersion} à 0 (032) : {@code get_feature} rend alors le texte de son ticket (026, R9).
  */
 public class ListFeatures {
 
-    public record Feature(UUID id, String title, ImplementationStatus status, int latestVersion, Instant updatedAt) {
+    public record Feature(UUID id, String title, ImplementationStatus status, int latestVersion, boolean written,
+            Instant updatedAt) {
     }
 
     private final ProjectRepository projects;
@@ -58,7 +60,10 @@ public class ListFeatures {
 
     private Optional<Feature> feature(SessionListing s) {
         int latest = versions.lastNumber(s.id());
+        if (latest == 0) {
+            return Optional.of(new Feature(s.id(), s.name(), s.implementationStatus(), 0, false, s.updatedAt()));
+        }
         return versions.find(s.id(), latest).map(SpecificationVersion::content)
-                .map(c -> new Feature(s.id(), c.title(), s.implementationStatus(), latest, s.updatedAt()));
+                .map(c -> new Feature(s.id(), c.title(), s.implementationStatus(), latest, true, s.updatedAt()));
     }
 }

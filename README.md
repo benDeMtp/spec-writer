@@ -776,6 +776,11 @@ suppression de version. Pour la faire évoluer, rétablissez un statut antérieu
 confirmation, ou **Créez une évolution** : une nouvelle spécification qui part de sa dernière
 version et cite son origine.
 
+Le statut se change aussi sur une story pas encore rédigée, par exemple un ticket importé tel
+quel et déjà réalisé : sa page porte le même sélecteur, avec les mêmes règles. Implémentée, elle
+est dite « Terminée » sur l'accueil et la page Stories, et ne se rédige plus : ni rédaction, ni
+réponse au questionnaire, ni reprise du texte du ticket, jusqu'au retour à un statut antérieur.
+
 Une spécification générée s'ouvre sur son énoncé de story (« En tant que… je veux… afin de… ») ;
 une partie supposée est marquée « (hypothèse) ». Une story trop large est signalée, avec une
 proposition de découpage en stories, sans être découpée d'office.
@@ -850,7 +855,8 @@ au journal. La remise « à faire » d'une tâche libérée n'affecte personne.
 ## Agents de code (MCP)
 
 Les agents de code lisent les features « prêtes » ou « en cours », leur contenu, leurs tâches et
-la connaissance du projet. Sur une feature découpée, ils suivent les tâches : `next_task` donne
+la connaissance du projet. Une story pas encore rédigée y figure aussi, sous son nom
+(`written: false`, `latestVersion: 0`) : `get_feature` donne alors le texte de son ticket. Sur une feature découpée, ils suivent les tâches : `next_task` donne
 la tâche à faire (choisie par spec-writer, jamais déduite de la branche), `start_task` la prend
 pour la conversation en cours, `complete_task` la termine avec un compte rendu facultatif, ajouté
 en commentaire de la sous-tâche. Chaque tâche porte sa description Jira, son type et son ticket
