@@ -321,7 +321,7 @@ cite ces deux tickets.
   Documenter les fixtures dans `e2e/fixtures/llm/README.md`.
 - [X] T044 [US3] Documentation : README (section « Sprint en cours ») et CONTRIBUTING (outils de
   l'agent).
-- [ ] T045 [US3] Gates : `verify`, E2E sur le jar, puis évaluation LLM réelle
+- [X] T045 [US3] Gates : `verify`, E2E sur le jar, puis évaluation LLM réelle
   (`./mvnw -pl backend verify -Peval -DskipDependencyCheck`, accord du mainteneur donné le
   2026-12-15), `ci/check-eval.sh`, et `last-run.json` commité.
 
@@ -378,3 +378,13 @@ cite ces deux tickets.
     avec un test Vitest.
 - **T035** n'a pas été déroulé à la main. Le cas est couvert par `SynchronizeKnowledgeTest` (état
   gardé, `SPRINTS_UNREADABLE`) et par `JiraAgileReaderIT` (erreur 5xx propagée).
+- **T036** : `SprintDigestTest` a été écrit en même temps que `SprintDigest`, sans être vu échouer
+  avant le code.
+- **T044** : CONTRIBUTING est inchangé. CLAUDE.md décrit l'outil `current_sprint` et les quatre
+  outils de l'agent.
+- **T045** : les deux premières évaluations ont échoué sur `conversationAbstention` (0,8889 pour un
+  minimum de 0,90), dans le même cas `abstention-paie`. L'agent s'abstenait, mais citait des sources
+  en décrivant ce que couvre le projet ou en suggérant un autre sujet. La règle d'abstention de
+  `converse-agent.txt` l'interdit maintenant : la réponse ne contient alors aucun numéro entre
+  crochets. La troisième évaluation passe, avec toutes les métriques à leur minimum ou au-dessus
+  (`conversationAbstention` = 1,0).
