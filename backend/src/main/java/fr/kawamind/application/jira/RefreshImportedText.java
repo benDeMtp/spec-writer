@@ -16,6 +16,7 @@ import fr.kawamind.domain.port.WikiMarkup;
 import fr.kawamind.domain.question.Questionnaire;
 import fr.kawamind.domain.session.Need;
 import fr.kawamind.domain.session.Session;
+import fr.kawamind.domain.session.SpecificationLock;
 import java.util.UUID;
 
 /**
@@ -60,9 +61,13 @@ public class RefreshImportedText {
                 .orElse(false);
     }
 
-    /** Relit le ticket dans Jira et remplace le texte de la story, refusé dès qu'une version existe. */
+    /**
+     * Relit le ticket dans Jira et remplace le texte de la story, refusé dès qu'une version existe ou
+     * que la story est implémentée (032).
+     */
     public Refreshed run(UUID sessionId) {
         Session session = sessions.find(sessionId).orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND));
+        SpecificationLock.requireEditable(sessions, sessionId);
         LinkedJiraTicket ticket = tickets.findBySession(sessionId)
                 .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND));
         if (versions.lastNumber(sessionId) > 0) {

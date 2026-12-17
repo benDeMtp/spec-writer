@@ -12,6 +12,7 @@ import fr.kawamind.domain.jira.JiraIssue;
 import fr.kawamind.domain.llm.ProposeQuestionsResult;
 import fr.kawamind.domain.llm.ProposedQuestion;
 import fr.kawamind.domain.question.QuestionTheme;
+import fr.kawamind.domain.session.ImplementationStatus;
 import fr.kawamind.domain.session.SessionState;
 import fr.kawamind.domain.specification.Specs;
 import fr.kawamind.domain.specification.SpecificationVersion;
@@ -97,5 +98,17 @@ class StartQuestioningTest {
         assertThat(c.llm.calls()).isZero();
         assertThatThrownBy(() -> start.run(UUID.randomUUID())).isInstanceOfSatisfying(DomainException.class,
                 e -> assertThat(e.code()).isEqualTo(ErrorCode.NOT_FOUND));
+    }
+
+    /** 032, FR-004 : une story implémentée sans version ne se rédige pas. */
+    @Test
+    void startQuestioningRefuseUneStoryImplementee() {
+        new ChangeStatus(w.sessions, w.clock).run(story, ImplementationStatus.IMPLEMENTED, false);
+        w.llm.questions.add(batch());
+        assertThatThrownBy(() -> start.run(story)).isInstanceOfSatisfying(DomainException.class,
+                e -> assertThat(e.code()).isEqualTo(ErrorCode.SPECIFICATION_LOCKED));
+        assertThat(w.llm.calls()).isZero();
+        assertThat(w.sessions.questionnaire(story).orElseThrow().questions()).isEmpty();
+        assertThat(w.sessions.find(story).orElseThrow().state()).isEqualTo(SessionState.READY_TO_GENERATE);
     }
 }

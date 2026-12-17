@@ -10,6 +10,8 @@ import fr.kawamind.domain.jira.ConflictDetector;
 import fr.kawamind.domain.jira.JiraIssue;
 import fr.kawamind.domain.jira.LinkedJiraTicket;
 import fr.kawamind.domain.knowledge.KnowledgeItem;
+import fr.kawamind.domain.session.ImplementationStatus;
+import fr.kawamind.application.session.ChangeStatus;
 import fr.kawamind.domain.specification.SpecificationVersion;
 import fr.kawamind.support.InMemoryKnowledgeIndex;
 import fr.kawamind.support.JiraWorld;
@@ -84,5 +86,19 @@ class RefreshImportedTextTest {
     void sessionSansTicketOuInconnue() {
         assertThatThrownBy(() -> refresh.run(UUID.randomUUID())).isInstanceOfSatisfying(DomainException.class,
                 e -> assertThat(e.code()).isEqualTo(ErrorCode.NOT_FOUND));
+    }
+
+    /** 032, FR-004 : le texte d'une story implémentée ne change plus. */
+    @Test
+    void rafraichirLeTexteRefuseUneStoryImplementee() {
+        new ChangeStatus(w.sessions, w.clock).run(story, ImplementationStatus.IMPLEMENTED, false);
+        w.tracker.issues.put("PAY-4", new JiraIssue("PAY-4", "Paiement en ligne", CHANGED,
+                JiraWorld.JIRA_T0.plus(Duration.ofHours(1))));
+        int reads = w.tracker.calls.size();
+        assertThatThrownBy(() -> refresh.run(story)).isInstanceOfSatisfying(DomainException.class,
+                e -> assertThat(e.code()).isEqualTo(ErrorCode.SPECIFICATION_LOCKED));
+        assertThat(w.tracker.calls).hasSize(reads);
+        assertThat(w.sessions.find(story).orElseThrow().need().text()).isEqualTo(DESCRIPTION.substring(5));
+        assertThat(w.tickets.findBySession(story).orElseThrow().importedText()).isEqualTo(DESCRIPTION.substring(5));
     }
 }
