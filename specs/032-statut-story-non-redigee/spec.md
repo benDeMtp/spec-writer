@@ -75,6 +75,9 @@ rédigera jamais dans spec-writer.
 - **FR-004**: Une story sans version marquée « implémentée » MUST être protégée comme une
   spécification implémentée : aucune rédaction ni réponse au questionnaire tant qu'elle n'en sort
   pas.
+- **FR-006**: Une story sans version marquée « prête » ou « en cours » MUST figurer parmi les
+  features à implémenter données aux agents de code, sous son nom et avec l'indication qu'elle n'est
+  pas encore rédigée ; son contenu est le texte de son ticket (026).
 - **FR-005**: Le sélecteur MUST respecter les règles d'accessibilité du projet (étiquette,
   annonce du changement, clavier).
 

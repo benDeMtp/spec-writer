@@ -119,6 +119,16 @@ La page se verrouille, l'accueil la dit terminée, puis la sortie d'« implémen
 
 **Checkpoint** : US1 complète et testable seule (SC-001 à SC-003).
 
+### Ajout après la première livraison (FR-006)
+
+L'utilisateur a constaté que le MCP ne servait toujours pas une story importée marquée « prête ».
+`get_feature` la rendait déjà (026, R9), mais `ListFeatures` écartait toute story sans version.
+La spec l'affirmait sans le vérifier, et aucune tâche ne le couvrait.
+
+- [X] T015 [US1] Faire attendre à `BT/application/agent/AgentFeaturesTest.java` (`seulesLesFeaturesPretesOuEnCoursMemeSansVersion`) qu'une story prête sans version soit listée, avec son nom, `latestVersion` 0 et `written` faux. Le voir échouer.
+- [X] T016 [US1] `BM/application/agent/ListFeatures.java` : ajouter le champ `written` à `Feature` ; une story sans version est listée sous son nom. Préciser la description de `list_features` dans `BM/mcp/Tools.java`, puis le README (« Agents de code »).
+- [X] T017 [US1] Scénario P4 de `E/us32-statut-story-non-redigee.spec.ts` : la story passée à « Prête » est renvoyée par `/api/agent/projects/{id}/features` (`written: false`) et `get_feature` rend le texte de son ticket.
+
 ---
 
 ## Phase 4: Polish & Cross-Cutting Concerns
@@ -183,3 +193,6 @@ T006 implementation-status.component.spec.ts   |   T007 questionnaire.page.spec.
 - **T014** : la vérification manuelle du quickstart est couverte par l'E2E `us32`, qui en reprend les
   étapes sur le jar construit (import tel quel, passage à « Implémentée », accueil et page
   Stories, sortie confirmée ou annulée).
+- **T017** : le premier lancement du scénario P4 a échoué (403). L'API des agents refuse les
+  appels qui portent un en-tête `Origin`. Le scénario appelle maintenant l'API comme la passerelle
+  MCP, sans cookie ni `Origin`.

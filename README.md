@@ -855,7 +855,8 @@ au journal. La remise « à faire » d'une tâche libérée n'affecte personne.
 ## Agents de code (MCP)
 
 Les agents de code lisent les features « prêtes » ou « en cours », leur contenu, leurs tâches et
-la connaissance du projet. Sur une feature découpée, ils suivent les tâches : `next_task` donne
+la connaissance du projet. Une story pas encore rédigée y figure aussi, sous son nom
+(`written: false`, `latestVersion: 0`) : `get_feature` donne alors le texte de son ticket. Sur une feature découpée, ils suivent les tâches : `next_task` donne
 la tâche à faire (choisie par spec-writer, jamais déduite de la branche), `start_task` la prend
 pour la conversation en cours, `complete_task` la termine avec un compte rendu facultatif, ajouté
 en commentaire de la sous-tâche. Chaque tâche porte sa description Jira, son type et son ticket
