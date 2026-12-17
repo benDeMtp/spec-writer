@@ -776,6 +776,11 @@ suppression de version. Pour la faire évoluer, rétablissez un statut antérieu
 confirmation, ou **Créez une évolution** : une nouvelle spécification qui part de sa dernière
 version et cite son origine.
 
+Le statut se change aussi sur une story pas encore rédigée, par exemple un ticket importé tel
+quel et déjà réalisé : sa page porte le même sélecteur, avec les mêmes règles. Implémentée, elle
+est dite « Terminée » sur l'accueil et la page Stories, et ne se rédige plus : ni rédaction, ni
+réponse au questionnaire, ni reprise du texte du ticket, jusqu'au retour à un statut antérieur.
+
 Une spécification générée s'ouvre sur son énoncé de story (« En tant que… je veux… afin de… ») ;
 une partie supposée est marquée « (hypothèse) ». Une story trop large est signalée, avec une
 proposition de découpage en stories, sans être découpée d'office.

@@ -1,7 +1,10 @@
 # spec-writer
 
 Outil local de rédaction de spécifications : front Angular 22, backend Quarkus 4 (Java 25), SQLite.
-La feature en cours est `specs/030-story-technique/` (nature d'une story, `StoryNature` sur `Session`,
+La feature en cours est `specs/032-statut-story-non-redigee/` (statut d'implémentation
+changé depuis la page d'une story sans version par le composant partagé `sw-implementation-status` ;
+`StartQuestioning` et `RefreshImportedText` gardés par `SpecificationLock`), après
+`specs/030-story-technique/` (nature d'une story, `StoryNature` sur `Session`,
 V41 : une story technique accepte zéro use case et des cas d'acceptation `SC-00-nn` sans use case,
 validateurs paramétrés par la nature ; bloc `<nature-story>` et compétence `nature-story` des cinq
 rédactions ; `USE_CASE_REQUIRED` pour une story fonctionnelle sans use case ; types Jira techniques
