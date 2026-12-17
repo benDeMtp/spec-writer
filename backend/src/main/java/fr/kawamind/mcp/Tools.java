@@ -60,7 +60,8 @@ final class Tools {
         ArrayNode tools = JsonRpc.JSON.createArrayNode();
         tools.add(tool("list_projects", "Liste les projets de spec-writer : id, nom, description, clé Jira.", schema()));
         tools.add(tool("list_features",
-                "Liste les features à implémenter d'un projet : spécifications « prêtes » ou « en cours », avec leur dernière version. "
+                "Liste les features à implémenter d'un projet : stories « prêtes » ou « en cours », avec leur dernière version. "
+                        + "Une story pas encore rédigée a written=false et latestVersion=0 : get_feature rend le texte de son ticket. "
                         + "Si le projet a un label Jira, seules les features suivies par spec-writer dans Jira (story qui porte "
                         + "le label) sont listées ; les autres sont refusées (NOT_IN_JIRA_SCOPE).",
                 schema("projectId", "Identifiant du projet (list_projects).")));
