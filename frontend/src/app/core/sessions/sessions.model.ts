@@ -1,3 +1,4 @@
+import type { SprintRef } from '../sprint/sprint.model';
 import type { SourceOrigin } from '../knowledge/provenance';
 /** Sessions, questions et versions, telles que renvoyées par l'API (contracts/openapi.yaml). */
 export type SessionState = 'QUESTIONING' | 'READY_TO_GENERATE' | 'GENERATED';
@@ -56,6 +57,8 @@ export interface SessionSummary {
   lastActivityAt?: string;
   /** 030 : nature de la story ; absente, elle est fonctionnelle. */
   nature?: StoryNature;
+  /** 031 : sprint actif du ticket lié ; nul hors sprint. */
+  sprint?: SprintRef | null;
 }
 
 /** 030 : une story technique n'a pas de use case obligatoire. */

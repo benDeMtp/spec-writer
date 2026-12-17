@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import fr.kawamind.domain.sprint.SprintRef;
 
 /**
  * Ticket de la vue Jira, lu dans l'index local du projet (017, US1) : aucun appel à Jira pour
@@ -14,9 +15,10 @@ import java.util.UUID;
  * @param subtasks  sous-tâches indexées, classées par clé dans l'ordre numérique ; vides pour une
  *                  sous-tâche (un seul niveau)
  * @param written   la story liée a au moins une version (026) ; nul si le ticket n'est pas lié
+ * @param sprint    sprint actif du ticket (031) ; nul hors sprint
  */
 public record ListedIssue(String key, String title, String status, String statusCategory, Instant updatedAt, Sync sync,
-        UUID sessionId, String parentKey, List<ListedIssue> subtasks, Boolean written) {
+        UUID sessionId, String parentKey, List<ListedIssue> subtasks, Boolean written, SprintRef sprint) {
 
     /** État de synchronisation avec la spécification liée, dans l'ordre du tri. */
     public enum Sync {
@@ -37,6 +39,11 @@ public record ListedIssue(String key, String title, String status, String status
     }
 
     public ListedIssue(String key, String title, String status, String statusCategory, Instant updatedAt, Sync sync,
+            UUID sessionId, String parentKey, List<ListedIssue> subtasks, Boolean written) {
+        this(key, title, status, statusCategory, updatedAt, sync, sessionId, parentKey, subtasks, written, null);
+    }
+
+    public ListedIssue(String key, String title, String status, String statusCategory, Instant updatedAt, Sync sync,
             UUID sessionId) {
         this(key, title, status, statusCategory, updatedAt, sync, sessionId, null, List.of(), null);
     }
@@ -49,7 +56,7 @@ public record ListedIssue(String key, String title, String status, String status
     /** Le même ticket, avec ses sous-tâches. */
     public ListedIssue withSubtasks(List<ListedIssue> children) {
         return new ListedIssue(key, title, status, statusCategory, updatedAt, sync, sessionId, parentKey, children,
-                written);
+                written, sprint);
     }
 
     /** Ordre des clés Jira : préfixe, puis numéro (AURORA-9 avant AURORA-10). */

@@ -111,3 +111,10 @@ Le message des cinq rédactions (`generate-specification`, `edit-specification`,
 **À ne jamais copier dans une fixture** : un contenu réel de projet (tickets, documents, code), un
 nom de personne, un jeton, une adresse interne. Les fixtures sont publiques : elles ne contiennent
 que les données de démonstration des tests.
+
+## Fixtures de la 031
+
+- `31a-sprint-plan.json` et `31b-sprint-answer.json` : question marquée `E2E-SPRINT`. L'agent appelle
+  `current_sprint` (sans argument), puis répond seulement si l'outil a rendu `SPR-1` (à importer) en
+  source 1 et `SPR-2` (story pas encore rédigée) en source 2 (`us31-sprint-en-cours.spec.ts`,
+  scénario 5).

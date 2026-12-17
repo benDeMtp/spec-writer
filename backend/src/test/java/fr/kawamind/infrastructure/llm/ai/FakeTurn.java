@@ -42,6 +42,19 @@ final class FakeTurn implements TurnTools {
         return refusal != null ? Explored.refused(refusal) : new Explored("Règles", found, null);
     }
 
+    int sprintReads;
+    String sprintUnavailable;
+
+    @Override
+    public SprintRead sprint() {
+        if (failure != null) {
+            throw failure;
+        }
+        sprintReads++;
+        steps++;
+        return sprintUnavailable != null ? SprintRead.unavailable(sprintUnavailable) : new SprintRead(found, null);
+    }
+
     @Override
     public PerimeterOutcome perimeter(List<String> wanted) {
         terms.add(wanted);

@@ -24,7 +24,7 @@ public class ScriptedConversationLlm implements ConversationLlm {
 
     /** Étape scriptée : chercher, analyser le périmètre, ou répondre. */
     public enum Action {
-        SEARCH, PERIMETER, ANSWER
+        SEARCH, PERIMETER, ANSWER, SPRINT
     }
 
     public record Plan(Action action, String query, Set<SourceKind> kinds, List<String> terms) {
@@ -35,6 +35,11 @@ public class ScriptedConversationLlm implements ConversationLlm {
 
         public static Plan answer() {
             return new Plan(Action.ANSWER, null, Set.of());
+        }
+
+        /** 031 (US3) : lire le sprint en cours. */
+        public static Plan sprint() {
+            return new Plan(Action.SPRINT, null, Set.of());
         }
 
         public static Plan perimeter(List<String> terms) {
@@ -59,6 +64,8 @@ public class ScriptedConversationLlm implements ConversationLlm {
     public final List<PlanView> planRequests = new ArrayList<>();
     public final List<AnswerView> answerRequests = new ArrayList<>();
     public final List<AgentRequest> agentRequests = new ArrayList<>();
+    /** 031 (US3) : lectures du sprint faites pendant les tours. */
+    public final List<TurnTools.SprintRead> sprintReads = new ArrayList<>();
     public final Deque<NeedDraft> drafts = new ArrayDeque<>();
     public final List<DraftRequest> draftRequests = new ArrayList<>();
     /** Panne à la prochaine réponse, après l'émission de {@code failAfter} morceaux. */
@@ -121,6 +128,12 @@ public class ScriptedConversationLlm implements ConversationLlm {
             }
             if (plan.action() == Action.ANSWER || plan.action() == Action.PERIMETER && tools.perimeterDone()) {
                 break;
+            }
+            if (plan.action() == Action.SPRINT) {
+                TurnTools.SprintRead read = tools.sprint();
+                sprintReads.add(read);
+                add(found, read.tickets());
+                continue;
             }
             if (plan.action() == Action.PERIMETER) {
                 TurnTools.PerimeterOutcome outcome = tools.perimeter(plan.terms());

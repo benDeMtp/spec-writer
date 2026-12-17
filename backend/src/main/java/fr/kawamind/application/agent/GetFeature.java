@@ -20,6 +20,8 @@ import fr.kawamind.domain.session.Session;
 import fr.kawamind.domain.specification.SpecificationVersion;
 import fr.kawamind.application.task.AgentTasks;
 import fr.kawamind.domain.task.TaskTracking;
+import fr.kawamind.domain.port.ProjectSprints;
+import fr.kawamind.domain.sprint.Sprint;
 import java.util.List;
 import java.util.UUID;
 
@@ -39,7 +41,7 @@ public class GetFeature {
     public record FeatureContent(UUID id, String title, ImplementationStatus status, int version, String markdown,
             FeatureKnowledge.Knowledge knowledge, String jiraIssueKey, JiraTicket jiraTicket,
             List<AgentTasks.TaskInfo> tasks, Progress progress, TaskTracking tracking, String readProblem,
-            boolean written, StoryNature nature) {
+            boolean written, StoryNature nature, String sprint) {
     }
 
     /**
@@ -63,6 +65,8 @@ public class GetFeature {
     private final TicketLinkRepository links;
     /** Périmètre des agents (024, US3). */
     private final JiraScope scope;
+    /** Sprints du projet (031, FR-008) ; sans eux (null), {@code sprint} est nul. */
+    private ProjectSprints sprints;
 
     public GetFeature(SessionRepository sessions, SpecificationRepository versions, LinkedTicketRepository tickets,
             FeatureKnowledge knowledge, AgentJournal journal) {
@@ -94,6 +98,12 @@ public class GetFeature {
         this.journal = journal;
     }
 
+    /** Sprint en cours du ticket lié, donné à l'agent (031, FR-008). */
+    public GetFeature withSprints(ProjectSprints projectSprints) {
+        this.sprints = projectSprints;
+        return this;
+    }
+
     public FeatureContent run(String agentName, UUID featureId) {
         return run(agentName, null, featureId);
     }
@@ -116,18 +126,28 @@ public class GetFeature {
         java.util.Optional<LinkedJiraTicket> linked = tickets.findBySession(featureId);
         String issueKey = linked.map(LinkedJiraTicket::issueKey).orElse(null);
         JiraTicket jiraTicket = issueKey == null ? null : ticket(session.projectId(), issueKey);
+        String sprint = sprintOf(session.projectId(), issueKey);
         if (latest == null) {
             // 026 (R9) : story sans version, rendue avec son texte
             String text = linked.map(LinkedJiraTicket::importedText).orElse(session.need().text());
             return new FeatureContent(featureId, session.name(), status, 0, text,
                     knowledge.of(session.projectId(), fr.kawamind.domain.knowledge.KnowledgeSelection.EMPTY), issueKey,
                     jiraTicket, followed.tasks(), new Progress(followed.done(), followed.total()), followed.tracking(),
-                    followed.readProblem() ? "JIRA_UNREACHABLE" : null, false, session.nature());
+                    followed.readProblem() ? "JIRA_UNREACHABLE" : null, false, session.nature(), sprint);
         }
         return new FeatureContent(featureId, latest.content().title(), status, latest.number(),
                 latest.markdown(), knowledge.of(session.projectId(), latest.knowledge()), issueKey, jiraTicket,
                 followed.tasks(), new Progress(followed.done(), followed.total()), followed.tracking(),
-                followed.readProblem() ? "JIRA_UNREACHABLE" : null, true, session.nature());
+                followed.readProblem() ? "JIRA_UNREACHABLE" : null, true, session.nature(), sprint);
+    }
+
+    /** Nom du sprint en cours qui contient le ticket lié, ou null (031). */
+    private String sprintOf(UUID projectId, String issueKey) {
+        if (sprints == null || issueKey == null) {
+            return null;
+        }
+        return sprints.current(projectId).flatMap(snapshot -> snapshot.sprintOf(issueKey)).map(Sprint::name)
+                .orElse(null);
     }
 
     /** Type et parent du ticket lié, lus dans l'index ; la clé seule s'il n'y est pas (022, research R5). */

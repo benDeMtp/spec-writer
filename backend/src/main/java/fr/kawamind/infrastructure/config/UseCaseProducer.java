@@ -344,7 +344,9 @@ public class UseCaseProducer {
             AnalyzeArchitecture analyze, DocSourceRepository docSources, DocumentFolder folder,
             ConversationAttachmentRepository attachments, DiscussSpecification discussions, AnalyzePerimeter perimeter,
             PerimeterRepository perimeters, ProvenanceResolver provenance, ExploreKnowledge explore,
-            ResolveScreenContext screens, StoryFeatureKnowledge features) {
+            ResolveScreenContext screens, StoryFeatureKnowledge features,
+            fr.kawamind.application.sprint.CurrentSprint currentSprint,
+            fr.kawamind.infrastructure.web.StorySummaries summaries) {
         SelectKnowledge select = new SelectKnowledge(projects, index, embedding, analyze, StoryFamily.none(), docSources,
                 folder, capacities, null, provenance);
         return new Converse(projects, conversations, llm,
@@ -352,15 +354,19 @@ public class UseCaseProducer {
                 new DesignatedDocuments(select, attachments), capacities, consent, operations, events, clock, ids,
                 task -> Thread.ofVirtual().name("conversation").start(task), discussions, perimeter, perimeters,
                 new ExploreDocument((project, ref) -> select.wholeDocument(project, ref)
-                        .or(() -> features.whole(project, ref)), explore, consent), screens).withFeatures(features);
+                        .or(() -> features.whole(project, ref)), explore, consent), screens).withFeatures(features)
+                // 031 (US3) : le sprint en cours, lu par l'agent à la demande, avec l'avancement des stories
+                .withSprint(projectId -> currentSprint.run(projectId, summaries.progress()::get));
     }
 
     /** Contexte de l'écran d'où part une question (028). */
     @Produces
     @ApplicationScoped
     ResolveScreenContext resolveScreenContext(SessionRepository sessions, SpecificationRepository versions,
-            LinkedTicketRepository linked, KnowledgeIndex index, JiraScope scope, StoryFeatureRepository features) {
-        return new ResolveScreenContext(sessions, versions, linked, index, scope).withFeatures(features);
+            LinkedTicketRepository linked, KnowledgeIndex index, JiraScope scope, StoryFeatureRepository features,
+            fr.kawamind.domain.port.ProjectSprints projectSprints) {
+        return new ResolveScreenContext(sessions, versions, linked, index, scope).withFeatures(features)
+                .withSprints(projectSprints);
     }
 
     /** Page de feature lue hors index, en cache par version (029, R3, R8). */
@@ -897,9 +903,9 @@ public class UseCaseProducer {
     @ApplicationScoped
     GetFeature getFeature(SessionRepository sessions, SpecificationRepository versions, LinkedTicketRepository tickets,
             ProjectRepository projects, KnowledgeIndex index, AgentJournal journal, AgentTasks agentTasks,
-            TicketLinkRepository ticketLinks, JiraScope scope) {
+            TicketLinkRepository ticketLinks, JiraScope scope, fr.kawamind.domain.port.ProjectSprints projectSprints) {
         return new GetFeature(sessions, versions, tickets, new FeatureKnowledge(projects, index), journal, agentTasks,
-                index, ticketLinks, scope);
+                index, ticketLinks, scope).withSprints(projectSprints);
     }
 
     @Produces
@@ -933,6 +939,14 @@ public class UseCaseProducer {
     ListProjectIssues listProjectIssues(ProjectRepository projects, JiraAccess jira, ListedIssues listed,
             SourceSyncRepository syncs, JiraLabelRepository labels) {
         return new ListProjectIssues(projects, jira, listed, syncs, labels);
+    }
+
+    /** 031 (US1) : rubrique « Sprint en cours » de l'accueil, lue dans l'état local. */
+    @Produces
+    @ApplicationScoped
+    fr.kawamind.application.sprint.CurrentSprint currentSprint(ProjectRepository projects, JiraAccess jira,
+            ListedIssues listed, fr.kawamind.domain.port.ProjectSprints sprints, JiraLabelRepository labels) {
+        return new fr.kawamind.application.sprint.CurrentSprint(projects, jira, listed, sprints, labels);
     }
 
     @Produces
@@ -1056,9 +1070,10 @@ public class UseCaseProducer {
             DocSourceRepository docSources, DocumentationReader reader, DocumentFolder folder,
             DocumentFileStates fileStates, ArchitectureReader architecture, JiraAccess jira, IssueTracker tracker,
             TicketLinkRepository links, KnowledgeIndex index, EmbeddingPort embedding, ClockPort clock,
-            ConfluenceIndexation confluence, TicketLabels labels, ForgetDeletedTickets forget) {
+            ConfluenceIndexation confluence, TicketLabels labels, ForgetDeletedTickets forget,
+            fr.kawamind.domain.port.SprintReader sprintReader, fr.kawamind.domain.port.ProjectSprints sprints) {
         return new SynchronizeKnowledge(projects, sources, docSources, reader, folder, fileStates, architecture, jira,
-                tracker, links, index, embedding, clock, confluence, labels, forget::run);
+                tracker, links, index, embedding, clock, confluence, labels, forget::run, sprintReader, sprints);
     }
 
     @Produces

@@ -25,6 +25,9 @@ import fr.kawamind.domain.port.KnowledgeIndex;
 import fr.kawamind.domain.port.KnowledgeIndex.Key;
 import fr.kawamind.domain.port.KnowledgeSourceRepository;
 import fr.kawamind.domain.port.ProjectRepository;
+import fr.kawamind.domain.port.ProjectSprints;
+import fr.kawamind.domain.port.SprintReader;
+import fr.kawamind.domain.sprint.SprintSnapshot;
 import fr.kawamind.domain.port.TicketLabels;
 import fr.kawamind.domain.port.TicketLinkRepository;
 import fr.kawamind.domain.project.DocSource;
@@ -87,6 +90,10 @@ public class SynchronizeKnowledge {
     private final java.util.function.BiConsumer<UUID, Set<String>> deleted;
     /** Raison d'une liste de tickets vide face à un index rempli (024, FR-021). */
     static final String EMPTY_KEYS = "EMPTY_KEYS";
+    /** 031 (research R3) : les sprints n'ont pas pu être lus ; l'état connu est gardé. */
+    static final String SPRINTS_UNREADABLE = "SPRINTS_UNREADABLE";
+    private final SprintReader sprintReader;
+    private final ProjectSprints sprints;
 
     public SynchronizeKnowledge(ProjectRepository projects, KnowledgeSourceRepository sources,
             DocSourceRepository docSources, DocumentationReader reader, DocumentFolder folder,
@@ -112,6 +119,20 @@ public class SynchronizeKnowledge {
             TicketLinkRepository links, KnowledgeIndex index, EmbeddingPort embedding, ClockPort clock,
             ConfluenceIndexation confluence, TicketLabels labels,
             java.util.function.BiConsumer<UUID, Set<String>> deleted) {
+        this(projects, sources, docSources, reader, folder, fileStates, architecture, jira, tracker, links, index,
+                embedding, clock, confluence, labels, deleted, null, null);
+    }
+
+    /** 031 : avec la lecture des sprints actifs du projet à chaque synchronisation Jira. */
+    public SynchronizeKnowledge(ProjectRepository projects, KnowledgeSourceRepository sources,
+            DocSourceRepository docSources, DocumentationReader reader, DocumentFolder folder,
+            DocumentFileStates fileStates, ArchitectureReader architecture, JiraAccess jira, IssueTracker tracker,
+            TicketLinkRepository links, KnowledgeIndex index, EmbeddingPort embedding, ClockPort clock,
+            ConfluenceIndexation confluence, TicketLabels labels,
+            java.util.function.BiConsumer<UUID, Set<String>> deleted, SprintReader sprintReader,
+            ProjectSprints sprints) {
+        this.sprintReader = sprintReader;
+        this.sprints = sprints;
         this.deleted = deleted;
         this.labels = labels;
         this.projects = projects;
@@ -396,6 +417,7 @@ public class SynchronizeKnowledge {
                 if (deleted != null && !gone.isEmpty()) {
                     deleted.accept(project.id(), gone);
                 }
+                readSprints(endpoint, projectKey, project.id(), keys, progress);
                 if (mode == Mode.FULL) {
                     keptClosed = (int) closed.stream().filter(keys::contains).filter(k -> !reading.keys.contains(k))
                             .count();
@@ -421,6 +443,32 @@ public class SynchronizeKnowledge {
         }
         // le repère n'avance que jusqu'au dernier ticket lu par la requête
         return reading.mark;
+    }
+
+    /**
+     * Sprints actifs du projet (031, research R2, R3), réduits aux tickets du projet. Une erreur de
+     * Jira garde l'état connu et le dit, sans arrêter la synchronisation des tickets.
+     */
+    private void readSprints(JiraEndpoint endpoint, String projectKey, UUID projectId, Set<String> keys,
+            IndexationProgress progress) {
+        if (sprintReader == null || sprints == null) {
+            return;
+        }
+        checkCancelled(progress);
+        try {
+            SprintSnapshot read = sprintReader.read(endpoint, projectKey);
+            Map<Long, Set<String>> members = new HashMap<>();
+            read.members().forEach((id, inSprint) -> members.put(id,
+                    inSprint.stream().filter(keys::contains).collect(Collectors.toSet())));
+            SprintSnapshot kept = new SprintSnapshot(read.outcome(), read.sprints(), members, read.readAt());
+            sprints.replace(projectId, kept);
+            LOG.infof("Connaissance : sprints %s, %d sprint(s) actif(s), %d ticket(s)", kept.outcome(),
+                    kept.sprints().size(), members.values().stream().mapToInt(Set::size).sum());
+        } catch (IssueTrackerException e) {
+            LOG.warnf("Connaissance : sprints non lus (%s), l'état connu est gardé", e.kind());
+            progress.error(new IndexationError(IndexationError.Kind.JIRA, projectKey, SPRINTS_UNREADABLE, null,
+                    "Les sprints du projet n'ont pas pu être lus : la dernière information connue est gardée."));
+        }
     }
 
     /**

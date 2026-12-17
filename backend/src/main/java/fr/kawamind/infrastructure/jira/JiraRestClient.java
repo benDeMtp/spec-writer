@@ -14,6 +14,10 @@ import fr.kawamind.domain.port.ClockPort;
 import fr.kawamind.domain.port.EpicLookup;
 import fr.kawamind.domain.port.IssueTracker;
 import fr.kawamind.domain.port.WikiMarkup;
+import fr.kawamind.domain.port.SprintReader;
+import fr.kawamind.domain.sprint.Sprint;
+import fr.kawamind.domain.sprint.SprintOutcome;
+import fr.kawamind.domain.sprint.SprintSnapshot;
 import fr.kawamind.domain.jira.IssueLinkType;
 import fr.kawamind.domain.jira.IssueStatus;
 import fr.kawamind.domain.jira.TicketLink;
@@ -42,6 +46,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -56,7 +61,7 @@ import java.util.function.Function;
  * réponse n'est journalisé ni repris dans les erreurs.
  */
 @ApplicationScoped
-public class JiraRestClient implements IssueTracker, EpicLookup {
+public class JiraRestClient implements IssueTracker, EpicLookup, SprintReader {
 
     private static final Logger LOG = Logger.getLogger(JiraRestClient.class);
     private static final DateTimeFormatter JIRA_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSZ");
@@ -68,6 +73,7 @@ public class JiraRestClient implements IssueTracker, EpicLookup {
     static final String STATUS_FIELDS = "status,updated,assignee";
     static final String PARENT_FIELDS = "summary,status,issuetype,subtasks";
     private static final int KEYS_PAGE = 100;
+    private static final int AGILE_PAGE = 50;
     private static final int MAX_KEYS = 50_000;
 
     private final JiraThrottle throttle = new JiraThrottle();
@@ -649,10 +655,100 @@ public class JiraRestClient implements IssueTracker, EpicLookup {
         }
     }
 
+    /**
+     * Sprints actifs du projet par l'API Agile (031, research R1, R3) : tableaux Scrum du projet,
+     * sprints actifs de chacun, clés des tickets du projet dans chaque sprint. Un 404 sur les
+     * tableaux dit un Jira sans Jira Software ; un 403 ou aucun tableau, un projet sans sprint.
+     */
+    @Override
+    public SprintSnapshot read(JiraEndpoint endpoint, String projectKey) {
+        String jql = JqlBuilder.project(projectKey);
+        List<Long> boards = new ArrayList<>();
+        try {
+            for (int startAt = 0;;) {
+                int from = startAt;
+                Map<String, Object> page = call(endpoint, JiraAgileApi.class,
+                        api -> api.boards(projectKey, "scrum", from, AGILE_PAGE));
+                List<?> values = page.get("values") instanceof List<?> l ? l : List.of();
+                values.forEach(v -> {
+                    if (map(v).get("id") instanceof Number id) {
+                        boards.add(id.longValue());
+                    }
+                });
+                startAt += values.size();
+                if (values.isEmpty() || Boolean.TRUE.equals(page.get("isLast"))
+                        || startAt >= number(page.get("total"), Integer.MAX_VALUE)) {
+                    break;
+                }
+            }
+        } catch (IssueTrackerException e) {
+            if (e.kind() == Kind.NOT_FOUND) {
+                return new SprintSnapshot(SprintOutcome.NO_AGILE, List.of(), Map.of(), clock.now());
+            }
+            if (e.kind() == Kind.FORBIDDEN) {
+                return new SprintSnapshot(SprintOutcome.NO_BOARD, List.of(), Map.of(), clock.now());
+            }
+            throw e;
+        }
+        if (boards.isEmpty()) {
+            return new SprintSnapshot(SprintOutcome.NO_BOARD, List.of(), Map.of(), clock.now());
+        }
+        List<Sprint> sprints = new ArrayList<>();
+        Map<Long, Set<String>> members = new HashMap<>();
+        for (long board : boards) {
+            for (int startAt = 0;;) {
+                int from = startAt;
+                Map<String, Object> page = call(endpoint, JiraAgileApi.class,
+                        api -> api.sprints(board, "active", from, AGILE_PAGE));
+                List<?> values = page.get("values") instanceof List<?> l ? l : List.of();
+                for (Object v : values) {
+                    Map<?, ?> sprint = map(v);
+                    String name = text(sprint.get("name"));
+                    if (sprint.get("id") instanceof Number id && name != null && !name.isBlank()
+                            && !members.containsKey(id.longValue())) {
+                        sprints.add(new Sprint(id.longValue(), board, name, date(sprint.get("startDate")),
+                                date(sprint.get("endDate"))));
+                        members.put(id.longValue(), sprintKeys(endpoint, board, id.longValue(), jql));
+                    }
+                }
+                startAt += values.size();
+                if (values.isEmpty() || !Boolean.FALSE.equals(page.get("isLast"))) {
+                    break;
+                }
+            }
+        }
+        return new SprintSnapshot(SprintOutcome.AVAILABLE, sprints, members, clock.now());
+    }
+
+    private Set<String> sprintKeys(JiraEndpoint endpoint, long board, long sprint, String jql) {
+        Set<String> keys = new LinkedHashSet<>();
+        for (int startAt = 0; keys.size() < MAX_KEYS;) {
+            int from = startAt;
+            Map<String, Object> page = call(endpoint, JiraAgileApi.class,
+                    api -> api.sprintIssues(board, sprint, jql, "key", from, KEYS_PAGE));
+            List<?> issues = page.get("issues") instanceof List<?> l ? l : List.of();
+            issues.forEach(i -> {
+                String key = text(map(i).get("key"));
+                if (key != null) {
+                    keys.add(key);
+                }
+            });
+            startAt += issues.size();
+            if (issues.isEmpty() || startAt >= number(page.get("total"), 0)) {
+                break;
+            }
+        }
+        return keys;
+    }
+
     <T> T call(JiraEndpoint endpoint, Function<JiraApi, T> action) {
+        return call(endpoint, JiraApi.class, action);
+    }
+
+    <A extends AutoCloseable, T> T call(JiraEndpoint endpoint, Class<A> api, Function<A, T> action) {
         for (int attempt = 1;; attempt++) {
             try {
-                return once(endpoint, action);
+                return once(endpoint, api, action);
             } catch (WebApplicationException e) {
                 int status = e.getResponse() == null ? 0 : e.getResponse().getStatus();
                 if (status != 429 || attempt >= RateLimitHandler.MAX_ATTEMPTS) {
@@ -671,9 +767,11 @@ public class JiraRestClient implements IssueTracker, EpicLookup {
         }
     }
 
-    private <T> T once(JiraEndpoint endpoint, Function<JiraApi, T> action) {
+    private <A extends AutoCloseable, T> T once(JiraEndpoint endpoint, Class<A> type, Function<A, T> action) {
         throttle.acquire();
-        try (JiraApi api = client(endpoint)) {
+        A api = null;
+        try {
+            api = client(endpoint, type);
             return action.apply(api);
         } catch (ProcessingException e) {
             LOG.warnf("Jira injoignable (%s)", causes(e));
@@ -682,6 +780,18 @@ public class JiraRestClient implements IssueTracker, EpicLookup {
         } catch (IllegalArgumentException | IllegalStateException e) {
             LOG.warnf("Configuration Jira invalide (%s)", causes(e));
             throw new IssueTrackerException(Kind.UNREACHABLE, "Configuration Jira invalide", e);
+        } finally {
+            closeQuietly(api);
+        }
+    }
+
+    private static void closeQuietly(AutoCloseable api) {
+        if (api != null) {
+            try {
+                api.close();
+            } catch (Exception e) {
+                LOG.debug("Fermeture du client Jira", e);
+            }
         }
     }
 
@@ -708,7 +818,7 @@ public class JiraRestClient implements IssueTracker, EpicLookup {
         return new IssueTrackerException(kind, "Jira a répondu " + status, cause);
     }
 
-    private JiraApi client(JiraEndpoint endpoint) {
+    private <A> A client(JiraEndpoint endpoint, Class<A> type) {
         String token = endpoint.token();
         URI server = URI.create(endpoint.serverUrl());
         QuarkusRestClientBuilder builder = QuarkusRestClientBuilder.newBuilder()
@@ -727,6 +837,6 @@ public class JiraRestClient implements IssueTracker, EpicLookup {
         if (endpoint.caCertificatePath() != null) {
             builder.trustStore(JiraTlsConfigurer.trustStoreFromPem(Path.of(endpoint.caCertificatePath())), "");
         }
-        return builder.build(JiraApi.class);
+        return builder.build(type);
     }
 }

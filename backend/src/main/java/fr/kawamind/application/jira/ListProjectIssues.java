@@ -73,6 +73,12 @@ public class ListProjectIssues {
     /** {@code unlinked} : seulement les tickets qu'aucune story du projet ne reprend (027, tickets arrivés). */
     public IssuePage run(UUID projectId, IssueSort sort, boolean labelled, boolean done, boolean unlinked, int startAt,
             int size) {
+        return run(projectId, sort, labelled, done, unlinked, false, startAt, size);
+    }
+
+    /** {@code sprint} : seulement les tickets d'un sprint actif (031, US2). */
+    public IssuePage run(UUID projectId, IssueSort sort, boolean labelled, boolean done, boolean unlinked,
+            boolean sprint, int startAt, int size) {
         Project project = projects.find(projectId).orElseThrow(() -> new DomainException(ErrorCode.PROJECT_NOT_FOUND));
         if (startAt < 0 || size < 1 || size > MAX_SIZE) {
             throw new DomainException(ErrorCode.VALIDATION_FAILED,
@@ -85,7 +91,7 @@ public class ListProjectIssues {
         SourceSyncResult last = syncs.find(projectId, IndexationScope.JIRA).map(SourceSync::last).orElse(null);
         String label = labels == null ? null : labels.find(projectId).map(JiraLabel::value).orElse(null);
         boolean byLabel = labelled && label != null;
-        IssueFilters filters = new IssueFilters(byLabel ? label : null, done, unlinked);
+        IssueFilters filters = new IssueFilters(byLabel ? label : null, done, unlinked, sprint);
         return new IssuePage(key, last, listed.count(projectId, filters), startAt,
                 listed.page(projectId, sort, filters, startAt, size), label, byLabel, done);
     }

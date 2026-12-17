@@ -47,6 +47,26 @@ public interface TurnTools {
         }
     }
 
+    /**
+     * Lecture du sprint en cours (031, US3) : ses tickets devenus sources numérotées du tour, ou le
+     * motif en clair de leur absence.
+     */
+    record SprintRead(List<TurnSource> tickets, String unavailable) {
+
+        public SprintRead {
+            tickets = tickets == null ? List.of() : List.copyOf(tickets);
+        }
+
+        public static SprintRead unavailable(String reason) {
+            return new SprintRead(List.of(), reason);
+        }
+    }
+
+    /** Sprint en cours du projet (031) ; une lecture par tour, qui compte une étape. Sans lecture : indisponible. */
+    default SprintRead sprint() {
+        return SprintRead.unavailable("le sprint en cours n'est pas disponible");
+    }
+
     /** Exploration d'un document pour une question (025) ; elle compte une étape. Sans exploration : refusée. */
     default Explored explore(String ref, String question) {
         return Explored.refused("exploration indisponible");

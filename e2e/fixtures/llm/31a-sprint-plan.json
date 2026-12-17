@@ -1,0 +1,8 @@
+{
+  "operation": "converse-agent",
+  "userContains": ["E2E-SPRINT", "<recherches-restantes>5</recherches-restantes>"],
+  "afterTools": 0,
+  "toolCalls": [
+    {"name": "current_sprint", "arguments": {}}
+  ]
+}

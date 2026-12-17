@@ -1,3 +1,4 @@
+import type { SprintRef } from '../sprint/sprint.model';
 import { Specification } from '../sessions/sessions.model';
 
 /** Ticket Jira, proposition de l'IA, aperçu et conflit d'envoi (contracts/openapi.yaml). */
@@ -76,6 +77,8 @@ export interface ProjectIssue {
   parentKey: string | null;
   /** 022 : sous-tâches indexées, classées par clé ; vides pour une sous-tâche. */
   subtasks: ProjectIssue[];
+  /** 031 : sprint actif du ticket ; nul hors sprint. */
+  sprint?: SprintRef | null;
 }
 
 /** Bilan de la dernière synchronisation d'une source (017). */

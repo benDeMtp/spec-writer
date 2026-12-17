@@ -333,6 +333,14 @@ public final class UserMessages {
         return out.toString();
     }
 
+    /** 031 (US3) : résultat de {@code current_sprint} : tickets du sprint devenus sources, ou leur absence. */
+    public static String sprint(TurnTools.SprintRead read, int searchesLeft) {
+        if (read.unavailable() != null) {
+            return block("sprint-indisponible", read.unavailable());
+        }
+        return found(new TurnTools.Found(read.tickets(), List.of()), searchesLeft);
+    }
+
     /** 014 : résultat de {@code analyze_perimeter} : modules devenus sources, ou périmètre indisponible. */
     public static String perimeter(TurnTools.PerimeterOutcome outcome) {
         if (outcome.unavailable()) {

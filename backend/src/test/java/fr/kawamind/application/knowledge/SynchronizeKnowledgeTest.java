@@ -317,6 +317,69 @@ class SynchronizeKnowledgeTest {
         assertThat(index.find(P, new Key(KnowledgeKind.TICKET, "PROJ-7", 0))).isPresent();
     }
 
+    /** T006 (031, research R2, R3) : les sprints actifs sont lus à chaque synchronisation Jira. */
+    SynchronizeKnowledge withSprints(fr.kawamind.domain.port.SprintReader reader,
+            fr.kawamind.support.InMemoryProjectSprints store) {
+        return new SynchronizeKnowledge(world.projects, sources, world.docSources, world.docs, world.folder,
+                world.fileStates, architectureReader, world.jira, world.tracker, world.ticketLinks, index, embedding,
+                world.clock, null, world.ticketLabels, null, reader, store);
+    }
+
+    static fr.kawamind.domain.sprint.SprintSnapshot sprint48(String... keys) {
+        return new fr.kawamind.domain.sprint.SprintSnapshot(fr.kawamind.domain.sprint.SprintOutcome.AVAILABLE,
+                List.of(new fr.kawamind.domain.sprint.Sprint(412, 7, "Sprint 48", null, null)),
+                java.util.Map.of(412L, java.util.Set.of(keys)), Instant.parse("2026-12-14T08:00:00Z"));
+    }
+
+    @Test
+    void lesSprintsSontLusAChaqueSynchronisationSansLesClesHorsProjet() {
+        List<String> reads = new ArrayList<>();
+        fr.kawamind.support.InMemoryProjectSprints store = new fr.kawamind.support.InMemoryProjectSprints();
+        SynchronizeKnowledge following = withSprints((endpoint, key) -> {
+            reads.add(key + " après " + world.tracker.calls.contains("keys " + key));
+            return sprint48("PROJ-9", "AUTRE-1");
+        }, store);
+        following.run(P, Mode.FULL, progress);
+        following.run(P, Mode.INCREMENTAL, new Recorder());
+        assertThat(reads).hasSize(2).allMatch(r -> r.endsWith("après true"));
+        assertThat(store.replaced).isEqualTo(2);
+        assertThat(store.snapshots.get(P).members().get(412L)).containsExactly("PROJ-9");
+        assertThat(progress.errors).isEmpty();
+    }
+
+    @Test
+    void desSprintsIllisiblesGardentLEtatConnuSansArreterJira() {
+        fr.kawamind.support.InMemoryProjectSprints store = new fr.kawamind.support.InMemoryProjectSprints();
+        store.replace(P, sprint48("PROJ-7"));
+        SynchronizeKnowledge following = withSprints((endpoint, key) -> {
+            throw new IssueTrackerException(IssueTrackerException.Kind.UNREACHABLE, "Jira injoignable");
+        }, store);
+        following.run(P, Mode.FULL, progress);
+        assertThat(store.replaced).isEqualTo(1);
+        assertThat(store.snapshots.get(P).members().get(412L)).containsExactly("PROJ-7");
+        assertThat(progress.errors).singleElement().satisfies(e -> {
+            assertThat(e.kind()).isEqualTo(IndexationError.Kind.JIRA);
+            assertThat(e.reason()).isEqualTo(SynchronizeKnowledge.SPRINTS_UNREADABLE);
+            assertThat(e.message()).isEqualTo(
+                    "Les sprints du projet n'ont pas pu être lus : la dernière information connue est gardée.");
+        });
+        assertThat(index.count(P, KnowledgeKind.TICKET)).isEqualTo(2);
+    }
+
+    @Test
+    void sansListeDeTicketsLesSprintsNeSontPasLus() {
+        List<String> reads = new ArrayList<>();
+        fr.kawamind.support.InMemoryProjectSprints store = new fr.kawamind.support.InMemoryProjectSprints();
+        SynchronizeKnowledge following = withSprints((endpoint, key) -> {
+            reads.add(key);
+            return sprint48();
+        }, store);
+        following.run(P, Mode.FULL, progress);
+        world.tracker.tracked.clear();
+        following.run(P, Mode.INCREMENTAL, new Recorder());
+        assertThat(reads).hasSize(1);
+    }
+
     @Test
     void interruptionGardeCeQuiEstIndexe() {
         world.docs.onPage = () -> progress.cancel = true;

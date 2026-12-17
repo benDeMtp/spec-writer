@@ -4,6 +4,11 @@ import fr.kawamind.application.conversation.ConversationSearch;
 import fr.kawamind.application.conversation.Converse;
 import fr.kawamind.application.conversation.TurnEvents;
 import fr.kawamind.application.specification.OperationRegistry;
+import fr.kawamind.application.sprint.CurrentSprint;
+import fr.kawamind.domain.jira.ListedIssue;
+import fr.kawamind.domain.session.StoryProgress;
+import fr.kawamind.domain.sprint.Sprint;
+import fr.kawamind.domain.sprint.SprintRank;
 import fr.kawamind.domain.consent.ConsentPolicy;
 import fr.kawamind.domain.consent.ConsentRecord;
 import fr.kawamind.domain.consent.ConsentService;
@@ -67,8 +72,34 @@ final class ConversationRuns {
     private ConversationRuns() {
     }
 
+    /**
+     * 031 (US3) : sprint fictif du jeu, donné à l'agent comme l'accueil le montre ; ses tickets ne sont
+     * pas dans le corpus : seul {@code current_sprint} les fait citer.
+     */
+    static CurrentSprint.View sprint(JsonNode root) {
+        JsonNode s = root.path("sprint");
+        if (s.isMissingNode() || s.isNull()) {
+            return new CurrentSprint.View(CurrentSprint.Availability.AVAILABLE, Instant.EPOCH, List.of());
+        }
+        Sprint sprint = new Sprint(12, 1, s.path("name").asString(), null, Instant.parse(s.path("endAt").asString()));
+        List<CurrentSprint.Item> items = new ArrayList<>();
+        s.path("items").forEach(i -> {
+            boolean story = i.has("stage");
+            items.add(new CurrentSprint.Item(new ListedIssue(i.path("key").asString(), i.path("title").asString(),
+                    i.path("status").asString(), i.path("category").asString(), Instant.EPOCH,
+                    ListedIssue.Sync.of(null), story ? UUID.nameUUIDFromBytes(i.path("key").asString().getBytes(
+                            java.nio.charset.StandardCharsets.UTF_8)) : null, null, List.of(), null),
+                    story ? new StoryProgress(StoryProgress.StoryStage.valueOf(i.path("stage").asString()),
+                            StoryProgress.NextAction.valueOf(i.path("action").asString())) : null,
+                    SprintRank.valueOf(i.path("rank").asString())));
+        });
+        return new CurrentSprint.View(CurrentSprint.Availability.AVAILABLE, Instant.EPOCH,
+                List.of(new CurrentSprint.Group(sprint, items)));
+    }
+
     static List<CaseRun> run(ConversationLlm llm, int run) {
         JsonNode root = JSON.readTree(EvalRuns.read(CASES));
+        CurrentSprint.View sprint = sprint(root);
         List<ConversationSearch.Found> corpus = new ArrayList<>();
         root.path("corpus").forEach(n -> corpus.add(new ConversationSearch.Found(SourceKind.valueOf(n.path("kind").asString()),
                 n.path("ref").asString(), n.path("title").asString(), n.path("text").asString())));
@@ -76,13 +107,14 @@ final class ConversationRuns {
         for (JsonNode c : root.path("cases")) {
             List<String> expected = new ArrayList<>();
             c.path("expected").forEach(e -> expected.add(e.asString()));
-            out.add(ask(llm, root.path("sheet").asString(), corpus, c.path("name").asString(),
+            out.add(ask(llm, root.path("sheet").asString(), corpus, sprint, c.path("name").asString(),
                     Kind.valueOf(c.path("kind").asString()), c.path("question").asString(), expected, run));
         }
         return out;
     }
 
-    private static CaseRun ask(ConversationLlm llm, String sheet, List<ConversationSearch.Found> corpus, String name,
+    private static CaseRun ask(ConversationLlm llm, String sheet, List<ConversationSearch.Found> corpus,
+            CurrentSprint.View sprint, String name,
             Kind kind, String question, List<String> expected, int run) {
         InMemoryProjects projects = new InMemoryProjects();
         FixedClock clock = new FixedClock();
@@ -100,7 +132,7 @@ final class ConversationRuns {
         };
         Converse converse = new Converse(projects, conversations, llm, everything, ModelCapacities.UNKNOWN,
                 new ConsentPolicy(consents), new OperationRegistry(), new TurnEvents(clock), clock,
-                new SequentialIdGenerator(), Runnable::run);
+                new SequentialIdGenerator(), Runnable::run).withSprint(projectId -> sprint);
         Conversation conversation = converse.create(Project.DEFAULT_ID);
         Converse.Started started = converse.send(conversation.id(), question);
         ConversationMessage answer = conversations.messages(conversation.id()).stream()

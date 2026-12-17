@@ -5,6 +5,7 @@ import fr.kawamind.domain.jira.IssueSort;
 import fr.kawamind.domain.jira.LinkedJiraTicket;
 import fr.kawamind.domain.jira.ListedIssue;
 import fr.kawamind.domain.port.ListedIssues;
+import fr.kawamind.domain.sprint.SprintRef;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -46,7 +47,7 @@ public class SqliteListedIssues implements ListedIssues {
                                                     and pk.kind = 'TICKET' and pk.chunk = 0
                               where p.project_id = k.project_id and p.source_key = k.ref and p.kind = 'PARENT')""";
     private static final String COLUMNS = "k.ref, k.title, k.status, k.status_category, k.source_updated_at, "
-            + "x.sync_state, x.session_id, x.written";
+            + "x.sync_state, x.session_id, x.written, " + sprint("sprint_id") + ", " + sprint("name");
 
     @Inject
     EntityManager em;
@@ -69,7 +70,7 @@ public class SqliteListedIssues implements ListedIssues {
             query.setParameter(4, filters.label());
         }
         List<Object[]> rows = query.getResultList();
-        List<ListedIssue> top = rows.stream().map(r -> issue(r, (String) r[8])).toList();
+        List<ListedIssue> top = rows.stream().map(r -> issue(r, (String) r[10])).toList();
         if (top.isEmpty()) {
             return top;
         }
@@ -94,7 +95,7 @@ public class SqliteListedIssues implements ListedIssues {
         }
         Map<String, List<ListedIssue>> out = new HashMap<>();
         for (Object[] r : (List<Object[]>) query.getResultList()) {
-            out.computeIfAbsent((String) r[8], k -> new ArrayList<>()).add(issue(r, null));
+            out.computeIfAbsent((String) r[10], k -> new ArrayList<>()).add(issue(r, null));
         }
         out.values().forEach(list -> list.sort(Comparator.comparing(ListedIssue::key, ListedIssue.KEY_ORDER)));
         return out;
@@ -105,7 +106,8 @@ public class SqliteListedIssues implements ListedIssues {
                 r[4] == null ? null : Instant.parse((String) r[4]),
                 ListedIssue.Sync.of(r[5] == null ? null : LinkedJiraTicket.SyncState.valueOf((String) r[5])),
                 r[6] == null ? null : UUID.fromString((String) r[6]), parentKey, List.of(),
-                r[6] == null ? null : ((Number) r[7]).intValue() != 0);
+                r[6] == null ? null : ((Number) r[7]).intValue() != 0,
+                r[8] == null ? null : new SprintRef(((Number) r[8]).longValue(), (String) r[9]));
     }
 
     @Override
@@ -141,6 +143,11 @@ public class SqliteListedIssues implements ListedIssues {
         if (filters.unlinked()) {
             sql.append(" and x.session_id is null");
         }
+        if (filters.sprint()) {
+            sql.append(" and exists (select 1 from ticket_sprint ts join project_sprint ps")
+                    .append(" on ps.project_id = ts.project_id and ps.sprint_id = ts.sprint_id")
+                    .append(" where ts.project_id = k.project_id and ts.ticket_key = k.ref)");
+        }
         return sql.toString();
     }
 
@@ -151,5 +158,13 @@ public class SqliteListedIssues implements ListedIssues {
             case STATUS -> STATUS_RANK + " " + dir + ", k.status asc, k.ref asc";
             case SYNC -> SYNC_RANK + " " + dir + ", k.source_updated_at desc, k.ref asc";
         };
+    }
+
+    /** Sprint actif du ticket (031, research R7) : s'il y en a plusieurs, celui qui finit le plus tôt. */
+    private static String sprint(String column) {
+        return " (select ps." + column + " from ticket_sprint ts"
+                + " join project_sprint ps on ps.project_id = ts.project_id and ps.sprint_id = ts.sprint_id"
+                + " where ts.project_id = k.project_id and ts.ticket_key = k.ref"
+                + " order by ps.end_at is null, ps.end_at, ps.sprint_id limit 1)";
     }
 }

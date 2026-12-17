@@ -89,6 +89,11 @@ class HexagonalArchitectureTest {
             .and().resideInAPackage("fr.kawamind.domain..")
             .should().dependOnClassesThat().resideInAnyPackage("fr.kawamind.infrastructure..", "fr.kawamind.application..");
 
+    /** 031 (T030) : les sprints sont une notion du domaine, lue par un port ; aucune dépendance sortante. */
+    @ArchTest
+    static final ArchRule sprintsDansLeDomaine = noClasses().that().resideInAPackage("fr.kawamind.domain.sprint..")
+            .should().dependOnClassesThat().resideInAnyPackage("fr.kawamind.infrastructure..", "fr.kawamind.application..");
+
     /** 014 (FR-017) : tout le code livré vit sous {@code fr.kawamind}, plus rien sous l'ancien nom. */
     /** 030 (T031) : la nature d'une story est une notion du domaine ; ses règles n'en sortent pas. */
     @ArchTest

@@ -22,6 +22,7 @@ import fr.kawamind.domain.specification.SpecificationVersion;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import fr.kawamind.domain.port.ProjectSprints;
 import java.util.UUID;
 
 /**
@@ -61,6 +62,8 @@ public class ResolveScreenContext {
     /** Suffixe du libellé d'une story qui a une feature (029). */
     public static final String FEATURE_SUFFIX = " · feature : ";
     private StoryFeatureRepository features;
+    /** Sprints du projet (031, FR-008) ; sans eux (null), le libellé ne dit pas le sprint. */
+    private ProjectSprints sprints;
 
     public ResolveScreenContext(SessionRepository sessions, SpecificationRepository versions,
             LinkedTicketRepository linked, KnowledgeIndex index, JiraScope scope) {
@@ -89,6 +92,12 @@ public class ResolveScreenContext {
                 yield new Label(ref, issueLabel(item) + (in ? "" : OUT_OF_SCOPE), !in);
             }
         };
+    }
+
+    /** Sprint en cours des stories, dit dans leur libellé (031, FR-008). */
+    public ResolveScreenContext withSprints(ProjectSprints projectSprints) {
+        this.sprints = projectSprints;
+        return this;
     }
 
     /** Feature des stories, pour le libellé de la ligne « L'agent voit » (029, FR-011). */
@@ -169,7 +178,17 @@ public class ResolveScreenContext {
         String key = linked.findBySession(s.id()).map(LinkedJiraTicket::issueKey).orElse(null);
         // 030 (R12) : l'agent sait qu'une story technique peut n'avoir ni use case ni scénario
         String story = s.nature() == StoryNature.TECHNICAL ? "Story technique" : "Story";
-        return key == null ? story + " · " + s.name() : story + " " + key + " · " + s.name();
+        String label = key == null ? story + " · " + s.name() : story + " " + key + " · " + s.name();
+        return label + sprintSuffix(s.projectId(), key);
+    }
+
+    /** « (sprint en cours : nom) » quand le ticket lié est dans un sprint en cours (031). */
+    private String sprintSuffix(UUID projectId, String key) {
+        if (sprints == null || key == null) {
+            return "";
+        }
+        return sprints.current(projectId).flatMap(snapshot -> snapshot.sprintOf(key))
+                .map(sprint -> " (sprint en cours : " + sprint.name() + ")").orElse("");
     }
 
     private static String versionLabel(Session s, int number) {

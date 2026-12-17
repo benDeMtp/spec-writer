@@ -105,6 +105,19 @@ class AgentFeaturesTest {
         assertThat(get.run("Claude Code", ready.id()).nature()).isEqualTo(fr.kawamind.domain.session.StoryNature.TECHNICAL);
     }
 
+    /** 031 (FR-008) : le sprint en cours du ticket lié est donné à l'agent. */
+    @Test
+    void leSprintEnCoursEstDonneALAgent() {
+        assertThat(get.run("Claude Code", ready.id()).sprint()).isNull();
+        fr.kawamind.support.InMemoryProjectSprints sprints = new fr.kawamind.support.InMemoryProjectSprints();
+        sprints.replace(ready.projectId(), new fr.kawamind.domain.sprint.SprintSnapshot(
+                fr.kawamind.domain.sprint.SprintOutcome.AVAILABLE,
+                List.of(new fr.kawamind.domain.sprint.Sprint(412, 7, "Sprint 48", null, null)),
+                java.util.Map.of(412L, java.util.Set.of("PROJ-9")), T));
+        get.withSprints(sprints);
+        assertThat(get.run("Claude Code", ready.id()).sprint()).isEqualTo("Sprint 48");
+    }
+
     @Test
     void contenuIdentiqueALExportAvecLaConnaissanceEnregistree() {
         w.projects.save(w.projects.find(Project.DEFAULT_ID).orElseThrow()

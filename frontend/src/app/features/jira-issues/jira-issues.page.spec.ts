@@ -370,4 +370,87 @@ describe('JiraIssuesPage', () => {
       await settle(fixture);
     });
   });
+
+  describe('031 : sprint en cours', () => {
+    beforeEach(() => sessionStorage.clear());
+
+    const ACTIVE = {
+      outcome: 'AVAILABLE',
+      readAt: '2026-12-14T08:00:00Z',
+      sprints: [{ id: 412, name: 'Sprint 48', startAt: null, endAt: null, items: [] }],
+    };
+
+    function sprintBox(): HTMLInputElement {
+      return Array.from(el.querySelectorAll<HTMLLabelElement>('fieldset.filters label'))
+        .find((l) => l.textContent?.includes('Sprint en cours'))!
+        .querySelector('input')!;
+    }
+
+    it('la case filtre sur le sprint, est gardée, et chaque ticket du sprint porte sa marque', async () => {
+      fixture.detectChanges();
+      ctrl.expectOne('/api/projects/p1/sprint').flush(ACTIVE);
+      const first = expectPage(0);
+      expect(first.request.params.has('sprint')).toBe(false);
+      first.flush({
+        ...issues(0, 0, 0),
+        total: 2,
+        issues: [ticket('FACT-1', { sprint: { id: 412, name: 'Sprint 48' } }), ticket('FACT-2')],
+      });
+      await settle(fixture);
+      expect(sprintBox().disabled).toBe(false);
+      const rows = el.querySelectorAll('tbody tr');
+      expect(rows[0].querySelector('[data-testid="sprint-badge"]')?.textContent).toContain('Sprint 48');
+      expect(rows[1].querySelector('[data-testid="sprint-badge"]')).toBeNull();
+
+      sprintBox().click();
+      await settle(fixture);
+      const only = expectPage(0);
+      expect(only.request.params.get('sprint')).toBe('true');
+      only.flush({ ...issues(0, 1, 1) });
+      await settle(fixture);
+      expect(sessionStorage.getItem('sw-sprint-filtre:p1')).toBe('true');
+    });
+
+    it('sans sprint actif, la case est désactivée et dit pourquoi', async () => {
+      fixture.detectChanges();
+      ctrl.expectOne('/api/projects/p1/sprint').flush({ outcome: 'AVAILABLE', readAt: null, sprints: [] });
+      expectPage(0).flush(issues(0, 1, 1));
+      await settle(fixture);
+      const box = sprintBox();
+      expect(box.disabled).toBe(true);
+      const hint = el.querySelector('#' + box.getAttribute('aria-describedby'));
+      expect(hint?.textContent).toContain("Aucun sprint n'est en cours");
+    });
+
+    it('la resynchronisation relit le sprint : la case suit le nouvel état', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        fixture.detectChanges();
+        ctrl.expectOne('/api/projects/p1/sprint').flush(ACTIVE);
+        expectPage(0).flush(issues(0, 1, 1));
+        await settle(fixture);
+        expect(sprintBox().disabled).toBe(false);
+
+        button('Resynchroniser Jira').click();
+        ctrl.expectOne('/api/projects/p1/indexations').flush({ status: 'RUNNING' });
+        await vi.advanceTimersByTimeAsync(1000);
+        ctrl.expectOne('/api/projects/p1/indexations/current').flush({ status: 'SUCCEEDED' });
+        await vi.advanceTimersByTimeAsync(0);
+        expectPage(0).flush(issues(0, 1, 1));
+        await vi.advanceTimersByTimeAsync(0);
+        ctrl.expectOne('/api/projects/p1/sprint').flush({ outcome: 'AVAILABLE', readAt: null, sprints: [] });
+        await settle(fixture);
+        expect(sprintBox().disabled).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('le choix gardé est relu à l’ouverture', async () => {
+      sessionStorage.setItem('sw-sprint-filtre:p1', 'true');
+      fixture.detectChanges();
+      ctrl.expectOne('/api/projects/p1/sprint').flush(ACTIVE);
+      expect(expectPage(0).request.params.get('sprint')).toBe('true');
+    });
+  });
 });

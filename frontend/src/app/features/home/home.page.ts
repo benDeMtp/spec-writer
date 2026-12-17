@@ -10,12 +10,22 @@ import { ProjectIssue } from '../../core/jira/jira.model';
 import { ProjectsStore } from '../../core/projects/projects.store';
 import { SessionsApi } from '../../core/sessions/sessions.api';
 import { SessionSummary } from '../../core/sessions/sessions.model';
-import { inProgress, nextStep, NextStep, stageLabel } from '../../core/sessions/story-progress';
+import { inProgress, nextStep, NextStep, STAGE_LABELS, stageLabel } from '../../core/sessions/story-progress';
+import { SprintApi } from '../../core/sprint/sprint.api';
+import { CurrentSprintView, SprintItem, SprintOutcome } from '../../core/sprint/sprint.model';
 import { SettingsStore } from '../../core/settings/settings.store';
 import { ConsentGate } from '../../shared/ui/consent-gate.service';
 import { ProjectHeadingComponent } from '../../shared/ui/project-heading.component';
 import { SwDatePipe } from '../../shared/ui/sw-date.pipe';
 import { StoryNatureComponent } from '../../shared/ui/story-nature.component';
+
+/** 031 (contracts/ui.md) : la rubrique du sprint quand il n'y a rien à lister. */
+const SPRINT_MESSAGES: Partial<Record<SprintOutcome, string>> = {
+  AVAILABLE: "Aucun sprint n'est en cours pour ce projet.",
+  NO_BOARD: "Le projet n'a pas de tableau Scrum dans Jira.",
+  NO_AGILE: 'Votre Jira ne gère pas les sprints.',
+  NOT_READ: 'Les sprints seront lus à la prochaine synchronisation.',
+};
 
 /** Au plus 10 stories en cours et 10 tickets arrivés (027, FR-005, FR-006). */
 export const HOME_LIMIT = 10;
@@ -48,6 +58,76 @@ export const HOME_LIMIT = 10;
       </mat-form-field>
       <button mat-flat-button type="submit" [disabled]="!question().trim()">Envoyer</button>
     </form>
+
+    @if (jiraReady()) {
+      <section aria-labelledby="sprint-title">
+        <h2 id="sprint-title">Sprint en cours</h2>
+        @if (sprint(); as view) {
+          @if (view.sprints.length) {
+            @for (g of view.sprints; track g.id) {
+              <div class="sprint">
+                <h3>
+                  {{ g.name }}
+                  @if (g.endAt) {
+                    <span class="meta">· fin le {{ g.endAt | swDate: 'd MMMM' }}</span>
+                  }
+                </h3>
+                @if (g.items.length) {
+                  <ul class="items">
+                    @for (t of g.items; track t.key) {
+                      <li [attr.data-rank]="t.rank">
+                        <div class="what">
+                          <span class="name">
+                            <a class="key" [routerLink]="['/jira', t.key]">{{ t.key }}</a> · {{ t.title }}
+                          </span>
+                          <span class="meta">
+                            {{ t.status }}
+                            @if (sprintStage(t); as label) {
+                              · <span class="stage">{{ label }}</span>
+                            }
+                          </span>
+                        </div>
+                        @if (t.rank !== 'DONE') {
+                          @if (t.nextAction === 'IMPORT') {
+                            <button
+                              mat-stroked-button
+                              type="button"
+                              [disabled]="importing() !== null"
+                              [attr.aria-label]="'Importer ' + t.key"
+                              (click)="importIssue(t.key)"
+                            >
+                              Importer
+                            </button>
+                          } @else if (sprintStep(t); as n) {
+                            <a mat-stroked-button [routerLink]="n.link" [attr.aria-label]="n.label + ' : ' + t.key">{{
+                              n.label
+                            }}</a>
+                          }
+                        }
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p>Aucun ticket du projet dans ce sprint.</p>
+                }
+              </div>
+            }
+          } @else {
+            <div class="empty">
+              <p>{{ sprintMessage(view.outcome) }}</p>
+              @if (view.outcome === 'NOT_READ') {
+                <a mat-stroked-button routerLink="/projet/connaissance">Synchroniser le projet</a>
+              }
+            </div>
+          }
+          @if (view.readAt) {
+            <p class="meta read">Lu le {{ view.readAt | swDate: 'd MMMM, HH:mm' }}</p>
+          }
+        } @else {
+          <p role="status">Chargement du sprint…</p>
+        }
+      </section>
+    }
 
     <section aria-labelledby="stories-title" data-tour="home-stories">
       <div class="title">
@@ -124,7 +204,7 @@ export const HOME_LIMIT = 10;
                 type="button"
                 [disabled]="importing() !== null"
                 [attr.aria-label]="'Importer ' + t.key"
-                (click)="importIssue(t)"
+                (click)="importIssue(t.key)"
               >
                 Importer
               </button>
@@ -200,6 +280,19 @@ export const HOME_LIMIT = 10;
     .announce:empty {
       display: none;
     }
+    h3 {
+      margin: 0 0 0.5rem;
+      font-size: 1rem;
+    }
+    h3 .meta {
+      font-weight: 400;
+    }
+    .sprint + .sprint {
+      margin-top: 1rem;
+    }
+    .read {
+      margin: 0.5rem 0 0;
+    }
   `,
 })
 export class HomePage {
@@ -210,10 +303,13 @@ export class HomePage {
   private readonly consent = inject(ConsentGate);
   private readonly router = inject(Router);
   private readonly agent = inject(AgentPanelStore);
+  private readonly sprintApi = inject(SprintApi);
 
   protected readonly question = signal('');
   protected readonly stories = signal<SessionSummary[] | null>(null);
   protected readonly tickets = signal<ProjectIssue[] | null>(null);
+  /** 031 : sprint en cours du projet ; nul tant qu'il n'est pas lu. */
+  protected readonly sprint = signal<CurrentSprintView | null>(null);
   protected readonly ticketsTotal = signal(0);
   protected readonly importing = signal<string | null>(null);
   protected readonly status = signal('');
@@ -241,7 +337,10 @@ export class HomePage {
     effect(() => {
       const id = this.projects.currentId();
       if (id && this.jiraReady()) {
-        untracked(() => void this.loadTickets(id));
+        untracked(() => {
+          void this.loadTickets(id);
+          void this.loadSprint(id);
+        });
       }
     });
   }
@@ -264,15 +363,34 @@ export class HomePage {
     this.question.set('');
   }
 
+  /** 031 : l'étape d'une story du sprint, d'après la liste des stories (même libellé qu'ailleurs). */
+  protected sprintStage(t: SprintItem): string {
+    const s = this.storyOf(t);
+    return s ? stageLabel(s) : t.step ? STAGE_LABELS[t.step] : '';
+  }
+
+  protected sprintStep(t: SprintItem): NextStep | null {
+    const s = this.storyOf(t);
+    return s ? nextStep(s) : null;
+  }
+
+  protected sprintMessage(outcome: SprintOutcome): string {
+    return SPRINT_MESSAGES[outcome] ?? '';
+  }
+
+  private storyOf(t: SprintItem): SessionSummary | undefined {
+    return t.sessionId ? (this.stories() ?? []).find((s) => s.id === t.sessionId) : undefined;
+  }
+
   /** Import tel quel (026) : consentement Jira seul, puis la story s'ouvre. */
-  protected async importIssue(t: ProjectIssue): Promise<void> {
+  protected async importIssue(key: string): Promise<void> {
     if (!(await this.consent.ensure('JIRA'))) {
       return;
     }
-    this.importing.set(t.key);
-    this.status.set(`Import de ${t.key}…`);
+    this.importing.set(key);
+    this.status.set(`Import de ${key}…`);
     try {
-      const story = await this.jira.importIssue(t.key);
+      const story = await this.jira.importIssue(key);
       await this.router.navigate(['/sessions', story.id], { state: { warnings: story.warnings } });
     } catch {
       this.status.set('');
@@ -286,6 +404,14 @@ export class HomePage {
       this.stories.set(await this.sessions.list());
     } catch {
       this.stories.set([]);
+    }
+  }
+
+  private async loadSprint(projectId: string): Promise<void> {
+    try {
+      this.sprint.set(await this.sprintApi.current(projectId));
+    } catch {
+      this.sprint.set({ outcome: 'NOT_READ', readAt: null, sprints: [] });
     }
   }
 
