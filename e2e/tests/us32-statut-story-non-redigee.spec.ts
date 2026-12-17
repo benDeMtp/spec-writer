@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, request, test, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 import { expectNoA11yViolations } from './support/a11y';
 import { ensureCopilotConnected } from './support/copilot';
-import { baseURL, jiraURL, storageStatePath } from './support/env';
+import { baseURL, jiraURL, stateDir, storageStatePath } from './support/env';
 
 const KEY = 'AGD-32';
 const NAME = 'Relances des devis expirés';
@@ -113,5 +115,30 @@ test.describe.serial('032 statut d’une story pas encore rédigée', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Statut : Prête à implémenter.' })).toBeVisible();
     await expect(page.locator('#locked-reason')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Rédiger la spécification' })).toBeEnabled();
+  });
+
+  test('P4 : prête, la story sans version est servie aux agents de code (MCP)', async () => {
+    const before = await (await page.request.get('/api/settings/agent-access')).json();
+    await page.request.put('/api/settings/agent-access', { headers, data: { enabled: true } });
+    try {
+      const dataDir = readFileSync(join(stateDir, 'data-dir'), 'utf8').trim();
+      const secret = JSON.parse(readFileSync(join(dataDir, 'agent-endpoint.json'), 'utf8')).secret as string;
+      // comme la passerelle MCP : sans cookie ni Origin, que l'API des agents refuse
+      const agent = { Authorization: `Bearer ${secret}`, 'X-Agent-Name': 'E2E 032' };
+      const direct = await request.newContext({ baseURL });
+      const projectId = (await (await page.request.get(`/api/sessions/${story}`)).json()).projectId;
+
+      const listed = await direct.get(`/api/agent/projects/${projectId}/features`, { headers: agent });
+      expect(listed.status()).toBe(200);
+      const feature = (await listed.json()).find((f: { id: string }) => f.id === story);
+      expect(feature).toMatchObject({ title: NAME, status: 'READY', latestVersion: 0, written: false });
+
+      const content = await direct.get(`/api/agent/features/${story}`, { headers: agent });
+      expect(content.status()).toBe(200);
+      expect(JSON.stringify(await content.json())).toContain('relancent les devis expirés');
+      await direct.dispose();
+    } finally {
+      await page.request.put('/api/settings/agent-access', { headers, data: { enabled: before.enabled } });
+    }
   });
 });
