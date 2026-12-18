@@ -12,8 +12,11 @@ public enum ImplementationStatus {
     IN_PROGRESS,
     IMPLEMENTED;
 
-    /** Qui demande le changement. */
-    public enum Actor { USER, AGENT, TASKS }
+    /**
+     * Qui demande le changement. {@code TRACKER} (033) : le statut lu dans le gestionnaire de tickets
+     * d'une story liée, qui fait foi ; tout lui est permis, sauf le retour au brouillon.
+     */
+    public enum Actor { USER, AGENT, TASKS, TRACKER }
 
     /** Les features à implémenter, montrées aux agents. */
     public boolean toImplement() {
@@ -29,6 +32,9 @@ public enum ImplementationStatus {
         }
         if (actor == Actor.TASKS) {
             return this != DRAFT && target != DRAFT;
+        }
+        if (actor == Actor.TRACKER) {
+            return target != DRAFT;
         }
         return this == READY && target == IN_PROGRESS || this == IN_PROGRESS && target == IMPLEMENTED;
     }

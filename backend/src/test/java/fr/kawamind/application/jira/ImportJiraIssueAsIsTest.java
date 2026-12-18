@@ -38,6 +38,17 @@ class ImportJiraIssueAsIsTest {
         w.tracker.issues.put("PAY-4", new JiraIssue("PAY-4", "Paiement en ligne", DESCRIPTION, JiraWorld.JIRA_T0));
     }
 
+    /** 033 (FR-012) : la story importée prend le statut de son ticket. */
+    @Test
+    void laStoryImporteeRelitLeStatutDeSonTicket() {
+        java.util.List<java.util.UUID> linked = new java.util.ArrayList<>();
+        importer.withLinked(linked::add);
+        ImportJiraIssue.Imported r = importer.asIs("PAY-4");
+        assertThat(linked).containsExactly(r.session().id());
+        importer.asIs("PAY-4");
+        assertThat(linked).hasSize(1);
+    }
+
     @Test
     void storyLieeSansVersionNiModele() {
         ImportJiraIssue.Imported r = importer.asIs("PAY-4");

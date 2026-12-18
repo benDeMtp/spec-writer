@@ -40,6 +40,28 @@ class ImplementationStatusTest {
         assertThat(from.allows(to, Actor.AGENT)).isEqualTo(agent);
     }
 
+    @ParameterizedTest(name = "Jira (033) : {0} → {1} permis : {2}")
+    @CsvSource({
+            "DRAFT, READY, true",
+            "READY, IMPLEMENTED, true",
+            "IMPLEMENTED, READY, true",
+            "IN_PROGRESS, READY, true",
+            "READY, DRAFT, false",
+            "IMPLEMENTED, DRAFT, false"})
+    void leGestionnaireDeTicketsFaitToutSaufRevenirEnBrouillon(ImplementationStatus from, ImplementationStatus to,
+            boolean allowed) {
+        assertThat(from.allows(to, Actor.TRACKER)).isEqualTo(allowed);
+    }
+
+    @Test
+    void leGestionnaireDeTicketsQuitteImplementeeSansConfirmation() {
+        Implementation done = new Implementation(IMPLEMENTED, NOW, null);
+        Implementation reopened = done.change(READY, Actor.TRACKER, false, LATER);
+        assertThat(reopened.status()).isEqualTo(READY);
+        assertThat(reopened.implementedAt()).isNull();
+        assertThat(reopened.change(IMPLEMENTED, Actor.TRACKER, false, LATER).implementedAt()).isEqualTo(LATER);
+    }
+
     @Test
     void implementedAtRenseigneePuisEffacee() {
         Implementation draft = Implementation.initial();

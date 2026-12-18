@@ -118,6 +118,72 @@ class AgentFeaturesTest {
         assertThat(get.run("Claude Code", ready.id()).sprint()).isEqualTo("Sprint 48");
     }
 
+    /** 033 (FR-003) : get_feature relit le statut du ticket dans Jira avant de servir la feature. */
+    @Test
+    void leStatutDuTicketEstRelu() {
+        StatusFromJira jira = new StatusFromJira();
+        get.withStatuses(new fr.kawamind.application.session.ReconcileStoryStatuses(w.sessions, w.tickets, index,
+                new fr.kawamind.support.InMemoryStatusMappings(), new fr.kawamind.support.InMemoryTrackerStatuses(),
+                jira, w.clock));
+        jira.name = "En revue";
+        jira.category = "indeterminate";
+        GetFeature.FeatureContent content = get.run("Claude Code", ready.id());
+        assertThat(content.status()).isEqualTo(ImplementationStatus.IN_PROGRESS);
+        assertThat(content.trackerStatus()).isEqualTo("En revue");
+
+        jira.name = "Terminé";
+        jira.category = "done";
+        assertThatThrownBy(() -> get.run("Claude Code", ready.id())).isInstanceOfSatisfying(DomainException.class,
+                e -> assertThat(e.code()).isEqualTo(ErrorCode.NOT_FOUND));
+    }
+
+    /** 033 (T025) : set_feature_status sur une feature liée fait la transition dans Jira. */
+    @Test
+    void lAgentChangeLeStatutDansJira() {
+        fr.kawamind.support.MovingStoryTracker jira = new fr.kawamind.support.MovingStoryTracker();
+        fr.kawamind.support.InMemoryStatusMappings mappings = new fr.kawamind.support.InMemoryStatusMappings();
+        fr.kawamind.application.session.ReconcileStoryStatuses reconcile =
+                new fr.kawamind.application.session.ReconcileStoryStatuses(w.sessions, w.tickets, index, mappings,
+                        new fr.kawamind.support.InMemoryTrackerStatuses(), jira, w.clock);
+        status.withStories(new fr.kawamind.application.session.StoryStatuses(w.sessions, w.tickets, mappings, jira,
+                reconcile, w.clock));
+        jira.result = new fr.kawamind.domain.session.TrackerStatus("PROJ-9", "En cours", "indeterminate", T);
+        AgentChangeStatus.Changed changed = status.run("Cursor", ready.id(), ImplementationStatus.IN_PROGRESS);
+        assertThat(changed.status()).isEqualTo(ImplementationStatus.IN_PROGRESS);
+        assertThat(changed.story()).isNull();
+        assertThat(jira.moves).containsExactly("PROJ-9 IN_PROGRESS");
+        assertThat(access.entries).anyMatch(e -> e.operation() == AgentOperation.SET_STATUS);
+
+        jira.failure = new DomainException(ErrorCode.JIRA_REFUSED);
+        assertThatThrownBy(() -> status.run("Cursor", ready.id(), ImplementationStatus.IMPLEMENTED))
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.JIRA_REFUSED));
+        assertThat(w.sessions.implementation(ready.id()).orElseThrow().status()).isEqualTo(ImplementationStatus.IN_PROGRESS);
+    }
+
+    @Test
+    void sansTicketLieAucunStatutJira() {
+        Session local = w.generatedSession();
+        user.run(local.id(), ImplementationStatus.READY, false);
+        assertThat(get.run("Claude Code", local.id()).trackerStatus()).isNull();
+    }
+
+    /** Ticket Jira simulé : son statut courant. */
+    static final class StatusFromJira implements fr.kawamind.domain.port.StoryTracker {
+        String name;
+        String category;
+
+        @Override
+        public fr.kawamind.domain.session.TrackerStatus read(java.util.UUID projectId, String issueKey) {
+            return new fr.kawamind.domain.session.TrackerStatus(issueKey, name, category, T);
+        }
+
+        @Override
+        public fr.kawamind.domain.session.TrackerStatus move(java.util.UUID projectId, String issueKey,
+                ImplementationStatus target, fr.kawamind.domain.session.StatusMapping mapping) {
+            throw new UnsupportedOperationException();
+        }
+    }
+
     @Test
     void contenuIdentiqueALExportAvecLaConnaissanceEnregistree() {
         w.projects.save(w.projects.find(Project.DEFAULT_ID).orElseThrow()

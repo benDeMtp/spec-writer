@@ -19,6 +19,8 @@ class ImplementationStatusIT {
     @Test
     void statutVerrouEtEvolution() {
         SessionResourceIT.copilotConsent(true);
+        // 033 (R6) : hors d'un projet relié à Jira, les quatre statuts restent locaux
+        api().delete("/api/settings/jira");
         JsonPath created = SessionResourceIT.create("IT-OK statutverrou");
         String id = created.getString("id");
         String question = created.getString("currentBatch[0].id");

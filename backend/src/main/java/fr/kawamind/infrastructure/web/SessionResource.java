@@ -89,6 +89,12 @@ public class SessionResource {
     @Inject
     ChangeStatus changeStatus;
     @Inject
+    fr.kawamind.application.session.ReconcileStoryStatuses statuses;
+    @Inject
+    fr.kawamind.domain.port.TrackerStatusRepository trackers;
+    @Inject
+    fr.kawamind.application.jira.JiraAccess jiraAccess;
+    @Inject
     EvolveSpecification evolveSpecification;
     @Inject
     fr.kawamind.application.interview.PrepareInterview prepareInterview;
@@ -158,7 +164,9 @@ public class SessionResource {
         // 026 (R7) : ticket d'une story non rédigée modifié dans Jira depuis l'import
         boolean changed = latest == 0 && refreshImportedText.changed(sessionId, ticket);
         return SessionViews.detail(new SessionSnapshot(session, sessions.questionnaire(sessionId).orElseThrow(), List.of()),
-                latest, ticket, implementation(sessionId), lostLinks.find(sessionId).orElse(null), changed);
+                latest, ticket, implementation(sessionId), lostLinks.find(sessionId).orElse(null), changed)
+                .withImplementation(SessionViews.ImplementationView.of(implementation(sessionId),
+                        trackers.find(sessionId), false, jiraAccess.linked(session.projectId()), ticket != null));
     }
 
     @PUT
@@ -189,8 +197,26 @@ public class SessionResource {
         } catch (IllegalArgumentException e) {
             throw new DomainException(ErrorCode.VALIDATION_FAILED, "Statut inconnu.");
         }
-        return SessionViews.ImplementationView.of(
-                changeStatus.run(Ids.parse(id), target, Boolean.TRUE.equals(request.confirmUnlock())));
+        UUID sessionId = Ids.parse(id);
+        return view(sessionId, changeStatus.run(sessionId, target, Boolean.TRUE.equals(request.confirmUnlock())));
+    }
+
+    /**
+     * 033 : statut du ticket lié relu dans Jira et réconcilié ; Jira injoignable garde le dernier
+     * statut connu ({@code tracker.stale}). Story non liée : vue inchangée.
+     */
+    @POST
+    @Path("/{id}/status/refresh")
+    public SessionViews.ImplementationView refreshStatus(@PathParam("id") String id) {
+        UUID sessionId = Ids.parse(id);
+        fr.kawamind.application.session.ReconcileStoryStatuses.Refreshed r = statuses.refresh(sessionId);
+        return SessionViews.ImplementationView.of(r.implementation(), r.tracker(), r.stale(),
+                jiraAccess.linked(jiraAccess.projectOf(sessionId)), ticket(sessionId) != null);
+    }
+
+    private SessionViews.ImplementationView view(UUID sessionId, Implementation implementation) {
+        return SessionViews.ImplementationView.of(implementation, trackers.find(sessionId), false,
+                jiraAccess.linked(jiraAccess.projectOf(sessionId)), ticket(sessionId) != null);
     }
 
     /** Évolution d'une spécification : nouvelle session en brouillon, dans le même projet (FR-026b). */

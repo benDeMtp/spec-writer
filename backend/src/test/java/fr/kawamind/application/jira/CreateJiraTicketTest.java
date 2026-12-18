@@ -47,6 +47,19 @@ class CreateJiraTicketTest {
                         List.of(new RequiredField.Option("1", "Alpha"), new RequiredField.Option("2", "Beta")))));
     }
 
+    /** 033 (FR-012) : la story prend le statut de son nouveau ticket ; un échec n'empêche pas la création. */
+    @Test
+    void laStoryRelitLeStatutDeSonNouveauTicket() {
+        java.util.List<java.util.UUID> linked = new java.util.ArrayList<>();
+        create.withLinked(id -> {
+            linked.add(id);
+            throw new IllegalStateException("simulé");
+        });
+        LinkedJiraTicket t = create.run(session.id(), 1, true, "10001", Map.of("customfield_1", "2"));
+        assertThat(linked).containsExactly(session.id());
+        assertThat(w.tickets.findBySession(session.id())).contains(t);
+    }
+
     @Test
     void apercuStoryParDefautTitreDescriptionEtChampsAFournir() {
         PreviewJiraTicket.Preview p = preview.run(session.id(), 1, null);

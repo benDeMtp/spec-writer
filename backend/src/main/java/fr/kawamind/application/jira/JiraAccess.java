@@ -63,6 +63,14 @@ public class JiraAccess {
         return settings.jira().isPresent();
     }
 
+    /**
+     * Projet relié à Jira (033, R6) : Jira configuré et une clé Jira effective. Ses stories liées
+     * suivent leur ticket, ses stories non liées restent en brouillon.
+     */
+    public boolean linked(UUID projectId) {
+        return configured() && effectiveProject(projects.find(projectId)) != null;
+    }
+
     public boolean consented() {
         return consent.isGranted(ConsentService.JIRA);
     }

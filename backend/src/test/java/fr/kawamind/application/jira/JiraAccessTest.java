@@ -48,6 +48,16 @@ class JiraAccessTest {
         assertThat(w.jira.require(inFacturation()).endpoint().serverUrl()).isEqualTo("https://jira.example.com");
     }
 
+    /** 033 (R6) : relié à Jira = Jira configuré et une clé Jira effective pour le projet. */
+    @Test
+    void projetRelieAJira() {
+        assertThat(w.jira.linked(facturation.id())).isTrue();
+        assertThat(w.jira.linked(Project.DEFAULT_ID)).isTrue();
+        JiraWorld sansCle = new JiraWorld().configureJiraWithoutDefaultKey();
+        assertThat(sansCle.jira.linked(Project.DEFAULT_ID)).isFalse();
+        assertThat(new JiraWorld().jira.linked(Project.DEFAULT_ID)).isFalse();
+    }
+
     @Test
     void projetCourantPourLaRecherche() {
         assertThat(w.jira.targetForCurrentProject()).hasValueSatisfying(t -> assertThat(t.projectKey()).isEqualTo("PROJ"));

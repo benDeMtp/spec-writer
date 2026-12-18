@@ -62,6 +62,8 @@ class AgentResourceIT {
     @Test
     void contratDesOutilsEtJournal() throws Exception {
         SessionResourceIT.copilotConsent(true);
+        // 033 (R6) : hors d'un projet relié à Jira, les quatre statuts restent locaux
+        api().delete("/api/settings/jira");
         String ready = generated("agentpret");
         String draft = generated("agentbrouillon");
         api().body(Map.of("status", "READY")).put("/api/sessions/" + ready + "/status").then().statusCode(200);

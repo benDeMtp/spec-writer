@@ -31,6 +31,8 @@ class AgentLatencyIT {
     @Test
     void listePuisContenuEnMoinsDeCinqSecondes() throws Exception {
         api().body(Map.of("granted", true)).put("/api/consents/COPILOT").then().statusCode(204);
+        // 033 (R6) : hors d'un projet relié à Jira, les quatre statuts restent locaux
+        api().delete("/api/settings/jira");
         String id = null;
         for (int i = 0; i < 20; i++) {
             JsonPath created = api().body(Map.of("need", "Les employés doivent pouvoir réserver une salle de réunion agentperf IT-OK " + i))

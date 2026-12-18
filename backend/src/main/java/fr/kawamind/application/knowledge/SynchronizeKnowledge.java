@@ -88,6 +88,8 @@ public class SynchronizeKnowledge {
     private final TicketLabels labels;
     /** Suites d'un ticket supprimé dans Jira (024, R8 : tâches, liens) ; sans lui (null), l'index seul. */
     private final java.util.function.BiConsumer<UUID, Set<String>> deleted;
+    /** 033 : statuts des stories liées relus dans l'index après la synchronisation Jira d'un projet. */
+    private java.util.function.Consumer<UUID> statuses;
     /** Raison d'une liste de tickets vide face à un index rempli (024, FR-021). */
     static final String EMPTY_KEYS = "EMPTY_KEYS";
     /** 031 (research R3) : les sprints n'ont pas pu être lus ; l'état connu est gardé. */
@@ -354,6 +356,24 @@ public class SynchronizeKnowledge {
      * que les ouverts et les modifiés, puis la liste des clés donne les absents de l'index, lus par
      * clé, et les supprimés, retirés. Sans repère, tout est relu (relecture unique, FR-008 de 003).
      */
+    private void reconcileStatuses(UUID projectId) {
+        if (statuses == null) {
+            return;
+        }
+        try {
+            statuses.accept(projectId);
+        } catch (RuntimeException e) {
+            // le statut des stories se relira à la prochaine synchronisation ou à leur ouverture
+            LOG.warnf(e, "Connaissance : statuts des stories non relus");
+        }
+    }
+
+    /** 033 (research R5) : appelé après chaque synchronisation Jira réussie d'un projet. */
+    public SynchronizeKnowledge withStatuses(java.util.function.Consumer<UUID> reconcile) {
+        this.statuses = reconcile;
+        return this;
+    }
+
     private Instant jira(Project project, KnowledgeSource source, Mode mode, IndexationProgress progress) {
         Instant mark = source.jiraMark();
         if (!jira.configured() || !jira.consented()) {
@@ -423,6 +443,7 @@ public class SynchronizeKnowledge {
                             .count();
                 }
             }
+            reconcileStatuses(project.id());
         } catch (IssueTrackerException e) {
             LOG.warnf("Connaissance : Jira non synchronisé (%s)", e.kind());
             progress.error(new IndexationError(IndexationError.Kind.JIRA, projectKey, e.kind().name(), null,

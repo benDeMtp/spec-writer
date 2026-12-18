@@ -155,9 +155,10 @@ public class TaskJira {
 
     /**
      * Affecte le ticket au propriétaire du jeton s'il ne l'est pas déjà (023, FR-019 à FR-021). Rend
-     * le motif d'un refus, nul sinon ; Jira injoignable est relancé, comme pour la transition.
+     * le motif d'un refus, nul sinon ; Jira injoignable est relancé, comme pour la transition. Aussi
+     * utilisé pour la story elle-même (033).
      */
-    private String assign(JiraEndpoint endpoint, String key, IssueStatus current) {
+    public String assign(JiraEndpoint endpoint, String key, IssueStatus current) {
         String login = null;
         try {
             login = logins.computeIfAbsent(endpoint, tracker::currentUser);

@@ -124,6 +124,10 @@ import fr.kawamind.application.project.ManageJiraLabel;
 import fr.kawamind.domain.port.JiraLabelRepository;
 import fr.kawamind.domain.port.SourceUpdateRepository;
 import fr.kawamind.application.interview.RunInterview;
+import fr.kawamind.application.jira.JiraStoryTracker;
+import fr.kawamind.application.session.ManageStatusMapping;
+import fr.kawamind.application.session.ReconcileStoryStatuses;
+import fr.kawamind.application.session.StoryStatuses;
 import fr.kawamind.application.specification.OperationRegistry;
 import fr.kawamind.application.specification.ProposalStore;
 import fr.kawamind.application.specification.ProposeAiEdit;
@@ -195,8 +199,11 @@ import fr.kawamind.application.task.TaskDesk;
 import fr.kawamind.application.task.TaskLocks;
 import fr.kawamind.application.task.ValidateTasks;
 import fr.kawamind.domain.port.AgentConnections;
+import fr.kawamind.domain.port.StatusMappingRepository;
+import fr.kawamind.domain.port.StoryTracker;
 import fr.kawamind.domain.port.TaskLlm;
 import fr.kawamind.domain.port.TaskRepository;
+import fr.kawamind.domain.port.TrackerStatusRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
 import java.time.Duration;
@@ -262,10 +269,35 @@ public class UseCaseProducer {
         return new TaskJira(tracker);
     }
 
+    // Statuts reliés à Jira (033)
+
     @Produces
     @ApplicationScoped
-    TaskSync taskSync(TaskDesk desk, TaskJira jira) {
-        return new TaskSync(desk, jira);
+    StoryTracker storyTracker(JiraAccess jira, IssueTracker tracker, TaskJira tasks, TaskWorkflowRepository workflows,
+            ClockPort clock) {
+        return new JiraStoryTracker(jira, tracker, tasks, workflows, clock);
+    }
+
+    @Produces
+    @ApplicationScoped
+    ReconcileStoryStatuses reconcileStoryStatuses(SessionRepository sessions, LinkedTicketRepository tickets,
+            KnowledgeIndex index, StatusMappingRepository mappings, TrackerStatusRepository trackers,
+            StoryTracker tracker, ClockPort clock, TaskWorkflowRepository workflows) {
+        return new ReconcileStoryStatuses(sessions, tickets, index, mappings, trackers, tracker, clock)
+                .withWorkflows(workflows);
+    }
+
+    @Produces
+    @ApplicationScoped
+    StoryStatuses storyStatuses(SessionRepository sessions, LinkedTicketRepository tickets,
+            StatusMappingRepository mappings, StoryTracker tracker, ReconcileStoryStatuses reconcile, ClockPort clock) {
+        return new StoryStatuses(sessions, tickets, mappings, tracker, reconcile, clock);
+    }
+
+    @Produces
+    @ApplicationScoped
+    TaskSync taskSync(TaskDesk desk, TaskJira jira, StoryStatuses stories, ReconcileStoryStatuses statuses) {
+        return new TaskSync(desk, jira).withStories(stories, statuses);
     }
 
     @Produces
@@ -903,9 +935,10 @@ public class UseCaseProducer {
     @ApplicationScoped
     GetFeature getFeature(SessionRepository sessions, SpecificationRepository versions, LinkedTicketRepository tickets,
             ProjectRepository projects, KnowledgeIndex index, AgentJournal journal, AgentTasks agentTasks,
-            TicketLinkRepository ticketLinks, JiraScope scope, fr.kawamind.domain.port.ProjectSprints projectSprints) {
+            TicketLinkRepository ticketLinks, JiraScope scope, fr.kawamind.domain.port.ProjectSprints projectSprints,
+            ReconcileStoryStatuses statuses) {
         return new GetFeature(sessions, versions, tickets, new FeatureKnowledge(projects, index), journal, agentTasks,
-                index, ticketLinks, scope).withSprints(projectSprints);
+                index, ticketLinks, scope).withSprints(projectSprints).withStatuses(statuses);
     }
 
     @Produces
@@ -917,14 +950,16 @@ public class UseCaseProducer {
     @Produces
     @ApplicationScoped
     AgentChangeStatus agentChangeStatus(SessionRepository sessions, ClockPort clock, AgentJournal journal,
-            TaskRepository tasks, TaskDesk desk, TaskJira jira, JiraScope scope) {
-        return new AgentChangeStatus(sessions, clock, journal, tasks, new StoryFollow(desk, jira), scope);
+            TaskRepository tasks, TaskDesk desk, TaskJira jira, JiraScope scope, StoryStatuses stories) {
+        return new AgentChangeStatus(sessions, clock, journal, tasks, new StoryFollow(desk, jira), scope)
+                .withStories(stories);
     }
 
     @Produces
     @ApplicationScoped
-    ChangeStatus changeStatus(SessionRepository sessions, ClockPort clock, TaskRepository tasks) {
-        return new ChangeStatus(sessions, clock, tasks);
+    ChangeStatus changeStatus(SessionRepository sessions, ClockPort clock, TaskRepository tasks, StoryStatuses stories,
+            JiraAccess jiraAccess) {
+        return new ChangeStatus(sessions, clock, tasks).withTracker(stories, jiraAccess::linked);
     }
 
     @Produces
@@ -954,9 +989,9 @@ public class UseCaseProducer {
     ImportJiraIssue importJiraIssue(IssueTracker tracker, JiraAccess jira, WikiMarkup markup, LlmClient llm,
             ConsentPolicy consent, SessionRepository sessions, ProjectRepository projects, SpecificationRepository versions,
             LinkedTicketRepository tickets, ClockPort clock, IdGenerator ids, @Drafting SessionKnowledge knowledge,
-            JiraLabelling labelling, TechnicalIssueTypesRepository technicalTypes) {
+            JiraLabelling labelling, TechnicalIssueTypesRepository technicalTypes, ReconcileStoryStatuses statuses) {
         return new ImportJiraIssue(tracker, jira, markup, llm, consent, sessions, projects, versions, tickets, clock,
-                ids, knowledge, labelling, technicalTypes);
+                ids, knowledge, labelling, technicalTypes).withLinked(statuses::refresh);
     }
 
     /** 026 (R7) : ticket modifié depuis l'import d'une story non rédigée, et reprise de son texte. */
@@ -989,8 +1024,9 @@ public class UseCaseProducer {
     @ApplicationScoped
     CreateJiraTicket createJiraTicket(IssueTracker tracker, JiraAccess jira, WikiMarkup markup,
             SpecificationRepository versions, LinkedTicketRepository tickets, ClockPort clock,
-            SessionRelationRepository relations, JiraLabelling labelling) {
-        return new CreateJiraTicket(tracker, jira, markup, versions, tickets, clock, relations, labelling);
+            SessionRelationRepository relations, JiraLabelling labelling, ReconcileStoryStatuses statuses) {
+        return new CreateJiraTicket(tracker, jira, markup, versions, tickets, clock, relations, labelling)
+                .withLinked(statuses::refresh);
     }
 
     // ---------- Fiche générale et connaissance du projet (US2 de 002) ----------
@@ -1010,6 +1046,13 @@ public class UseCaseProducer {
     ManageTaskWorkflow manageTaskWorkflow(ProjectRepository projects, TaskWorkflowRepository workflows,
             ClockPort clock) {
         return new ManageTaskWorkflow(projects, workflows, clock);
+    }
+
+    @Produces
+    @ApplicationScoped
+    ManageStatusMapping manageStatusMapping(ProjectRepository projects, StatusMappingRepository mappings,
+            TaskWorkflowRepository workflows, ReconcileStoryStatuses statuses, ClockPort clock) {
+        return new ManageStatusMapping(projects, mappings, workflows, statuses::fromIndex, clock);
     }
 
     @Produces
@@ -1071,15 +1114,18 @@ public class UseCaseProducer {
             DocumentFileStates fileStates, ArchitectureReader architecture, JiraAccess jira, IssueTracker tracker,
             TicketLinkRepository links, KnowledgeIndex index, EmbeddingPort embedding, ClockPort clock,
             ConfluenceIndexation confluence, TicketLabels labels, ForgetDeletedTickets forget,
-            fr.kawamind.domain.port.SprintReader sprintReader, fr.kawamind.domain.port.ProjectSprints sprints) {
+            fr.kawamind.domain.port.SprintReader sprintReader, fr.kawamind.domain.port.ProjectSprints sprints,
+            ReconcileStoryStatuses statuses) {
         return new SynchronizeKnowledge(projects, sources, docSources, reader, folder, fileStates, architecture, jira,
-                tracker, links, index, embedding, clock, confluence, labels, forget::run, sprintReader, sprints);
+                tracker, links, index, embedding, clock, confluence, labels, forget::run, sprintReader, sprints)
+                .withStatuses(statuses::fromIndex);
     }
 
     @Produces
     @ApplicationScoped
-    ForgetDeletedTickets forgetDeletedTickets(TaskDesk desk, TaskSync sync, LostJiraLinks lost) {
-        return new ForgetDeletedTickets(desk, sync, lost);
+    ForgetDeletedTickets forgetDeletedTickets(TaskDesk desk, TaskSync sync, LostJiraLinks lost,
+            TrackerStatusRepository trackers) {
+        return new ForgetDeletedTickets(desk, sync, lost).withTrackers(trackers);
     }
 
     @Produces

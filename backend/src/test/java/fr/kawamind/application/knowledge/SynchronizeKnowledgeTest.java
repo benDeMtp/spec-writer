@@ -282,6 +282,26 @@ class SynchronizeKnowledgeTest {
         assertThat(embedding.passages).isEmpty();
     }
 
+    /** 033 (research R5) : après chaque synchronisation Jira, les statuts des stories liées sont relus dans l'index. */
+    @Test
+    void chaqueSynchronisationJiraReconcilieLesStatutsDesStories() {
+        List<UUID> reconciled = new ArrayList<>();
+        sync.withStatuses(reconciled::add);
+        sync.run(P, Mode.FULL, progress);
+        sync.run(P, Mode.INCREMENTAL, new Recorder());
+        assertThat(reconciled).containsExactly(P, P);
+    }
+
+    @Test
+    void unEchecDeLaReconciliationNeCassePasLaSynchronisation() {
+        sync.withStatuses(p -> {
+            throw new IllegalStateException("simulé");
+        });
+        sync.run(P, Mode.FULL, progress);
+        assertThat(index.count(P, KnowledgeKind.TICKET)).isPositive();
+        assertThat(progress.errors).isEmpty();
+    }
+
     /** 024 (US5, FR-018) : chaque synchronisation, incrémentale comprise, retire les tickets supprimés. */
     @Test
     void chaqueSynchronisationRetireLesTicketsSupprimes() {

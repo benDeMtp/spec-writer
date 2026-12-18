@@ -2,6 +2,7 @@ package fr.kawamind.application.agent;
 
 import fr.kawamind.domain.session.StoryNature;
 import fr.kawamind.application.jira.JiraScope;
+import fr.kawamind.application.session.ReconcileStoryStatuses;
 import fr.kawamind.domain.agent.AgentOperation;
 import fr.kawamind.domain.error.DomainException;
 import fr.kawamind.domain.error.ErrorCode;
@@ -17,6 +18,7 @@ import fr.kawamind.domain.port.TicketLinkRepository;
 import fr.kawamind.domain.session.Implementation;
 import fr.kawamind.domain.session.ImplementationStatus;
 import fr.kawamind.domain.session.Session;
+import fr.kawamind.domain.session.TrackerStatus;
 import fr.kawamind.domain.specification.SpecificationVersion;
 import fr.kawamind.application.task.AgentTasks;
 import fr.kawamind.domain.task.TaskTracking;
@@ -36,12 +38,13 @@ public class GetFeature {
      * {@code tasks}, {@code progress}, {@code tracking} : tâches suivies (015), relues dans Jira ;
      * {@code readProblem} vaut {@code JIRA_UNREACHABLE} si Jira n'a pas pu être relu.
      * {@code written} : faux pour une story sans version (026, R9) ; {@code version} vaut alors 0 et
-     * {@code markdown} est le texte du ticket repris, ou le besoin.
+     * {@code markdown} est le texte du ticket repris, ou le besoin. {@code trackerStatus} : statut du
+     * ticket lié dans Jira (033), nul pour une story non liée.
      */
     public record FeatureContent(UUID id, String title, ImplementationStatus status, int version, String markdown,
             FeatureKnowledge.Knowledge knowledge, String jiraIssueKey, JiraTicket jiraTicket,
             List<AgentTasks.TaskInfo> tasks, Progress progress, TaskTracking tracking, String readProblem,
-            boolean written, StoryNature nature, String sprint) {
+            boolean written, StoryNature nature, String sprint, String trackerStatus) {
     }
 
     /**
@@ -67,6 +70,8 @@ public class GetFeature {
     private final JiraScope scope;
     /** Sprints du projet (031, FR-008) ; sans eux (null), {@code sprint} est nul. */
     private ProjectSprints sprints;
+    /** Relecture du statut du ticket lié (033, FR-003) ; sans elle (null), le statut enregistré fait foi. */
+    private ReconcileStoryStatuses statuses;
 
     public GetFeature(SessionRepository sessions, SpecificationRepository versions, LinkedTicketRepository tickets,
             FeatureKnowledge knowledge, AgentJournal journal) {
@@ -104,12 +109,20 @@ public class GetFeature {
         return this;
     }
 
+    /** Statut du ticket lié relu dans Jira avant de servir la feature (033, FR-003). */
+    public GetFeature withStatuses(ReconcileStoryStatuses reconcile) {
+        this.statuses = reconcile;
+        return this;
+    }
+
     public FeatureContent run(String agentName, UUID featureId) {
         return run(agentName, null, featureId);
     }
 
     /** {@code connection} : la connexion de la passerelle, pour {@code heldByYou} (015, R4). */
     public FeatureContent run(String agentName, String connection, UUID featureId) {
+        String trackerStatus = statuses == null ? null : statuses.refresh(featureId).tracker()
+                .map(TrackerStatus::name).orElse(null);
         Implementation implementation = sessions.implementation(featureId)
                 .filter(i -> i.status().toImplement()).orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND));
         Session session = sessions.find(featureId).orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND));
@@ -133,12 +146,12 @@ public class GetFeature {
             return new FeatureContent(featureId, session.name(), status, 0, text,
                     knowledge.of(session.projectId(), fr.kawamind.domain.knowledge.KnowledgeSelection.EMPTY), issueKey,
                     jiraTicket, followed.tasks(), new Progress(followed.done(), followed.total()), followed.tracking(),
-                    followed.readProblem() ? "JIRA_UNREACHABLE" : null, false, session.nature(), sprint);
+                    followed.readProblem() ? "JIRA_UNREACHABLE" : null, false, session.nature(), sprint, trackerStatus);
         }
         return new FeatureContent(featureId, latest.content().title(), status, latest.number(),
                 latest.markdown(), knowledge.of(session.projectId(), latest.knowledge()), issueKey, jiraTicket,
                 followed.tasks(), new Progress(followed.done(), followed.total()), followed.tracking(),
-                followed.readProblem() ? "JIRA_UNREACHABLE" : null, true, session.nature(), sprint);
+                followed.readProblem() ? "JIRA_UNREACHABLE" : null, true, session.nature(), sprint, trackerStatus);
     }
 
     /** Nom du sprint en cours qui contient le ticket lié, ou null (031). */

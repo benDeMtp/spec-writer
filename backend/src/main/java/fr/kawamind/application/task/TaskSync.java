@@ -36,10 +36,21 @@ public class TaskSync {
 
     private final TaskDesk desk;
     private final TaskJira jira;
+    /** Story liée (033) : changée dans Jira, vers l'avant seulement, puis relue ; null : statut local. */
+    private fr.kawamind.application.session.StoryStatuses stories;
+    private fr.kawamind.application.session.ReconcileStoryStatuses reconcile;
 
     public TaskSync(TaskDesk desk, TaskJira jira) {
         this.desk = desk;
         this.jira = jira;
+    }
+
+    /** 033 (research R4) : le statut d'une story liée suit son ticket, que les tâches font avancer. */
+    public TaskSync withStories(fr.kawamind.application.session.StoryStatuses storyStatuses,
+            fr.kawamind.application.session.ReconcileStoryStatuses reconcileStatuses) {
+        this.stories = storyStatuses;
+        this.reconcile = reconcileStatuses;
+        return this;
     }
 
     /** Rejoue puis relit ; vrai si Jira n'a pas pu être joint. Sans tâche créée, aucun appel. */
@@ -173,11 +184,23 @@ public class TaskSync {
 
     /** Le statut de la spécification suit les tâches, sauf suivi suspendu ou brouillon (R7). */
     public void applyStatus(UUID sessionId) {
+        applyStatus(sessionId, true);
+    }
+
+    /**
+     * 033 : {@code moveStory} faux quand un agent prend ou termine une tâche : le suivi de la story
+     * (023) fait alors le mouvement et le rapporte ; le statut est seulement relu.
+     */
+    public void applyStatus(UUID sessionId, boolean moveStory) {
         if (desk.tasks.tracking(sessionId) == TaskTracking.SUSPENDED) {
             return;
         }
         Optional<ImplementationStatus> computed = TaskProgress.status(desk.tasks.tasks(sessionId));
         Optional<Implementation> current = desk.sessions.implementation(sessionId);
+        if (stories != null && desk.tickets.findBySession(sessionId).isPresent()) {
+            follow(sessionId, moveStory ? computed : Optional.empty(), current);
+            return;
+        }
         if (computed.isEmpty() || current.isEmpty() || current.get().status() == ImplementationStatus.DRAFT) {
             return;
         }
@@ -186,5 +209,31 @@ public class TaskSync {
         if (!next.equals(current.get())) {
             desk.sessions.saveImplementation(sessionId, next);
         }
+    }
+
+    /** 033 : après un mouvement de la story par son suivi (023), son statut est relu dans Jira. */
+    public void storyMoved(UUID sessionId) {
+        if (reconcile != null && desk.tickets.findBySession(sessionId).isPresent()) {
+            reconcile.refresh(sessionId);
+        }
+    }
+
+    /**
+     * Story liée (033) : les tâches la font avancer dans Jira, jamais reculer (une tâche rouverte ne
+     * rouvre pas le ticket) ; le statut est ensuite celui du ticket, relu.
+     */
+    private void follow(UUID sessionId, Optional<ImplementationStatus> computed, Optional<Implementation> current) {
+        if (computed.isPresent() && current.isPresent()
+                && computed.get().ordinal() > current.get().status().ordinal()
+                // 023 (FR-018) : sans statut d'arrivée réglé, les tâches ne ferment jamais la story
+                && (computed.get() != ImplementationStatus.IMPLEMENTED || desk.workflow(sessionId).configured())) {
+            try {
+                stories.change(sessionId, computed.get(), ImplementationStatus.Actor.TASKS, true);
+                return;
+            } catch (DomainException e) {
+                LOG.warnf("La story n'a pas suivi ses tâches dans Jira : %s", e.userMessage());
+            }
+        }
+        reconcile.refresh(sessionId);
     }
 }

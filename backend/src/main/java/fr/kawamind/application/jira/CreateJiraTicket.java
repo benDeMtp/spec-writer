@@ -31,6 +31,8 @@ import java.util.UUID;
  */
 public class CreateJiraTicket {
 
+    private java.util.function.Consumer<java.util.UUID> onLinked;
+
     static final String RELATES = "Relates";
     static final SessionRelationRepository NO_RELATIONS = new SessionRelationRepository() {
         @Override
@@ -143,6 +145,7 @@ public class CreateJiraTicket {
                 ConflictDetector.hash(written == null ? wiki : written.description()), now, now,
                 LinkedJiraTicket.SyncState.IN_SYNC);
         tickets.save(ticket);
+        linked(ticket.sessionId());
         String storyKey = created.key();
         relations.find(sessionId).filter(r -> r.link() != SessionRelation.Link.LINKED)
                 .ifPresent(r -> link(tracker, relations, target, storyKey, r));
@@ -178,6 +181,24 @@ public class CreateJiraTicket {
             return tracker.getIssue(target.endpoint(), key);
         } catch (IssueTrackerException e) {
             return null;
+        }
+    }
+
+    /** 033 (FR-012) : la story liée prend le statut de son ticket ; appelé une fois le lien enregistré. */
+    public CreateJiraTicket withLinked(java.util.function.Consumer<java.util.UUID> onLinked) {
+        this.onLinked = onLinked;
+        return this;
+    }
+
+    private void linked(java.util.UUID sessionId) {
+        if (onLinked == null) {
+            return;
+        }
+        try {
+            onLinked.accept(sessionId);
+        } catch (RuntimeException e) {
+            // le statut se relira à la prochaine synchronisation ou à l'ouverture de la story
+            org.jboss.logging.Logger.getLogger(getClass()).warnf(e, "Statut du ticket non relu pour %s", sessionId);
         }
     }
 }

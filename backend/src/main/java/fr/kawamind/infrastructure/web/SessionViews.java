@@ -61,11 +61,28 @@ final class SessionViews {
     }
 
     /** Statut d'implémentation (FR-026) ; {@code evolvedFromSessionId} : spécification d'origine d'une évolution. */
-    record ImplementationView(String status, Instant implementedAt, UUID evolvedFromSessionId) {
+    /**
+     * 033 : {@code tracker} : statut du ticket lié dans Jira, nul pour une story non liée ;
+     * {@code trackerLinked} : le projet est relié à Jira (R6) ; {@code linked} : la story a un ticket,
+     * même si son statut n'a pas encore pu être lu.
+     */
+    record ImplementationView(String status, Instant implementedAt, UUID evolvedFromSessionId, TrackerView tracker,
+            boolean trackerLinked, boolean linked) {
 
         static ImplementationView of(Implementation i) {
-            return new ImplementationView(i.status().name(), i.implementedAt(), i.evolvedFrom());
+            return new ImplementationView(i.status().name(), i.implementedAt(), i.evolvedFrom(), null, false, false);
         }
+
+        static ImplementationView of(Implementation i, java.util.Optional<fr.kawamind.domain.session.TrackerStatus> tracker,
+                boolean stale, boolean trackerLinked, boolean linked) {
+            return new ImplementationView(i.status().name(), i.implementedAt(), i.evolvedFrom(),
+                    tracker.map(t -> new TrackerView(t.issueKey(), t.name(), t.category(), t.readAt(), stale)).orElse(null),
+                    trackerLinked, linked);
+        }
+    }
+
+    /** Statut du ticket lié (033) ; {@code stale} : la dernière relecture dans Jira a échoué. */
+    record TrackerView(String issueKey, String status, String category, Instant readAt, boolean stale) {
     }
 
     record RevisionView(List<String> removed, List<String> added) {
@@ -82,6 +99,13 @@ final class SessionViews {
             List<QuestionView> answeredQuestions, List<String> warnings, RevisionView revision,
             ImplementationView implementation, String lostJiraIssueKey, boolean written, String ticketText,
             boolean ticketChanged, String nature) {
+
+        /** 033 : la vue du statut complétée par le statut du ticket lié. */
+        SessionDetail withImplementation(ImplementationView view) {
+            return new SessionDetail(id, projectId, name, state, updatedAt, latestVersion, jiraKey, linkedTicket, origin,
+                    need, language, progress, currentBatch, answeredQuestions, warnings, revision, view,
+                    lostJiraIssueKey, written, ticketText, ticketChanged, nature);
+        }
     }
 
     /** {@code conversationId} : discussion d'une version {@code DISCUSSION}, tant qu'elle existe (011). */
