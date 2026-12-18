@@ -73,6 +73,19 @@ class ForgetDeletedTicketsTest {
         assertThat(w.tasks.tasks(session.id())).isEmpty();
     }
 
+    /** 033 (FR-013) : le lien perdu, la story redevient un brouillon et son statut Jira est oublié. */
+    @Test
+    void lienPerduLaStoryRedevientUnBrouillon() {
+        fr.kawamind.support.InMemoryTrackerStatuses trackers = new fr.kawamind.support.InMemoryTrackerStatuses();
+        trackers.save(session.id(), new fr.kawamind.domain.session.TrackerStatus("FACT-120", "Terminé", "done",
+                w.clock.now()));
+        w.sessions.saveImplementation(session.id(), new fr.kawamind.domain.session.Implementation(
+                ImplementationStatus.IMPLEMENTED, w.clock.now(), null));
+        forget.withTrackers(trackers).run(session.projectId(), Set.of("FACT-120"));
+        assertThat(w.sessions.implementation(session.id()).orElseThrow().status()).isEqualTo(ImplementationStatus.DRAFT);
+        assertThat(trackers.find(session.id())).isEmpty();
+    }
+
     @Test
     void unAutreProjetNEstPasTouche() {
         forget.run(java.util.UUID.randomUUID(), Set.of("FACT-120", "FACT-125"));

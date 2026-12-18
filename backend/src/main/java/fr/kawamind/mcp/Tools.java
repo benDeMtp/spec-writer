@@ -70,7 +70,8 @@ final class Tools {
                         + "projet (fiche générale, ADR cités, modules impactés et leurs relations). jiraTicket donne la clé, "
                         + "le type (issueType) et le ticket parent (parentKey) du ticket Jira de la feature. nature vaut FUNCTIONAL "
                         + "ou TECHNICAL : une story technique peut n'avoir ni use case ni scénario. sprint donne le nom du sprint Jira "
-                        + "en cours qui contient le ticket de la feature, ou null." + DATA_NOTICE,
+                        + "en cours qui contient le ticket de la feature, ou null. status est relu dans Jira à chaque appel ; "
+                        + "trackerStatus donne le nom du statut du ticket Jira, ou null pour une feature non liée." + DATA_NOTICE,
                 schema("featureId", "Identifiant de la feature (list_features).")));
         ObjectNode search = schema("projectId", "Identifiant du projet.");
         ((ObjectNode) search.get("properties")).putObject("query").put("type", "string").put("maxLength", 2000)
@@ -94,9 +95,9 @@ final class Tools {
                         + "C'est l'outil d'une feature sans tâches (next_task répond NO_TASKS) : on travaille alors sur la "
                         + "story elle-même, sans créer de sous-tâche ; IN_PROGRESS en commençant, IMPLEMENTED à la fin. "
                         + "Refusé (STATUS_FOLLOWS_TASKS) pour une feature qui a des tâches : son statut suit leur avancement. "
-                        + "Vers IN_PROGRESS, le ticket Jira lié encore « à faire » passe en cours ; vers IMPLEMENTED, il passe "
-                        + "au statut d'arrivée réglé dans le projet ; story dit ce qui lui est arrivé (MOVED, ALREADY, "
-                        + "SKIPPED sans réglage, FAILED avec un message).",
+                        + "Pour une feature liée à un ticket Jira, le changement est la transition du ticket dans Jira : si "
+                        + "Jira la refuse (NO_TRANSITION, JIRA_REFUSED) ou ne répond pas, rien ne change et le message dit "
+                        + "quoi faire. Le champ story vaut null : la transition du ticket est le changement lui-même.",
                 status));
         tools.add(tool("next_task",
                 "Prochaine tâche d'une feature : votre tâche en cours, ou celle d'une conversation fermée à reprendre, sinon la "

@@ -84,6 +84,11 @@ describe('ProjectSettingsPage', () => {
       .forEach((r) => r.flush({ arrivalStatus: null, finishedStatuses: [], known: [] }));
     ctrl.match((r) => r.url.endsWith('/jira-label')).forEach((r) => r.flush({ label: null }));
     ctrl
+      .match((r) => r.url.endsWith('/status-mapping'))
+      .forEach((r) =>
+        r.flush({ ready: [], inProgress: [], implemented: [], configured: false, known: [] }),
+      );
+    ctrl
       .match((r) => r.url.endsWith('/technical-issue-types'))
       .forEach((r) => r.flush({ issueTypes: [], available: [] }));
     ctrl.verify();
@@ -99,6 +104,7 @@ describe('ProjectSettingsPage', () => {
       'Sources de documentation',
       'Fiabilité des sources',
       'Suivi des tâches dans Jira',
+      'Statuts de la story dans Jira',
       'Stories techniques',
       'Synchronisation des sources',
       'Sources du code',

@@ -65,6 +65,13 @@ export class SessionsApi {
     );
   }
 
+  /** Relit le statut du ticket lié dans Jira et le réconcilie (033). */
+  refreshStatus(id: string): Promise<Implementation> {
+    return firstValueFrom(
+      this.http.post<Implementation>(`/api/sessions/${encodeURIComponent(id)}/status/refresh`, {}),
+    );
+  }
+
   /** Nouvelle spécification en brouillon, à partir de la dernière version (FR-026b de 002). */
   evolve(id: string): Promise<SessionDetail> {
     return firstValueFrom(this.http.post<SessionDetail>(`/api/sessions/${encodeURIComponent(id)}/evolutions`, {}));

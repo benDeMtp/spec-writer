@@ -32,6 +32,21 @@ export interface Implementation {
   implementedAt: string | null;
   /** Spécification d'origine d'une évolution (FR-026b). */
   evolvedFromSessionId: string | null;
+  /** Statut du ticket lié dans Jira (033) ; nul ou absent pour une story non liée. */
+  tracker?: TrackerView | null;
+  /** Projet relié à Jira (033, R6) : une story non liée y reste en brouillon. */
+  trackerLinked?: boolean;
+  /** La story a un ticket Jira, même si son statut n'a pas encore pu être lu (033). */
+  linked?: boolean;
+}
+
+/** Statut du ticket lié (033) ; `stale` : la dernière relecture dans Jira a échoué. */
+export interface TrackerView {
+  issueKey: string;
+  status: string;
+  category: string | null;
+  readAt: string;
+  stale: boolean;
 }
 
 export interface SessionSummary {

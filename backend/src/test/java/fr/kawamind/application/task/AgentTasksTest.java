@@ -91,6 +91,62 @@ class AgentTasksTest {
                 .extracting(AgentAccess::taskKey).containsExactly("FACT-124", "FACT-125", "FACT-126");
     }
 
+    /** 033 (T026) : story liée ; la story suit ses tâches dans Jira, puis son statut est relu. */
+    void storiesLinked() {
+        w.tracker.tracked.put("FACT-120", new TrackedIssue("FACT-120", "Facturation", "", "À faire", "new", "Story",
+                w.clock.now()));
+        fr.kawamind.support.InMemoryStatusMappings mappings = new fr.kawamind.support.InMemoryStatusMappings();
+        fr.kawamind.application.jira.JiraStoryTracker story = new fr.kawamind.application.jira.JiraStoryTracker(w.jira,
+                w.tracker, jira, w.workflows, w.clock);
+        fr.kawamind.application.session.ReconcileStoryStatuses reconcile =
+                new fr.kawamind.application.session.ReconcileStoryStatuses(w.sessions, w.tickets,
+                        new fr.kawamind.support.InMemoryKnowledgeIndex(), mappings,
+                        new fr.kawamind.support.InMemoryTrackerStatuses(), story, w.clock).withWorkflows(w.workflows);
+        sync.withStories(new fr.kawamind.application.session.StoryStatuses(w.sessions, w.tickets, mappings, story,
+                reconcile, w.clock), reconcile);
+    }
+
+    @Test
+    void storyLieeLaPremiereTacheLaFaitPasserEnCoursDansJira() {
+        storiesLinked();
+        AgentTasks.TaskAnswer started = agent.start("claude-code", ME, session.id(), "FACT-124");
+        // un seul mouvement, fait et rapporté par le suivi de la story (023)
+        assertThat(started.story().status()).isEqualTo(StoryMove.Outcome.MOVED);
+        assertThat(w.tracker.calls).filteredOn(c -> c.startsWith("transition FACT-120")).hasSize(1);
+        assertThat(w.tracker.tracked.get("FACT-120").statusCategory()).isEqualTo("indeterminate");
+        assertThat(status()).isEqualTo(ImplementationStatus.IN_PROGRESS);
+    }
+
+    @Test
+    void storyLieeSansStatutDArriveeLesTachesFiniesNeLaFermentPas() {
+        storiesLinked();
+        for (int i = 0; i < 3; i++) {
+            String key = "FACT-" + (124 + i);
+            agent.start("claude-code", ME, session.id(), key);
+            agent.complete("claude-code", ME, session.id(), key, null);
+        }
+        // 023 (FR-018) et 033 : sans statut d'arrivée réglé, la story n'est jamais fermée par l'outil
+        assertThat(w.tracker.tracked.get("FACT-120").statusCategory()).isEqualTo("indeterminate");
+        assertThat(status()).isEqualTo(ImplementationStatus.IN_PROGRESS);
+    }
+
+    @Test
+    void storyLieeAvecStatutDArriveeLesTachesFiniesLaRendentImplementee() {
+        w.workflows.save(session.projectId(), AURORA, w.clock.now());
+        storiesLinked();
+        aurora("FACT-120");
+        AgentTasks.TaskAnswer last = null;
+        for (int i = 0; i < 3; i++) {
+            String key = "FACT-" + (124 + i);
+            aurora(key);
+            agent.start("claude-code", ME, session.id(), key);
+            last = agent.complete("claude-code", ME, session.id(), key, null);
+        }
+        assertThat(last.story().status()).isEqualTo(StoryMove.Outcome.MOVED);
+        assertThat(w.tracker.tracked.get("FACT-120").status()).isEqualTo("Réalisée");
+        assertThat(status()).isEqualTo(ImplementationStatus.IMPLEMENTED);
+    }
+
     @Test
     void uneTacheTenueParUneAutreConnexionOuverteEstRefusee() {
         agent.start("claude-code", OTHER, session.id(), "FACT-124");

@@ -812,6 +812,27 @@ quel et déjà réalisé : sa page porte le même sélecteur, avec les mêmes r�
 est dite « Terminée » sur l'accueil et la page Stories, et ne se rédige plus : ni rédaction, ni
 réponse au questionnaire, ni reprise du texte du ticket, jusqu'au retour à un statut antérieur.
 
+### Statut d'une story liée à Jira
+
+Dans un projet relié à Jira, « brouillon » est le seul statut propre à spec-writer : c'est une
+story qui n'a pas encore de ticket. Les trois autres sont ceux du ticket lié.
+
+- Le statut d'une story liée est **relu dans Jira** à chaque synchronisation et à l'ouverture de sa
+  page ; le statut Jira s'affiche sous le sélecteur (« Jira : En revue »). Si Jira ne répond pas, le
+  dernier statut connu reste, avec la date de sa lecture.
+- Le changer, depuis la page, par un agent de code ou par le suivi des tâches, **fait la transition
+  du ticket dans Jira**. Jira refuse, n'offre aucune transition ou ne répond pas : rien ne change, et
+  le message dit pourquoi. Une transition d'annulation n'est jamais choisie.
+- Une story liée ne revient pas en brouillon. Une story pas encore liée reste en brouillon :
+  **Prête à implémenter : créer le ticket Jira** ouvre la création du ticket. Une story dont le
+  ticket est supprimé dans Jira redevient un brouillon.
+- Les tâches font avancer le ticket de la story (en cours, puis terminé), jamais reculer.
+
+Dans **Projet › Réglages › Statuts de la story dans Jira**, associez à « Prête à implémenter »,
+« En cours » et « Implémentée » les statuts Jira de votre workflow. Le statut visé est celui où
+spec-writer amène le ticket ; les autres valent le même statut. Sans réglage, la catégorie Jira
+décide : à faire, en cours, terminé. Un projet sans Jira garde les quatre statuts locaux.
+
 Une spécification générée s'ouvre sur son énoncé de story (« En tant que… je veux… afin de… ») ;
 une partie supposée est marquée « (hypothèse) ». Une story trop large est signalée, avec une
 proposition de découpage en stories, sans être découpée d'office.
@@ -899,7 +920,7 @@ libre. Sur un projet qui a un label de reconnaissance, les agents ne voient que 
 la story porte le label ; une sous-tâche sans le label (`inScope` faux) n'est jamais proposée ni
 prise (`NOT_IN_JIRA_SCOPE`). `complete_task` passe la sous-tâche au statut d'arrivée réglé dans le projet
 (`jiraStatus` donne le vrai statut Jira), et le champ `story` dit à l'agent ce qui est arrivé à
-la story (voir « Statut Jira d'une tâche implémentée »). Sans tâches, ils passent la feature à « en cours » puis à « implémentée ». Ils n'ont accès ni aux jetons ni à la configuration : c'est spec-writer qui
+la story (voir « Statut Jira d'une tâche implémentée »). Sans tâches, ils passent la feature à « en cours » puis à « implémentée » ; pour une feature liée, c'est une transition du ticket dans Jira, et un refus de Jira est rendu à l'agent sans rien changer. `get_feature` relit le statut dans Jira et donne le statut du ticket (`trackerStatus`). Ils n'ont accès ni aux jetons ni à la configuration : c'est spec-writer qui
 appelle Jira, avec votre compte, jamais la passerelle.
 
 1. Dans **Configuration › Accès des agents**, cliquez **Activer l'accès des agents**.

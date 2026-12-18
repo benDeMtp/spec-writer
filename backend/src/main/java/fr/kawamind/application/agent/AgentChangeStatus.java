@@ -34,6 +34,8 @@ public class AgentChangeStatus {
     private final StoryFollow story;
     /** Périmètre des agents (024, US3). */
     private final JiraScope scope;
+    /** Statut d'une feature liée changé dans Jira (033) ; sans lui (null), le statut reste local. */
+    private fr.kawamind.application.session.StoryStatuses stories;
 
     public AgentChangeStatus(SessionRepository sessions, ClockPort clock, AgentJournal journal) {
         this(sessions, clock, journal, null);
@@ -59,6 +61,12 @@ public class AgentChangeStatus {
         this.journal = journal;
     }
 
+    /** 033 : une feature liée change de statut par une transition de son ticket. */
+    public AgentChangeStatus withStories(fr.kawamind.application.session.StoryStatuses storyStatuses) {
+        this.stories = storyStatuses;
+        return this;
+    }
+
     public Changed run(String agentName, UUID featureId, ImplementationStatus target) {
         if (target == null) {
             throw new DomainException(ErrorCode.TRANSITION_NOT_ALLOWED);
@@ -70,13 +78,20 @@ public class AgentChangeStatus {
                     + "avancement. Utilisez next_task, start_task et complete_task.");
         }
         Implementation current = sessions.implementation(featureId).orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND));
-        Implementation next = current.change(target, ImplementationStatus.Actor.AGENT, false, clock.now());
+        java.util.Optional<Implementation> moved = stories == null ? java.util.Optional.empty()
+                : stories.change(featureId, target, ImplementationStatus.Actor.AGENT, false);
+        Implementation next = moved.orElseGet(() -> current.change(target, ImplementationStatus.Actor.AGENT, false,
+                clock.now()));
         if (!next.equals(current)) {
-            sessions.saveImplementation(featureId, next);
+            if (moved.isEmpty()) {
+                sessions.saveImplementation(featureId, next);
+            }
             journal.record(agentName, AgentOperation.SET_STATUS, session.projectId(), featureId, current.status(),
                     next.status());
         }
-        return new Changed(featureId, next.status(), follow(featureId, current.status(), next.status()));
+        // 033 : la transition du ticket est le changement lui-même
+        StoryMove followed = moved.isPresent() ? null : follow(featureId, current.status(), next.status());
+        return new Changed(featureId, next.status(), followed);
     }
 
     /**

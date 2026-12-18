@@ -232,8 +232,10 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
                   [name]="s.name"
                   [implementation]="s.implementation"
                   [followsTasks]="followsTasks()"
+                  [written]="s.written !== false"
                   (changed)="statusChanged($event)"
                   (announce)="status.set($event)"
+                  (createTicket)="createTicket(s.latestVersion ?? v.number)"
                 />
                 @if (locked()) {
                   <p id="locked-reason" class="hint">
@@ -1535,6 +1537,20 @@ export class SpecificationPage {
     // 012 : une spécification d'un autre projet rend ce projet courant
     void this.follower.follow(session.projectId).catch(() => undefined);
     void this.loadInterviews(id);
+    void this.refreshStatus(id, session.jiraKey);
+  }
+
+  /** 033 : statut du ticket lié relu dans Jira, sans bloquer l'affichage. */
+  private async refreshStatus(id: string, jiraKey: string | null | undefined): Promise<void> {
+    // une story sans ticket n'a rien à relire dans Jira
+    if (!jiraKey) {
+      return;
+    }
+    const implementation = await this.api.refreshStatus(id).catch(() => null);
+    const session = this.session();
+    if (implementation && session?.id === id) {
+      this.session.set({ ...session, implementation });
+    }
   }
 
   /** 021 : séances de la spécification ; la séance en cours se reprend. */

@@ -1,7 +1,16 @@
 # spec-writer
 
 Outil local de rédaction de spécifications : front Angular 22, backend Quarkus 4 (Java 25), SQLite.
-La feature en cours est `specs/031-sprint-en-cours/` (sprints actifs lus par l'API Agile de Jira à
+La feature en cours est `specs/033-statuts-jira/` (statut d'une story liée = reflet du statut de
+son ticket Jira : `ReconcileStoryStatuses` (après chaque synchronisation Jira, à l'ouverture de la
+page par `POST /api/sessions/{id}/status/refresh`, dans `get_feature`, à la création et à l'import),
+acteur `TRACKER`, statut Jira gardé dans `story_tracker_status` (V43) ; changement par transition
+Jira via `StoryStatuses` et le port `StoryTracker` (`JiraStoryTracker`), refus `NO_TRANSITION`,
+`JIRA_REFUSED`, rien ne change ; correspondance par projet `project_status_mapping`
+(`StatusMapping`, rubrique « Statuts de la story dans Jira »), repli sur les catégories ; story liée
+jamais en brouillon, story non liée d'un projet relié (`JiraAccess.linked`) en brouillon seul
+(`TICKET_REQUIRED`) ; les tâches font avancer le ticket, jamais reculer ; lien perdu → brouillon),
+après `specs/031-sprint-en-cours/` (sprints actifs lus par l'API Agile de Jira à
 chaque synchronisation Jira, port `SprintReader` sur `JiraRestClient`, état remplacé dans les tables
 V42 `project_sprint`, `ticket_sprint` et `project_sprint_read` (`ProjectSprints`), 404 → `NO_AGILE`,
 403 ou aucun tableau → `NO_BOARD`, autre erreur → `SPRINTS_UNREADABLE` non bloquante, état gardé ;

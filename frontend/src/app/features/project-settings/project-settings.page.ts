@@ -18,6 +18,7 @@ import { SheetEditorComponent } from './sheet-editor.component';
 import { ReliabilityComponent } from './reliability.component';
 import { JiraLabelComponent } from './jira-label.component';
 import { TaskWorkflowComponent } from './task-workflow.component';
+import { StatusMappingComponent } from './status-mapping.component';
 import { TechnicalIssueTypesComponent } from './technical-issue-types.component';
 import { SourceRootsComponent } from './source-roots.component';
 import { SourceSyncComponent } from './source-sync.component';
@@ -39,6 +40,7 @@ import { SourceSyncComponent } from './source-sync.component';
     ReliabilityComponent,
     JiraLabelComponent,
     TaskWorkflowComponent,
+    StatusMappingComponent,
     TechnicalIssueTypesComponent,
     SheetEditorComponent,
     SourceRootsComponent,
@@ -85,6 +87,12 @@ import { SourceSyncComponent } from './source-sync.component';
           <h2 id="task-workflow-title">Suivi des tâches dans Jira</h2>
           <sw-jira-label [projectId]="p.id" />
           <sw-task-workflow [projectId]="p.id" />
+        </section>
+
+        <!-- 033 : statuts Jira qui valent chaque statut d'une story liée -->
+        <section class="sheet" aria-labelledby="status-mapping-title">
+          <h2 id="status-mapping-title">Statuts de la story dans Jira</h2>
+          <sw-status-mapping [projectId]="p.id" />
         </section>
 
         <!-- 030 : types de ticket importés comme stories techniques -->

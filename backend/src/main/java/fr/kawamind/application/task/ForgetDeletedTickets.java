@@ -27,11 +27,19 @@ public class ForgetDeletedTickets {
     private final TaskDesk desk;
     private final TaskSync sync;
     private final LostJiraLinks lost;
+    /** Statuts Jira des stories (033) ; sans eux (null), rien à oublier. */
+    private fr.kawamind.domain.port.TrackerStatusRepository trackers;
 
     public ForgetDeletedTickets(TaskDesk desk, TaskSync sync, LostJiraLinks lost) {
         this.desk = desk;
         this.sync = sync;
         this.lost = lost;
+    }
+
+    /** 033 (FR-013) : le statut Jira d'une story dont le lien est perdu est oublié. */
+    public ForgetDeletedTickets withTrackers(fr.kawamind.domain.port.TrackerStatusRepository trackerStatuses) {
+        this.trackers = trackerStatuses;
+        return this;
     }
 
     public Result run(UUID projectId, Set<String> removed) {
@@ -50,6 +58,7 @@ public class ForgetDeletedTickets {
             if (ticket.isPresent()) {
                 desk.tickets.delete(s.id());
                 lost.record(s.id(), ticket.get().issueKey(), desk.clock.now());
+                backToDraft(s.id());
                 links++;
             }
         }
@@ -58,6 +67,21 @@ public class ForgetDeletedTickets {
                     links);
         }
         return new Result(tasks, links);
+    }
+
+    /** 033 (FR-013) : sans ticket, la story redevient un brouillon, verrou compris. */
+    private void backToDraft(UUID sessionId) {
+        if (trackers != null) {
+            trackers.delete(sessionId);
+        }
+        desk.sessions.implementation(sessionId).ifPresent(current -> {
+            fr.kawamind.domain.session.Implementation draft = current.change(
+                    fr.kawamind.domain.session.ImplementationStatus.DRAFT,
+                    fr.kawamind.domain.session.ImplementationStatus.Actor.USER, true, desk.clock.now());
+            if (!draft.equals(current)) {
+                desk.sessions.saveImplementation(sessionId, draft);
+            }
+        });
     }
 
     /** Retire les tâches de ces sous-tâches, et leur place parmi les préalables des autres. */

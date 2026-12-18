@@ -155,7 +155,7 @@ public class AgentTasks {
             return withMessage(saved, sent.assignProblem());
         }));
         // 023 (US4) : la story encore « à faire » passe en cours
-        return withStory(started, story.started(featureId));
+        return followed(featureId, withStory(started, story.started(featureId)));
     }
 
     public TaskAnswer complete(String agentName, String connection, UUID featureId, String key, String report) {
@@ -206,7 +206,7 @@ public class AgentTasks {
             return finished;
         }
         // 023 (US4) : la dernière tâche finie, la story passe au statut d'arrivée
-        return withStory(finished, story.allDone(featureId));
+        return followed(featureId, withStory(finished, story.allDone(featureId)));
     }
 
     private boolean allDone(UUID featureId) {
@@ -259,11 +259,21 @@ public class AgentTasks {
                 + parentKey + " (reprenez-la si elle existe). Toutes les sous-tâches de " + parentKey + " s'y font.";
     }
 
+    /** 033 : le statut de la story liée est relu après chaque mouvement de son suivi. */
+    private TaskAnswer followed(UUID featureId, TaskAnswer answer) {
+        if (answer.story() != null && answer.story().status() == StoryMove.Outcome.MOVED) {
+            sync.storyMoved(featureId);
+        } else {
+            sync.applyStatus(featureId);
+        }
+        return answer;
+    }
+
     private TaskAnswer save(String agentName, Session session, AgentOperation operation, SpecTask task,
             String connection) {
         desk.tasks.update(task);
         journal.recordTask(agentName, operation, session.projectId(), session.id(), task.jiraKey());
-        sync.applyStatus(session.id());
+        sync.applyStatus(session.id(), false);
         List<SpecTask> tasks = desk.tasks.tasks(session.id());
         return answer(task, tasks, connection, task.isPending() ? PENDING_MESSAGE : null);
     }

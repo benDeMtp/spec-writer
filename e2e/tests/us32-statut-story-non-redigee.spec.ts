@@ -7,6 +7,7 @@ import { baseURL, jiraURL, stateDir, storageStatePath } from './support/env';
 
 const KEY = 'AGD-32';
 const NAME = 'Relances des devis expirés';
+const SCENARIO = 'statut-agd-32';
 
 /**
  * 032 : une story importée telle quelle, sans version, change de statut depuis sa page. Implémentée,
@@ -21,7 +22,7 @@ test.describe.serial('032 statut d’une story pas encore rédigée', () => {
 
   async function chooseStatus(label: string): Promise<void> {
     await page.getByRole('combobox', { name: "Statut d'implémentation" }).click();
-    await page.getByRole('listbox').getByRole('option', { name: label }).click();
+    await page.getByRole('listbox').getByRole('option', { name: label, exact: true }).click();
     await expect(page.getByRole('listbox')).toHaveCount(0);
   }
 
@@ -30,23 +31,59 @@ test.describe.serial('032 statut d’une story pas encore rédigée', () => {
     page = await context.newPage();
     jira = await request.newContext({ baseURL: jiraURL });
     await jira.post('/__admin/mappings/reset');
+    // 033 : la story liée suit le statut de son ticket, changé par transition
+    const states: Record<string, [string, string]> = { Started: ['À faire', 'new'], fini: ['Terminé', 'done'] };
+    for (const [state, [name, category]] of Object.entries(states)) {
+      await jira.post('/__admin/mappings', {
+        data: {
+          scenarioName: SCENARIO,
+          requiredScenarioState: state,
+          request: { method: 'GET', urlPath: `/rest/api/2/issue/${KEY}` },
+          response: {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+            jsonBody: {
+              key: KEY,
+              fields: {
+                summary: NAME,
+                description: 'Les commerciaux relancent les devis expirés depuis plus de 30 jours.',
+                updated: '2026-12-01T09:00:00.000+0000',
+                status: { name, statusCategory: { key: category } },
+              },
+            },
+          },
+        },
+      });
+    }
     await jira.post('/__admin/mappings', {
       data: {
-        request: { method: 'GET', urlPath: `/rest/api/2/issue/${KEY}` },
+        request: { method: 'GET', urlPath: `/rest/api/2/issue/${KEY}/transitions` },
         response: {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
           jsonBody: {
-            key: KEY,
-            fields: {
-              summary: NAME,
-              description: 'Les commerciaux relancent les devis expirés depuis plus de 30 jours.',
-              updated: '2026-12-01T09:00:00.000+0000',
-            },
+            transitions: [
+              { id: '31', name: 'Terminer', to: { name: 'Terminé', statusCategory: { key: 'done' } } },
+              { id: '11', name: 'Rouvrir', to: { name: 'À faire', statusCategory: { key: 'new' } } },
+            ],
           },
         },
       },
     });
+    for (const [id, state] of [['31', 'fini'], ['11', 'Started']]) {
+      await jira.post('/__admin/mappings', {
+        data: {
+          scenarioName: SCENARIO,
+          newScenarioState: state,
+          request: {
+            method: 'POST',
+            urlPath: `/rest/api/2/issue/${KEY}/transitions`,
+            bodyPatterns: [{ matchesJsonPath: `$[?(@.transition.id == '${id}')]` }],
+          },
+          response: { status: 204 },
+        },
+      });
+    }
     await ensureCopilotConnected(page.request);
     await page.request.put('/api/consents/JIRA', { headers, data: { granted: true } });
     const saved = await page.request.put('/api/settings/jira', {
@@ -73,7 +110,8 @@ test.describe.serial('032 statut d’une story pas encore rédigée', () => {
     await page.goto(`/sessions/${story}`);
     await expect(page.getByRole('heading', { name: 'Pas encore de spécification rédigée' })).toBeVisible();
     const status = page.getByRole('combobox', { name: "Statut d'implémentation" });
-    await expect(status).toContainText('Brouillon');
+    // 033 : liée à Jira, la story a le statut de son ticket (« À faire »)
+    await expect(status).toContainText('Prête à implémenter');
     await expect(page.getByRole('button', { name: 'Rédiger la spécification' })).toBeEnabled();
 
     await chooseStatus('Implémentée');

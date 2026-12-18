@@ -115,8 +115,9 @@ public enum ErrorCode {
     TASK_HELD(409, "Cette tâche est déjà prise par un autre agent.", ErrorAction.NONE),
     TASK_NOT_READY(409, "Cette tâche ne peut pas être prise ou terminée maintenant.", ErrorAction.NONE),
     TRACKING_SUSPENDED(409, "Le suivi des tâches de cette feature est suspendu par l'utilisateur.", ErrorAction.NONE),
-    NO_TRANSITION(409, "Le workflow Jira de la sous-tâche n'offre aucune transition directe vers ce statut.",
+    NO_TRANSITION(409, "Le workflow Jira du ticket n'offre aucune transition directe vers ce statut.",
             ErrorAction.NONE),
+    TICKET_REQUIRED(409, "Créez d'abord le ticket Jira de cette story : ses statuts suivent Jira.", ErrorAction.NONE),
     JIRA_REFUSED(409, "Jira a refusé la transition : rien n'a changé.", ErrorAction.NONE),
     STATUS_FOLLOWS_TASKS(409, "Cette spécification a des tâches : « En cours » et « Implémentée » suivent leur "
             + "avancement.", ErrorAction.NONE),

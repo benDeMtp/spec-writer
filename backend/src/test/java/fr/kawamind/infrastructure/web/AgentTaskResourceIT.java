@@ -44,6 +44,8 @@ class AgentTaskResourceIT {
     LinkedTicketRepository tickets;
     @Inject
     TaskRepository tasks;
+    @Inject
+    fr.kawamind.domain.port.SessionRepository sessions;
 
     String story;
     String key;
@@ -81,6 +83,26 @@ class AgentTaskResourceIT {
                 {"transitions":[{"id":"21","name":"Démarrer","to":{"statusCategory":{"key":"indeterminate"}}}]}""")));
         jira.stubFor(post("/rest/api/2/issue/" + key + "/transitions").inScenario("t").willSetStateTo("pris")
                 .willReturn(aResponse().withStatus(204)));
+        // 033 : le ticket de la story, dont le statut fait foi, avance avec les tâches
+        String storyIssue = "{\"key\":\"" + story + "\",\"fields\":{\"status\":%s,"
+                + "\"updated\":\"2026-11-17T09:00:00.000+0000\"}}";
+        jira.stubFor(get(urlPathEqualTo("/rest/api/2/issue/" + story)).inScenario("story").whenScenarioStateIs(STARTED)
+                .willReturn(okJson(storyIssue.formatted(category.formatted("À faire", "new")))));
+        jira.stubFor(get(urlPathEqualTo("/rest/api/2/issue/" + story)).inScenario("story").whenScenarioStateIs("en cours")
+                .willReturn(okJson(storyIssue.formatted(category.formatted("En cours", "indeterminate")))));
+        jira.stubFor(get(urlPathEqualTo("/rest/api/2/issue/" + story)).inScenario("story").whenScenarioStateIs("à faire")
+                .willReturn(okJson(storyIssue.formatted(category.formatted("À faire", "new")))));
+        jira.stubFor(get(urlPathEqualTo("/rest/api/2/issue/" + story + "/transitions")).willReturn(okJson("""
+                {"transitions":[{"id":"21","name":"Démarrer","to":{"name":"En cours","statusCategory":{"key":"indeterminate"}}},
+                 {"id":"11","name":"Remettre à faire","to":{"name":"À faire","statusCategory":{"key":"new"}}}]}""")));
+        jira.stubFor(post(urlPathEqualTo("/rest/api/2/issue/" + story + "/transitions")).inScenario("story")
+                .withRequestBody(com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath("$.transition.id",
+                        com.github.tomakehurst.wiremock.client.WireMock.equalTo("21")))
+                .willSetStateTo("en cours").willReturn(aResponse().withStatus(204)));
+        jira.stubFor(post(urlPathEqualTo("/rest/api/2/issue/" + story + "/transitions")).inScenario("story")
+                .withRequestBody(com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath("$.transition.id",
+                        com.github.tomakehurst.wiremock.client.WireMock.equalTo("11")))
+                .willSetStateTo("à faire").willReturn(aResponse().withStatus(204)));
     }
 
     String search(String status) {
@@ -101,7 +123,9 @@ class AgentTaskResourceIT {
                 LinkedJiraTicket.SyncState.IN_SYNC));
         tasks.replaceAll(session, List.of(SpecTask.proposed(UUID.randomUUID(), session, 0, "Exposer l'endpoint",
                 "POST renvoie 201", Basis.useCase("UC-01"), TaskOrigin.PROPOSED, List.of()).created(key)));
-        api().body(Map.of("status", "READY")).put("/api/sessions/" + id + "/status").then().statusCode(200);
+        // 033 : le statut d'une story liée suit son ticket ; on le pose ici sans passer par Jira
+        sessions.saveImplementation(session, new fr.kawamind.domain.session.Implementation(
+                fr.kawamind.domain.session.ImplementationStatus.READY, null, null));
         return id;
     }
 

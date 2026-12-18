@@ -42,6 +42,8 @@ import java.util.Optional;
  */
 public class ImportJiraIssue {
 
+    private java.util.function.Consumer<java.util.UUID> onLinked;
+
     /**
      * {@code existing} : le ticket était déjà lié ; c'est sa spécification, rien n'est importé (011, US4).
      * {@code version} est nul pour une story reprise telle quelle et pas encore rédigée (026).
@@ -142,6 +144,7 @@ public class ImportJiraIssue {
                 issue.updated(), ConflictDetector.hash(issue.description()), kept, clock.now());
         sessions.save(session, Questionnaire.empty());
         tickets.save(ticket);
+        linked(ticket.sessionId());
         String labelWarning = labelling == null ? null
                 : labelling.tag(project.id(), target.endpoint(), issue.key(), null);
         return new Imported(session, null, ticket, truncated, false, labelWarning);
@@ -175,6 +178,7 @@ public class ImportJiraIssue {
         sessions.save(session, Questionnaire.empty());
         versions.save(version);
         tickets.save(ticket);
+        linked(ticket.sessionId());
         // 024 (US1) : la story reprise reçoit le label de reconnaissance
         String labelWarning = labelling == null ? null
                 : labelling.tag(project.id(), target.endpoint(), issue.key(), null);
@@ -215,5 +219,23 @@ public class ImportJiraIssue {
         StructureImportRequest request = new StructureImportRequest(text, language, null, knowledge, nature);
         return DraftValidation.produce(c -> llm.structureImportedText(request.withCorrection(c)), List.of(), language,
                 ErrorCode.IMPORT_UNSTRUCTURABLE, knowledge, DraftValidation.Discussion.NONE, nature);
+    }
+
+    /** 033 (FR-012) : la story liée prend le statut de son ticket ; appelé une fois le lien enregistré. */
+    public ImportJiraIssue withLinked(java.util.function.Consumer<java.util.UUID> onLinked) {
+        this.onLinked = onLinked;
+        return this;
+    }
+
+    private void linked(java.util.UUID sessionId) {
+        if (onLinked == null) {
+            return;
+        }
+        try {
+            onLinked.accept(sessionId);
+        } catch (RuntimeException e) {
+            // le statut se relira à la prochaine synchronisation ou à l'ouverture de la story
+            org.jboss.logging.Logger.getLogger(getClass()).warnf(e, "Statut du ticket non relu pour %s", sessionId);
+        }
     }
 }

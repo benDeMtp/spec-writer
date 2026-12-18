@@ -71,8 +71,10 @@ import { AgentPanelStore } from '../../core/agent/agent-panel.store';
           [name]="s.name"
           [implementation]="s.implementation"
           [followsTasks]="followsTasks()"
+          [written]="s.written !== false"
           (changed)="statusChanged($event)"
           (announce)="statusMessage.set($event)"
+          (createTicket)="openVersion(s.latestVersion ?? 1)"
         />
         @if (locked()) {
           <p id="locked-reason" class="status warn">
@@ -463,6 +465,7 @@ export class QuestionnairePage implements OnInit {
     );
     // 012 : un questionnaire d'un autre projet rend ce projet courant
     void this.follower.follow(detail.projectId).catch(() => undefined);
+    void this.refreshStatus(detail.id, detail.jiraKey);
     if (
       detail.state === 'QUESTIONING' &&
       !detail.currentBatch.length &&
@@ -486,6 +489,19 @@ export class QuestionnairePage implements OnInit {
   protected statusChanged(implementation: Implementation): void {
     const session = this.session();
     if (session) {
+      this.session.set({ ...session, implementation });
+    }
+  }
+
+  /** 033 : statut du ticket lié relu dans Jira, sans bloquer l'affichage. */
+  private async refreshStatus(id: string, jiraKey: string | null | undefined): Promise<void> {
+    // une story sans ticket n'a rien à relire dans Jira
+    if (!jiraKey) {
+      return;
+    }
+    const implementation = await this.api.refreshStatus(id).catch(() => null);
+    const session = this.session();
+    if (implementation && session?.id === id) {
       this.session.set({ ...session, implementation });
     }
   }
