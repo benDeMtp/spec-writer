@@ -437,7 +437,8 @@ repart de zéro, l'ancienne reste dans l'historique, avec la mention « Story : 
 story implémentée, on peut encore poser des questions, mais plus proposer de nouvelle version. La fusion d'un conflit avec Jira reste une
 proposition directe.
 
-Depuis un ticket Jira, **Importer** reprend le ticket tel quel, en story liée : son texte entier,
+Depuis un ticket Jira, **Importer** (ou **Traiter** dans l'onglet **Tickets Jira**, qui ouvre
+ensuite la story ; **Voir le ticket** reste à côté) reprend le ticket tel quel, en story liée : son texte entier,
 son lien, son état, sans appel à GitHub Copilot ni consentement Copilot (seul le label de
 reconnaissance est posé dans Jira). Un ticket déjà importé ouvre sa story. La story s'affiche
 « Pas encore rédigée » dans les listes ; sur sa page, **Rédiger la spécification** lance le
@@ -907,7 +908,14 @@ au journal. La remise « à faire » d'une tâche libérée n'affecte personne.
 ## Agents de code (MCP)
 
 Les agents de code lisent les features « prêtes » ou « en cours », leur contenu, leurs tâches et
-la connaissance du projet. Une story pas encore rédigée y figure aussi, sous son nom
+la connaissance du projet. Une feature est une story de spec-writer, ou un ticket Jira du périmètre
+du projet que personne n'a encore repris (`source: TICKET`) : premier niveau, label du projet, non
+terminé, et dont le statut Jira vaut « prête » ou « en cours ». Inutile de l'importer avant : l'agent
+le lit tel quel, texte relu dans Jira, et sa première écriture (`set_feature_status`, `next_task`,
+`start_task`, `complete_task`) l'importe tel quel, sans le modèle, en le notant au journal avec le
+nom de l'agent. Toute feature se désigne par son identifiant ou par la clé de son ticket
+(`AGD-42`). Chaque feature dit le sprint actif qui la contient (`sprint`) ; celles du sprint en
+cours viennent en tête, et `list_features` avec `sprint: true` ne rend qu'elles. Une story pas encore rédigée y figure aussi, sous son nom
 (`written: false`, `latestVersion: 0`) : `get_feature` donne alors le texte de son ticket. Sur une feature découpée, ils suivent les tâches : `next_task` donne
 la tâche à faire (choisie par spec-writer, jamais déduite de la branche), `start_task` la prend
 pour la conversation en cours, `complete_task` la termine avec un compte rendu facultatif, ajouté

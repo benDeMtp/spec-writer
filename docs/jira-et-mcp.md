@@ -135,7 +135,9 @@ rien si Jira renvoie une liste vide face à un index rempli (garde-fou `EMPTY_KE
 
 ### 4.1 Importer tel quel (026, `ImportJiraIssue.asIs`)
 
-C'est l'action **Importer** de l'onglet des tickets Jira.
+C'est l'action **Traiter** de l'onglet des tickets Jira (034), qui ouvre ensuite la page de la
+story, et l'action **Importer** de la rubrique « Sprint en cours » de l'accueil. Un agent de code
+déclenche le même import à sa première écriture sur un ticket (§ 6.4).
 
 - Ni IA, ni consentement Copilot.
 - La story est créée liée, **sans version** (`linkedVersionNumber = 0`, `IN_SYNC`). Elle garde le
@@ -253,7 +255,7 @@ sequenceDiagram
 Refus : `NO_TRANSITION` (aucune transition vers ce statut, le message nomme le statut de départ),
 `JIRA_REFUSED` (Jira a refusé), `JIRA_UNREACHABLE`. Dans tous les cas rien ne change.
 
-## 6. Quand une story est-elle servie par le MCP ?
+## 6. Quand une story ou un ticket est-il servi par le MCP ?
 
 ### 6.1 Le chemin d'un appel
 
@@ -304,6 +306,21 @@ flowchart TD
     V -- non --> V2["written = false, latestVersion = 0<br/>get_feature : texte du ticket importé"]
 ```
 
+Depuis la 034, un **ticket que personne n'a repris** est servi lui aussi, sans import :
+
+```mermaid
+flowchart TD
+    T["Ticket de l'index local<br/>du projet Jira du projet"] --> T1{"Premier niveau ?<br/>(pas une sous-tâche)"}
+    T1 -- non --> Y1["absent<br/>(se traite par next_task de son parent)"]
+    T1 -- oui --> T2{"Porte le label du projet ?<br/>(si un label est réglé)"}
+    T2 -- non --> Y2["absent<br/>get_feature : NOT_IN_JIRA_SCOPE"]
+    T2 -- oui --> T3{"Déjà repris par une story ?"}
+    T3 -- oui --> Y3["servi comme story<br/>(source STORY, règles ci-dessus)"]
+    T3 -- non --> T4{"Statut Jira traduit (033) ?"}
+    T4 -- "Terminé (Implémentée)" --> Y4["absent"]
+    T4 -- "Prête ou En cours" --> TK["Servi : id = clé Jira, source TICKET,<br/>written = false"]
+```
+
 En résumé, une story est servie quand **toutes** ces conditions sont vraies :
 
 1. l'accès des agents est activé, et la passerelle lit le dossier de données de cette instance ;
@@ -316,31 +333,60 @@ En résumé, une story est servie quand **toutes** ces conditions sont vraies :
 
 Qu'elle soit rédigée ou non ne change plus rien depuis la 032.
 
+Un ticket non repris est servi quand il est du premier niveau, porte le label du projet (si un label
+est réglé), n'est pas terminé et que son statut, traduit par la correspondance du projet (033), vaut
+Prête ou En cours. La liste est lue dans l'**index local**, sans appel à Jira : un ticket arrivé depuis
+la dernière synchronisation n'y figure pas encore.
+
 ### 6.3 Ce que l'agent peut demander
 
 | Outil | Entrée | Rend / fait |
 |---|---|---|
 | `list_projects` | — | Projets (id, nom, clé Jira). |
-| `list_features` | `projectId` | Features servies : id, titre, statut, dernière version, `written`. |
-| `get_feature` | `featureId` (**id rendu par `list_features`, pas une clé Jira**) | Markdown ou texte du ticket, connaissance, clé et type du ticket, ticket parent, sprint en cours, tâches et avancement. |
+| `list_features` | `projectId`, `sprint` facultatif | Stories et tickets non repris : id, `source` (STORY ou TICKET), clé Jira, titre, statut, statut Jira, dernière version, `written`, sprint. Le sprint en cours d'abord ; `sprint=true` ne rend que lui. |
+| `get_feature` | `featureId` : id rendu par `list_features` **ou clé Jira** | Markdown ou texte du ticket (relu dans Jira pour un ticket non repris), connaissance, clé et type du ticket, ticket parent, sprint en cours, tâches et avancement. |
 | `next_task` | `featureId` | Prochaine tâche dans le périmètre du label, ou `NO_TASKS`, `NONE_LEFT`, `ALL_HELD`. |
 | `start_task` / `complete_task` | `featureId`, `taskKey` (clé Jira de la sous-tâche) | Démarrage ou fin de la sous-tâche dans Jira, compte rendu en commentaire. |
 | `set_feature_status` | `featureId`, statut | Pour une feature sans tâches seulement (§ 5). |
 | `search_knowledge` | `projectId`, requête | Recherche dans la connaissance du projet. |
 
-`get_feature` refuse une clé Jira (`AGD-42`) : la passerelle n'accepte que des identifiants de 36
-caractères et répond « NOT_FOUND : « featureId » doit être un identifiant rendu par un autre outil ».
-Il faut d'abord passer par `list_features`.
+Depuis la 034, toute opération accepte une clé Jira (`AGD-42`) à la place de l'id : la clé désigne
+la story liée si elle existe, sinon le ticket servi. Une passerelle antérieure à la 034 refuse encore
+les clés (« doit être un identifiant rendu par un autre outil ») : relancer l'agent pour qu'il prenne
+la nouvelle passerelle.
 
 Les outils de tâches acceptent une feature dans tout statut **sauf Brouillon**, y compris
 Implémentée. `get_feature`, lui, ne sert que les statuts Prête et En cours.
+
+### 6.4 Écrire sur un ticket non repris (034)
+
+```mermaid
+sequenceDiagram
+    participant AG as Agent de code
+    participant SW as spec-writer
+    participant J as Jira
+    AG->>SW: set_feature_status / next_task / start_task / complete_task (AGD-42)
+    SW->>SW: AGD-42 lié à une story ?
+    alt non, et servi
+        SW->>J: lit le ticket
+        SW->>SW: import tel quel (sans IA), dans le projet du ticket<br/>journal : IMPORT_TICKET par l'agent
+    end
+    SW->>SW: l'opération continue sur la story
+    SW-->>AG: résultat (id = UUID de la story)
+```
+
+L'import est sérialisé par clé : deux écritures simultanées ne créent qu'une story. Une lecture
+(`list_features`, `get_feature`) ne crée jamais rien. L'import échoue comme celui de l'interface :
+Jira injoignable, ou description trop courte pour un besoin (`IMPORT_UNSTRUCTURABLE`). Dans ce cas
+rien n'est créé.
 
 ## 7. Diagnostic rapide
 
 | Symptôme | Causes probables |
 |---|---|
-| `list_features` renvoie une liste vide | Stories en Brouillon ou Implémentées ; mauvais `projectId` ; tickets sans le label du projet ; passerelle qui joint une autre instance (§ 6.1) ; version antérieure à la 032 pour les stories importées sans version. |
-| `get_feature` refuse une clé Jira | Normal : il attend l'id rendu par `list_features`. |
+| `list_features` renvoie une liste vide | Stories en Brouillon ou Implémentées ; mauvais `projectId` ; tickets sans le label du projet ou pas encore synchronisés ; passerelle qui joint une autre instance (§ 6.1). Avec `sprint=true` : aucun sprint actif lu (voir la rubrique « Sprint en cours » de l'accueil). |
+| `get_feature` refuse une clé Jira | Passerelle antérieure à la 034 : relancer l'agent. Sinon `NOT_FOUND` : ticket terminé, sous-tâche, d'un autre projet ou absent de l'index. |
+| `IMPORT_UNSTRUCTURABLE` à la première écriture | Le ticket n'a presque pas de texte : compléter sa description dans Jira. |
 | `get_feature` : `NOT_FOUND` sur un id valide | Statut Brouillon ou Implémentée, ou story supprimée. |
 | `NOT_IN_JIRA_SCOPE` | Le ticket lié (ou la sous-tâche) ne porte pas le label du projet dans l'index local. Ajouter le label dans Jira, puis synchroniser. |
 | `SPEC_WRITER_UNAVAILABLE` | Outil arrêté, accès des agents coupé, ou erreur 403, 428 ou 502 côté outil. |
