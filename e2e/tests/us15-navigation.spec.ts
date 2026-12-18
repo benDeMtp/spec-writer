@@ -134,6 +134,7 @@ test.describe.serial('012 navigation par projet', () => {
       'Sources de documentation',
       'Fiabilité des sources',
       'Suivi des tâches dans Jira',
+      'Statuts de la story dans Jira',
       'Stories techniques',
       'Synchronisation des sources',
       'Sources du code',

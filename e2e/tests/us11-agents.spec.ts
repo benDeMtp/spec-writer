@@ -146,7 +146,7 @@ test.describe.serial('US11 statut et agents', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Évolution de');
     const evolvedId = page.url().split('/').at(-1)!;
     const evolved = await (await page.request.get(`/api/sessions/${evolvedId}`)).json();
-    expect(evolved.implementation).toEqual({
+    expect(evolved.implementation).toMatchObject({
       status: 'DRAFT',
       implementedAt: null,
       evolvedFromSessionId: specId,
@@ -202,11 +202,13 @@ test.describe.serial('US11 statut et agents', () => {
 
   test('P12 : activation, appels MCP par la passerelle, journal, régénération et refus', async () => {
     test.setTimeout(180_000);
-    factId = await factProject();
-    await page.request.put(`/api/sessions/${specId}/status`, {
+    // 033 (R6) : avant que Jira relie le projet, une story non liée peut encore être prête
+    const ready = await page.request.put(`/api/sessions/${specId}/status`, {
       headers,
       data: { status: 'READY', confirmUnlock: true },
     });
+    expect(ready.status()).toBe(200);
+    factId = await factProject();
 
     // activation depuis la configuration : l'extrait à copier ne contient pas le secret
     await page.goto('/configuration');

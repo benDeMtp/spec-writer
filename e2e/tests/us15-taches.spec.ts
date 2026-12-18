@@ -14,6 +14,15 @@ const SUBTASKS = ['PROJ-301', 'PROJ-302', 'PROJ-303'];
 type Category = 'new' | 'indeterminate' | 'done';
 const NAMES: Record<Category, string> = { new: 'À faire', indeterminate: 'En cours', done: 'Terminé' };
 const DEFAULT_PROJECT = '00000000-0000-0000-0000-000000000001';
+/** 033 : le ticket de la story change d'état à chaque transition, et son statut est relu. */
+const STORY_SCENARIO = 'story-300';
+const STORY_STATES: Record<string, [string, Category]> = {
+  Started: ['Ouvert', 'new'],
+  encours: ['En cours', 'indeterminate'],
+  termine: ['Terminé', 'done'],
+  'aurora-encours': ['En Cours', 'indeterminate'],
+  realisee: ['Réalisée', 'indeterminate'],
+};
 /** 023 : workflow à la AURORA, où « Réalisée » et « En Cours » sont tous deux « en cours » pour Jira. */
 const AURORA_TRANSITIONS = [
   { id: '21', name: 'Démarrer', to: { name: 'En Cours', statusCategory: { key: 'indeterminate' } } },
@@ -93,6 +102,21 @@ test.describe.serial('US15 tâches et avancement', () => {
     }
   }
 
+  /** Transition de la story qui la mène à un état du scénario. */
+  async function storyTransition(priority: number, id: string, state: string): Promise<void> {
+    await stub({
+      priority,
+      scenarioName: STORY_SCENARIO,
+      newScenarioState: state,
+      request: {
+        method: 'POST',
+        urlPath: `/rest/api/2/issue/${STORY}/transitions`,
+        bodyPatterns: [{ matchesJsonPath: `$[?(@.transition.id == '${id}')]` }],
+      },
+      response: { status: 204 },
+    });
+  }
+
   async function sent(method: string, urlPath: string): Promise<{ body: string; url: string }[]> {
     const r = await jira.post('/__admin/requests/find', { data: { method, urlPath } });
     return (await r.json()).requests;
@@ -161,6 +185,52 @@ test.describe.serial('US15 tâches et avancement', () => {
           },
         },
       },
+    });
+    for (const [state, [name, category]] of Object.entries(STORY_STATES)) {
+      await stub({
+        priority: 3,
+        scenarioName: STORY_SCENARIO,
+        requiredScenarioState: state,
+        request: { method: 'GET', urlPath: `/rest/api/2/issue/${STORY}` },
+        response: {
+          status: 200,
+          headers: json,
+          jsonBody: {
+            key: STORY,
+            fields: {
+              summary: 'Réservation des places de parking',
+              description: 'h1. x',
+              updated: '2026-11-17T09:00:00.000+0000',
+              status: { name, statusCategory: { key: category } },
+              issuetype: { name: 'Story', subtask: false },
+              subtasks: [],
+            },
+          },
+        },
+      });
+    }
+    await stub({
+      priority: 3,
+      request: { method: 'GET', urlPath: `/rest/api/2/issue/${STORY}/transitions` },
+      response: {
+        status: 200,
+        headers: json,
+        jsonBody: {
+          transitions: [
+            { id: '11', name: 'Rouvrir', to: { name: 'Ouvert', statusCategory: { key: 'new' } } },
+            { id: '21', name: 'Démarrer', to: { name: 'En cours', statusCategory: { key: 'indeterminate' } } },
+            { id: '31', name: 'Terminer', to: { name: 'Terminé', statusCategory: { key: 'done' } } },
+          ],
+        },
+      },
+    });
+    for (const [id, state] of [['11', 'Started'], ['21', 'encours'], ['31', 'termine']]) {
+      await storyTransition(3, id, state);
+    }
+    await stub({
+      priority: 3,
+      request: { method: 'PUT', urlPath: `/rest/api/2/issue/${STORY}/assignee` },
+      response: { status: 204 },
     });
     await stub({
       request: { method: 'POST', url: '/rest/api/2/issue' },
@@ -409,7 +479,9 @@ test.describe.serial('US15 tâches et avancement', () => {
       await jiraState(state);
       await page.reload();
       await expect(panel.getByText('3 tâches sur 3 terminées')).toBeVisible();
-      await expect(page.getByRole('combobox', { name: "Statut d'implémentation" })).toContainText('Implémentée');
+      // 033 : sans statut d'arrivée réglé (023), les tâches ne ferment pas la story ; Jira décide
+      await expect(page.getByRole('combobox', { name: "Statut d'implémentation" })).toContainText('En cours');
+      await expect(page.locator('sw-implementation-status .tracker')).toHaveText('Jira : En cours');
 
       state['PROJ-302'] = 'new';
       await jiraState(state);
@@ -424,6 +496,8 @@ test.describe.serial('US15 tâches et avancement', () => {
       await expect(page.getByRole('option', { name: 'Implémentée' })).toBeDisabled();
       await page.getByRole('option', { name: 'Prête à implémenter' }).click();
       await expect(page.getByRole('listbox')).toHaveCount(0);
+      // 033 : la transition Jira doit être faite avant de recharger la page
+      await expect(page.getByRole('status').filter({ hasText: 'Statut : Prête à implémenter.' })).toBeVisible();
       const panel = page.getByRole('region', { name: 'Tâches' });
       await page.reload();
       await expect(panel.getByText('Suivi suspendu')).toBeVisible();
@@ -475,11 +549,11 @@ test.describe.serial('US15 tâches et avancement', () => {
           request: { method: 'GET', urlPath: `/rest/api/2/issue/${STORY}/transitions` },
           response: { status: 200, headers: json, jsonBody: { transitions: AURORA_TRANSITIONS } },
         });
-        await stub({
-          priority: 1,
-          request: { method: 'POST', urlPath: `/rest/api/2/issue/${STORY}/transitions` },
-          response: { status: 204 },
-        });
+        await storyTransition(1, '21', 'aurora-encours');
+        await storyTransition(1, '41', 'realisee');
+        // la story repart de « à faire » dans Jira
+        expect((await jira.put(`/__admin/scenarios/${STORY_SCENARIO}/state`, { data: { state: 'Started' } })).status())
+          .toBe(200);
         await stub({
           priority: 1,
           request: { method: 'PUT', urlPath: `/rest/api/2/issue/${STORY}/assignee` },
