@@ -34,7 +34,8 @@ public class JiraScope {
         this.sessions = sessions;
     }
 
-    private Optional<String> label(UUID projectId) {
+    /** Label de reconnaissance du projet (024), vide sans label. */
+    public Optional<String> label(UUID projectId) {
         return labels == null || projectId == null ? Optional.empty() : labels.find(projectId).map(JiraLabel::value);
     }
 

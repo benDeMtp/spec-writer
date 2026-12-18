@@ -288,6 +288,37 @@ class McpBridgeTest {
         assertThat(denied.err() + ok.err()).doesNotContain(old).doesNotContain(accepted);
     }
 
+    /** 034 : une feature se désigne aussi par la clé Jira d'un ticket ; le sprint filtre la liste. */
+    @Test
+    void cleJiraEtFiltreDuSprint() {
+        writeEndpoint(accepted);
+        Run r = run(INITIALIZE,
+                call(2, "get_feature", "{\"featureId\":\"FACT-42\"}"),
+                call(3, "list_features", "{\"projectId\":\"" + PROJECT + "\",\"sprint\":true}"),
+                call(4, "set_feature_status", "{\"featureId\":\"fact 42\",\"status\":\"IN_PROGRESS\"}"),
+                "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/list\"}");
+
+        assertThat(r.text(2)).startsWith("NOT_FOUND");
+        assertThat(r.text(4)).startsWith("NOT_FOUND").contains("clé Jira");
+        assertThat(requests).containsExactly(
+                "GET /api/agent/features/FACT-42 Claude Code ",
+                "GET /api/agent/projects/" + PROJECT + "/features?sprint=true Claude Code ");
+        for (JsonNode t : r.byId(5).path("result").path("tools")) {
+            String name = t.path("name").asString();
+            String text = t.path("description").asString();
+            if (name.equals("list_features")) {
+                assertThat(text).contains("TICKET").contains("sprint");
+                assertThat(t.path("inputSchema").path("properties").has("sprint")).isTrue();
+            }
+            if (name.equals("get_feature")) {
+                assertThat(text).contains("clé Jira");
+            }
+            if (name.equals("set_feature_status") || name.equals("next_task")) {
+                assertThat(text).as(name).contains("importé tel quel");
+            }
+        }
+    }
+
     @Test
     void outilFermeSpecWriterIndisponible() {
         writeEndpoint(accepted);

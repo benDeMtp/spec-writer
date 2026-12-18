@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { IssuePage } from '../../core/jira/jira.model';
 import { Project } from '../../core/projects/projects.model';
 import { ProjectsStore } from '../../core/projects/projects.store';
+import { ConsentGate } from '../../shared/ui/consent-gate.service';
 import { JiraIssuesPage } from './jira-issues.page';
 
 function issues(startAt: number, count: number, total: number, lastSync: IssuePage['lastSync'] = null): IssuePage {
@@ -54,9 +55,17 @@ describe('JiraIssuesPage', () => {
   let fixture: ComponentFixture<JiraIssuesPage>;
   let el: HTMLElement;
 
+  let consent: boolean;
+
   beforeEach(() => {
+    consent = true;
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ConsentGate, useValue: { ensure: async () => consent } },
+      ],
     });
     TestBed.inject(ProjectsStore).current.set({ id: 'p1', effectiveJiraProjectKey: 'FACT' } as Project);
     ctrl = TestBed.inject(HttpTestingController);
@@ -102,7 +111,9 @@ describe('JiraIssuesPage', () => {
     expect(first.textContent).toContain('Conflit');
     expect(first.textContent).toContain('En cours');
     expect(el.querySelectorAll('tbody tr')[1].textContent).toContain('Non liée');
-    expect(el.querySelectorAll('tbody tr')[1].textContent).toContain('Voir et importer');
+    expect(el.querySelectorAll('tbody tr')[1].textContent).toContain('Traiter');
+    expect(el.querySelectorAll('tbody tr')[1].textContent).toContain('Voir le ticket');
+    expect(el.querySelectorAll('tbody tr')[1].textContent).not.toContain('Voir et importer');
     expect(button('précédente').disabled).toBe(true);
 
     button('suivante').click();
@@ -451,6 +462,73 @@ describe('JiraIssuesPage', () => {
       fixture.detectChanges();
       ctrl.expectOne('/api/projects/p1/sprint').flush(ACTIVE);
       expect(expectPage(0).request.params.get('sprint')).toBe('true');
+    });
+  });
+
+  describe('034 : Traiter un ticket sans import préalable', () => {
+    async function open(): Promise<void> {
+      fixture.detectChanges();
+      expectPage(0).flush({
+        jiraProjectKey: 'FACT',
+        lastSync: null,
+        startAt: 0,
+        total: 2,
+        issues: [ticket('FACT-7'), ticket('FACT-8', { sessionId: 's8', sync: 'IN_SYNC' })],
+      });
+      await settle(fixture);
+    }
+
+    function traiter(key: string): HTMLButtonElement | null {
+      return el.querySelector<HTMLButtonElement>(`button[aria-label="Traiter ${key}"]`);
+    }
+
+    it('un ticket non repris se traite : bouton principal, lien secondaire vers la fiche', async () => {
+      await open();
+      const [free, taken] = Array.from(el.querySelectorAll('tbody tr'));
+      expect(traiter('FACT-7')?.textContent?.trim()).toBe('Traiter');
+      const secondary = Array.from(free.querySelectorAll('a')).find((a) => a.textContent?.includes('Voir le ticket'));
+      expect(secondary?.getAttribute('href')).toBe('/jira/FACT-7');
+      expect(traiter('FACT-8')).toBeNull();
+      expect(taken.textContent).toContain('Ouvrir la story');
+    });
+
+    it('Traiter importe tel quel puis ouvre la story ; le bouton est désactivé pendant l’import', async () => {
+      await open();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      traiter('FACT-7')!.click();
+      await settle(fixture);
+      const req = ctrl.expectOne((r) => r.url === '/api/jira/issues/FACT-7/import');
+      expect(req.request.method).toBe('POST');
+      expect(traiter('FACT-7')!.disabled).toBe(true);
+      req.flush({ id: 's7', warnings: [] });
+      await settle(fixture);
+      expect(navigate).toHaveBeenCalledWith(['/sessions', 's7'], expect.anything());
+    });
+
+    it('un échec est dit dans une alerte, avec le message du serveur, et le bouton revient', async () => {
+      await open();
+      traiter('FACT-7')!.click();
+      await settle(fixture);
+      ctrl
+        .expectOne((r) => r.url === '/api/jira/issues/FACT-7/import')
+        .flush(
+          { code: 'IMPORT_UNSTRUCTURABLE', userMessage: 'La description du ticket est trop courte.' },
+          { status: 502, statusText: 'Bad Gateway' },
+        );
+      await settle(fixture);
+      const alert = Array.from(el.querySelectorAll('[role="alert"]')).find((a) =>
+        a.textContent?.includes('trop courte'),
+      );
+      expect(alert).toBeTruthy();
+      expect(traiter('FACT-7')!.disabled).toBe(false);
+    });
+
+    it('sans consentement Jira, rien n’est importé', async () => {
+      await open();
+      consent = false;
+      traiter('FACT-7')!.click();
+      await settle(fixture);
+      ctrl.expectNone((r) => r.url === '/api/jira/issues/FACT-7/import');
     });
   });
 });

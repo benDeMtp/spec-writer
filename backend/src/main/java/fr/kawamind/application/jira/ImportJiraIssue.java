@@ -33,6 +33,7 @@ import fr.kawamind.domain.specification.SpecificationContent;
 import fr.kawamind.domain.specification.SpecificationVersion;
 import fr.kawamind.domain.specification.VersionOrigin;
 import java.util.List;
+import java.util.UUID;
 import java.util.Optional;
 
 /**
@@ -125,6 +126,13 @@ public class ImportJiraIssue {
      * début. Un ticket déjà lié rend sa story.
      */
     public Imported asIs(String issueKey) {
+        return asIs(issueKey, CurrentProject.resolve(projects).id());
+    }
+
+    /** 034 (R5) : import tel quel dans un projet donné (celui du ticket servi à un agent). */
+    public Imported asIs(String issueKey, UUID projectId) {
+        Project project = projects.find(projectId)
+                .orElseThrow(() -> new DomainException(ErrorCode.PROJECT_NOT_FOUND));
         JiraAccess.Target target = jira.require();
         Optional<Imported> linked = tickets.findByIssueKey(issueKey).flatMap(this::existing);
         if (linked.isPresent()) {
@@ -134,7 +142,6 @@ public class ImportJiraIssue {
         String text = markup.toMarkdown(issue.description(), target.issueUrl(issue.key())).strip();
         boolean truncated = text.length() > Need.MAX_LENGTH;
         Need need = need(truncated ? text.substring(0, Need.MAX_LENGTH) : text, issue.summary());
-        Project project = CurrentProject.resolve(projects);
         Session session = Session.importedAsIs(ids.next(), project.id(), need, issue.summary(),
                 nature(project, issue), clock.now());
         String kept = text.length() > LinkedJiraTicket.MAX_IMPORTED_TEXT

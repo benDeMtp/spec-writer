@@ -10,6 +10,7 @@ import { IssuePage, IssueSortField, IssueSync, ProjectIssue, SortDirection } fro
 import { KnowledgeApi } from '../../core/projects/knowledge.api';
 import { ProjectsStore } from '../../core/projects/projects.store';
 import { SettingsStore } from '../../core/settings/settings.store';
+import { ConsentGate } from '../../shared/ui/consent-gate.service';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { SprintBadgeComponent } from '../../shared/ui/sprint-badge.component';
 import { SprintApi } from '../../core/sprint/sprint.api';
@@ -173,7 +174,19 @@ function failure(error: unknown): string {
                       @if (i.sessionId) {
                         <a [routerLink]="['/sessions', i.sessionId]">Ouvrir la story</a>
                       } @else {
-                        <a [routerLink]="['/jira', i.key]">Voir et importer</a>
+                        <!-- 034 : traiter un ticket l'importe tel quel et ouvre sa story -->
+                        <span class="actions">
+                          <button
+                            mat-stroked-button
+                            type="button"
+                            [attr.aria-label]="'Traiter ' + i.key"
+                            [disabled]="treating() !== null"
+                            (click)="treat(i.key)"
+                          >
+                            Traiter
+                          </button>
+                          <a [routerLink]="['/jira', i.key]">Voir le ticket</a>
+                        </span>
                       }
                     </td>
                   </tr>
@@ -202,6 +215,9 @@ function failure(error: unknown): string {
               </tbody>
             </table>
           </div>
+          @if (treatError(); as message) {
+            <p class="notice" role="alert">{{ message }}</p>
+          }
           <sw-pager
             label="Pages de tickets"
             [position]="position()"
@@ -251,6 +267,12 @@ function failure(error: unknown): string {
       text-align: left;
       padding: 0.5rem;
       border-bottom: 1px solid var(--sw-rule);
+    }
+    .actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      white-space: nowrap;
     }
     .filters {
       display: flex;
@@ -360,6 +382,7 @@ export class JiraIssuesPage {
   private readonly projects = inject(ProjectsStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly consent = inject(ConsentGate);
   protected readonly settings = inject(SettingsStore);
 
   protected readonly fields = FIELDS;
@@ -407,6 +430,9 @@ export class JiraIssuesPage {
   /** 022 : tickets dépliés ; tout se replie au changement de page ou de tri. */
   protected readonly open = signal<ReadonlySet<string>>(new Set());
   protected readonly error = signal<string | null>(null);
+  /** 034 : ticket en cours d'import par « Traiter », et l'échec du dernier essai. */
+  protected readonly treating = signal<string | null>(null);
+  protected readonly treatError = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly syncing = signal(false);
   protected readonly announce = signal('');
@@ -420,6 +446,29 @@ export class JiraIssuesPage {
   protected readonly sortLabel = computed(
     () => `triés par ${LABELS[this.sort()].toLowerCase()}, ordre ${this.dir() === 'asc' ? 'croissant' : 'décroissant'}`,
   );
+
+  /** 034 (R6) : import tel quel (consentement Jira seul), puis la story s'ouvre. */
+  protected async treat(key: string): Promise<void> {
+    if (!(await this.consent.ensure('JIRA'))) {
+      return;
+    }
+    this.treating.set(key);
+    this.treatError.set(null);
+    this.announce.set(`Import de ${key}…`);
+    try {
+      const story = await this.api.importIssue(key);
+      await this.router.navigate(['/sessions', story.id], { state: { warnings: story.warnings } });
+    } catch (e) {
+      this.announce.set('');
+      this.treatError.set(
+        e instanceof HttpErrorResponse && isProblem(e.error)
+          ? `${key} n'a pas pu être traité : ${e.error.userMessage}`
+          : `${key} n'a pas pu être traité.`,
+      );
+    } finally {
+      this.treating.set(null);
+    }
+  }
 
   constructor() {
     void this.settings.ensureLoaded().catch(() => undefined);

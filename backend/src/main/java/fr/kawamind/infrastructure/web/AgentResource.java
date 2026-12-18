@@ -1,6 +1,7 @@
 package fr.kawamind.infrastructure.web;
 
 import fr.kawamind.application.agent.AgentChangeStatus;
+import fr.kawamind.application.agent.AgentFeatures;
 import fr.kawamind.application.agent.GetFeature;
 import fr.kawamind.application.agent.ListFeatures;
 import fr.kawamind.application.agent.ListProjectsForAgent;
@@ -56,6 +57,8 @@ public class AgentResource {
     AgentChangeStatus changeStatus;
     @Inject
     AgentTasks agentTasks;
+    @Inject
+    AgentFeatures features;
 
     @GET
     @Path("/projects")
@@ -65,29 +68,30 @@ public class AgentResource {
 
     @GET
     @Path("/projects/{id}/features")
-    public List<ListFeatures.Feature> features(@HeaderParam(AGENT_NAME) String agent, @PathParam("id") String id) {
-        return listFeatures.run(agent, Ids.parse(id));
+    public List<ListFeatures.Feature> features(@HeaderParam(AGENT_NAME) String agent, @PathParam("id") String id,
+            @QueryParam("sprint") boolean sprint) {
+        return listFeatures.run(agent, Ids.parse(id), sprint);
     }
 
     @GET
     @Path("/features/{id}")
     public GetFeature.FeatureContent feature(@HeaderParam(AGENT_NAME) String agent,
             @HeaderParam(AGENT_CONNECTION) String connection, @PathParam("id") String id) {
-        return getFeature.run(agent, connection, Ids.parse(id));
+        return getFeature.run(agent, connection, id);
     }
 
     @GET
     @Path("/features/{id}/tasks/next")
     public AgentTasks.NextAnswer nextTask(@HeaderParam(AGENT_NAME) String agent,
             @HeaderParam(AGENT_CONNECTION) String connection, @PathParam("id") String id) {
-        return agentTasks.next(agent, connection, Ids.parse(id));
+        return agentTasks.next(agent, connection, features.story(agent, id));
     }
 
     @POST
     @Path("/features/{id}/tasks/{key}/start")
     public AgentTasks.TaskAnswer startTask(@HeaderParam(AGENT_NAME) String agent,
             @HeaderParam(AGENT_CONNECTION) String connection, @PathParam("id") String id, @PathParam("key") String key) {
-        return agentTasks.start(agent, connection, Ids.parse(id), key);
+        return agentTasks.start(agent, connection, features.story(agent, id), key);
     }
 
     @POST
@@ -96,7 +100,7 @@ public class AgentResource {
     public AgentTasks.TaskAnswer completeTask(@HeaderParam(AGENT_NAME) String agent,
             @HeaderParam(AGENT_CONNECTION) String connection, @PathParam("id") String id, @PathParam("key") String key,
             CompleteRequest request) {
-        return agentTasks.complete(agent, connection, Ids.parse(id), key, request == null ? null : request.report());
+        return agentTasks.complete(agent, connection, features.story(agent, id), key, request == null ? null : request.report());
     }
 
     @GET
@@ -117,7 +121,7 @@ public class AgentResource {
         } catch (IllegalArgumentException e) {
             throw new DomainException(ErrorCode.TRANSITION_NOT_ALLOWED);
         }
-        return changeStatus.run(agent, Ids.parse(id), target);
+        return changeStatus.run(agent, features.story(agent, id), target);
     }
 
     private static EnumSet<KnowledgeKind> kinds(List<String> raw) {

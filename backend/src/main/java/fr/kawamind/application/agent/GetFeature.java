@@ -1,6 +1,7 @@
 package fr.kawamind.application.agent;
 
 import fr.kawamind.domain.session.StoryNature;
+import fr.kawamind.application.jira.GetJiraIssue;
 import fr.kawamind.application.jira.JiraScope;
 import fr.kawamind.application.session.ReconcileStoryStatuses;
 import fr.kawamind.domain.agent.AgentOperation;
@@ -41,10 +42,14 @@ public class GetFeature {
      * {@code markdown} est le texte du ticket repris, ou le besoin. {@code trackerStatus} : statut du
      * ticket lié dans Jira (033), nul pour une story non liée.
      */
-    public record FeatureContent(UUID id, String title, ImplementationStatus status, int version, String markdown,
+    /**
+     * @param id     identifiant de la story, ou clé Jira d'un ticket non repris (034)
+     * @param source story de spec-writer ou ticket Jira (034)
+     */
+    public record FeatureContent(String id, String title, ImplementationStatus status, int version, String markdown,
             FeatureKnowledge.Knowledge knowledge, String jiraIssueKey, JiraTicket jiraTicket,
             List<AgentTasks.TaskInfo> tasks, Progress progress, TaskTracking tracking, String readProblem,
-            boolean written, StoryNature nature, String sprint, String trackerStatus) {
+            boolean written, StoryNature nature, String sprint, String trackerStatus, ListFeatures.Source source) {
     }
 
     /**
@@ -72,6 +77,9 @@ public class GetFeature {
     private ProjectSprints sprints;
     /** Relecture du statut du ticket lié (033, FR-003) ; sans elle (null), le statut enregistré fait foi. */
     private ReconcileStoryStatuses statuses;
+    /** 034 : features désignées par une clé Jira, tickets non repris lus dans Jira ; nuls : UUID seuls. */
+    private AgentFeatures features;
+    private GetJiraIssue issues;
 
     public GetFeature(SessionRepository sessions, SpecificationRepository versions, LinkedTicketRepository tickets,
             FeatureKnowledge knowledge, AgentJournal journal) {
@@ -115,8 +123,47 @@ public class GetFeature {
         return this;
     }
 
+    /** 034 : une feature désignée par sa clé Jira ; un ticket non repris se lit sans être importé. */
+    public GetFeature withTickets(AgentFeatures served, GetJiraIssue jiraIssues) {
+        this.features = served;
+        this.issues = jiraIssues;
+        return this;
+    }
+
     public FeatureContent run(String agentName, UUID featureId) {
         return run(agentName, null, featureId);
+    }
+
+    /** 034 : {@code featureId} est l'identifiant d'une story ou la clé Jira d'un ticket. */
+    public FeatureContent run(String agentName, String connection, String featureId) {
+        AgentFeatures.Ref ref = features == null ? new AgentFeatures.Story(Ids.uuid(featureId))
+                : features.resolve(featureId);
+        return switch (ref) {
+            case AgentFeatures.Story story -> run(agentName, connection, story.id());
+            case AgentFeatures.Ticket ticket -> ticket(agentName, ticket);
+        };
+    }
+
+    /** Ticket non repris (034, R4) : texte relu dans Jira, celui de l'index si Jira ne répond pas. */
+    private FeatureContent ticket(String agentName, AgentFeatures.Ticket ticket) {
+        UUID projectId = ticket.projectId();
+        String key = ticket.issue().key();
+        String title = ticket.issue().title();
+        journal.recordTask(agentName, AgentOperation.GET_FEATURE, projectId, null, key);
+        String text;
+        String readProblem = null;
+        try {
+            text = issues.run(key).descriptionMarkdown();
+        } catch (DomainException e) {
+            text = index == null ? "" : index.find(projectId, new KnowledgeIndex.Key(KnowledgeKind.TICKET, key, 0))
+                    .map(KnowledgeItem::body).orElse("");
+            readProblem = "JIRA_UNREACHABLE";
+        }
+        String markdown = "# " + title + "\n\n" + (text == null ? "" : text.strip());
+        return new FeatureContent(key, title, ticket.status(), 0, markdown,
+                knowledge.of(projectId, fr.kawamind.domain.knowledge.KnowledgeSelection.EMPTY), key,
+                ticket(projectId, key), List.of(), new Progress(0, 0), TaskTracking.ACTIVE, readProblem, false,
+                StoryNature.FUNCTIONAL, sprintOf(projectId, key), ticket.issue().status(), ListFeatures.Source.TICKET);
     }
 
     /** {@code connection} : la connexion de la passerelle, pour {@code heldByYou} (015, R4). */
@@ -143,15 +190,17 @@ public class GetFeature {
         if (latest == null) {
             // 026 (R9) : story sans version, rendue avec son texte
             String text = linked.map(LinkedJiraTicket::importedText).orElse(session.need().text());
-            return new FeatureContent(featureId, session.name(), status, 0, text,
+            return new FeatureContent(featureId.toString(), session.name(), status, 0, text,
                     knowledge.of(session.projectId(), fr.kawamind.domain.knowledge.KnowledgeSelection.EMPTY), issueKey,
                     jiraTicket, followed.tasks(), new Progress(followed.done(), followed.total()), followed.tracking(),
-                    followed.readProblem() ? "JIRA_UNREACHABLE" : null, false, session.nature(), sprint, trackerStatus);
+                    followed.readProblem() ? "JIRA_UNREACHABLE" : null, false, session.nature(), sprint, trackerStatus,
+                    ListFeatures.Source.STORY);
         }
-        return new FeatureContent(featureId, latest.content().title(), status, latest.number(),
+        return new FeatureContent(featureId.toString(), latest.content().title(), status, latest.number(),
                 latest.markdown(), knowledge.of(session.projectId(), latest.knowledge()), issueKey, jiraTicket,
                 followed.tasks(), new Progress(followed.done(), followed.total()), followed.tracking(),
-                followed.readProblem() ? "JIRA_UNREACHABLE" : null, true, session.nature(), sprint, trackerStatus);
+                followed.readProblem() ? "JIRA_UNREACHABLE" : null, true, session.nature(), sprint, trackerStatus,
+                ListFeatures.Source.STORY);
     }
 
     /** Nom du sprint en cours qui contient le ticket lié, ou null (031). */

@@ -1,7 +1,7 @@
 # spec-writer
 
 Outil local de rédaction de spécifications : front Angular 22, backend Quarkus 4 (Java 25), SQLite.
-La feature en cours est `specs/033-statuts-jira/` (statut d'une story liée = reflet du statut de
+La feature en cours est `specs/034-tickets-sans-import/` (tickets Jira servis aux agents sans import : `AgentFeatures` résout un UUID ou une clé Jira (story liée, sinon ticket servi de la vue Jira de l'index : premier niveau, label, non repris, statut traduit Prête ou En cours) ; `list_features` rend stories et tickets (`source`, `key`, `sprint`, `trackerStatus`), le sprint en cours d'abord, `sprint=true` ; `get_feature` d'un ticket relu dans Jira, rien de créé ; première écriture d'un agent = `ImportJiraIssue.asIs(key, projectId)` sous verrou par clé, journal `IMPORT_TICKET` (V44) ; « Traiter » dans l'onglet Tickets), après `specs/033-statuts-jira/` (statut d'une story liée = reflet du statut de
 son ticket Jira : `ReconcileStoryStatuses` (après chaque synchronisation Jira, à l'ouverture de la
 page par `POST /api/sessions/{id}/status/refresh`, dans `get_feature`, à la création et à l'import),
 acteur `TRACKER`, statut Jira gardé dans `story_tracker_status` (V43) ; changement par transition

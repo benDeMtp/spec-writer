@@ -1,6 +1,7 @@
 package fr.kawamind.infrastructure.config;
 
 import fr.kawamind.application.agent.AgentChangeStatus;
+import fr.kawamind.application.agent.AgentFeatures;
 import fr.kawamind.application.agent.AgentJournal;
 import fr.kawamind.application.agent.FeatureKnowledge;
 import fr.kawamind.application.agent.GetFeature;
@@ -927,8 +928,20 @@ public class UseCaseProducer {
     @Produces
     @ApplicationScoped
     ListFeatures listFeatures(ProjectRepository projects, SessionRepository sessions, SpecificationRepository versions,
-            AgentJournal journal, JiraScope scope) {
-        return new ListFeatures(projects, sessions, versions, journal, scope);
+            AgentJournal journal, JiraScope scope, AgentFeatures agentFeatures, LinkedTicketRepository tickets,
+            fr.kawamind.domain.port.ProjectSprints projectSprints, TrackerStatusRepository trackers) {
+        return new ListFeatures(projects, sessions, versions, journal, scope)
+                .withTickets(agentFeatures, tickets, projectSprints, trackers);
+    }
+
+    /** 034 : features désignées par une clé Jira, tickets non repris servis aux agents. */
+    @Produces
+    @ApplicationScoped
+    AgentFeatures agentFeatures(ProjectRepository projects, JiraAccess jira, LinkedTicketRepository tickets,
+            ListedIssues listed, KnowledgeIndex index, JiraScope scope, ReconcileStoryStatuses statuses,
+            ImportJiraIssue importJiraIssue, AgentJournal journal) {
+        return new AgentFeatures(projects, jira, tickets, listed, index, scope, statuses::mapping)
+                .withImport(importJiraIssue, journal);
     }
 
     @Produces
@@ -936,9 +949,10 @@ public class UseCaseProducer {
     GetFeature getFeature(SessionRepository sessions, SpecificationRepository versions, LinkedTicketRepository tickets,
             ProjectRepository projects, KnowledgeIndex index, AgentJournal journal, AgentTasks agentTasks,
             TicketLinkRepository ticketLinks, JiraScope scope, fr.kawamind.domain.port.ProjectSprints projectSprints,
-            ReconcileStoryStatuses statuses) {
+            ReconcileStoryStatuses statuses, AgentFeatures agentFeatures, GetJiraIssue jiraIssues) {
         return new GetFeature(sessions, versions, tickets, new FeatureKnowledge(projects, index), journal, agentTasks,
-                index, ticketLinks, scope).withSprints(projectSprints).withStatuses(statuses);
+                index, ticketLinks, scope).withSprints(projectSprints).withStatuses(statuses)
+                .withTickets(agentFeatures, jiraIssues);
     }
 
     @Produces

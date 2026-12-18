@@ -14,5 +14,7 @@ public enum AgentOperation {
     NEXT_TASK,
     START_TASK,
     COMPLETE_TASK,
-    RELEASE_TASK
+    RELEASE_TASK,
+    /** 034 : import tel quel d'un ticket à la première écriture d'un agent. */
+    IMPORT_TICKET
 }
