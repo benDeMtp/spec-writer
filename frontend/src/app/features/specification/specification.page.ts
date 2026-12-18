@@ -31,7 +31,13 @@ import { JiraApi, PushOutcome } from '../../core/jira/jira.api';
 import { ProjectsApi } from '../../core/projects/projects.api';
 import { ProjectsStore } from '../../core/projects/projects.store';
 import { LeaveGuard } from '../../core/navigation/leave-guard';
-import { ConflictResolution, JiraConflict, Proposal } from '../../core/jira/jira.model';
+import { ConflictResolution, JiraConflict, Proposal, TicketChange } from '../../core/jira/jira.model';
+import { AppEventsService } from '../../core/events/app-events.service';
+import {
+  TicketChangeBannerComponent,
+  TicketChangeChoice,
+  TicketChangeConfirmComponent,
+} from '../../shared/ui/ticket-change-banner.component';
 import { InterviewsApi } from '../../core/interviews/interviews.api';
 import { InterviewSummary, SourceUpdate } from '../../core/interviews/interviews.model';
 import { SessionsApi } from '../../core/sessions/sessions.api';
@@ -118,6 +124,7 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
   selector: 'sw-specification-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TicketChangeBannerComponent,
     StoryNatureComponent,
     StoryFeatureComponent,
     ExplorationsComponent,
@@ -146,6 +153,17 @@ export function perimeterSection(markdown: string | null | undefined): { title: 
         #workspace
       >
         <div class="main">
+          @if (ticketChange(); as change) {
+            @if (change.pending) {
+              <sw-ticket-change-banner
+                [change]="change"
+                [written]="true"
+                [busy]="ticketBusy() || locked()"
+                (take)="takeTicket()"
+                (integrate)="integrateTicket()"
+              />
+            }
+          }
           <header class="head">
             <h1 id="introduction" tabindex="-1">{{ v.title }}</h1>
             @if (renaming()) {
@@ -941,6 +959,10 @@ export class SpecificationPage {
   private readonly api = inject(SessionsApi);
   private readonly jira = inject(JiraApi);
   private readonly dialog = inject(MatDialog);
+  private readonly appEvents = inject(AppEventsService);
+  /** 035 : ticket lié modifié dans Jira depuis le dernier échange. */
+  protected readonly ticketChange = signal<TicketChange | null>(null);
+  protected readonly ticketBusy = signal(false);
   private readonly consent = inject(ConsentGate);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
@@ -1081,6 +1103,13 @@ export class SpecificationPage {
     inject(DestroyRef).onDestroy(() => {
       if (this.agent.host()?.sessionId === this.id()) {
         this.agent.host.set(null);
+      }
+    });
+    // 035 : un changement du ticket de cette story, reçu sur le flux, met le bandeau à jour
+    effect(() => {
+      const e = this.appEvents.ticketChanged();
+      if (e && e.sessionId === untracked(() => this.id())) {
+        untracked(() => void this.reloadTicketChange(e.sessionId));
       }
     });
     // la proposition rédigée dans le panneau se relit à côté du document
@@ -1339,7 +1368,7 @@ export class SpecificationPage {
   /** Évolution : une nouvelle spécification en brouillon, qui part de cette version (FR-026b de 002). */
   protected async evolve(): Promise<void> {
     const session = this.session();
-    if (!session || this.evolving() || !(await this.consent.ensure('COPILOT'))) {
+    if (!session || this.evolving() || !(await this.confirmTicketChange()) || !(await this.consent.ensure('COPILOT'))) {
       return;
     }
     this.evolving.set(true);
@@ -1484,10 +1513,11 @@ export class SpecificationPage {
           this.versions.set(await this.api.versions(this.id()));
         }
         return;
-      case 'merge':
-        this.mergeProposal.set(outcome.proposal);
+      case 'integrated':
+        this.session.set(await this.api.get(this.id()));
+        this.ticketChange.set(await this.jira.ticketChange(this.id()).catch(() => null));
         this.status.set(
-          "Fusion proposée par l'IA : relisez-la, puis appliquez-la avant de l'envoyer.",
+          'Changements de Jira notés comme vus : reportez-les dans une nouvelle version, puis envoyez-la.',
         );
         return;
       case 'conflict':
@@ -1509,10 +1539,12 @@ export class SpecificationPage {
       this.status.set("Envoi annulé : le ticket Jira n'a pas été modifié.");
       return;
     }
-    if (resolution !== 'OVERWRITE' && !(await this.consent.ensure('COPILOT'))) {
+    if (resolution === 'TAKE_JIRA' && !(await this.consent.ensure('COPILOT'))) {
       return;
     }
-    this.status.set(resolution === 'OVERWRITE' ? 'Envoi…' : "L'IA traite la version Jira…");
+    this.status.set(
+      resolution === 'OVERWRITE' ? 'Envoi…' : resolution === 'TAKE_JIRA' ? "L'IA traite la version Jira…" : '',
+    );
     try {
       await this.handle(await this.jira.push(this.id(), versionNumber, resolution), versionNumber);
     } catch {
@@ -1538,6 +1570,84 @@ export class SpecificationPage {
     void this.follower.follow(session.projectId).catch(() => undefined);
     void this.loadInterviews(id);
     void this.refreshStatus(id, session.jiraKey);
+    if (session.linkedTicket) {
+      void this.checkTicket(id);
+    }
+  }
+
+  /** 035 : le ticket lié est relu à l'ouverture ; Jira injoignable : le dernier état connu. */
+  private async checkTicket(id: string): Promise<void> {
+    const change = await this.jira
+      .checkTicketChange(id)
+      .catch(() => this.jira.ticketChange(id).catch(() => null));
+    if (id === this.id()) {
+      this.ticketChange.set(change);
+    }
+  }
+
+  private async reloadTicketChange(id: string): Promise<void> {
+    const change = await this.jira.ticketChange(id).catch(() => null);
+    if (id === this.id()) {
+      this.ticketChange.set(change);
+      this.session.set(await this.api.get(id));
+    }
+  }
+
+  /** 035 (US2) : « Reprendre la version Jira » : une nouvelle version structurée par l'IA. */
+  protected async takeTicket(): Promise<void> {
+    if (!(await this.consent.ensure('COPILOT'))) {
+      return;
+    }
+    this.ticketBusy.set(true);
+    this.status.set("L'IA traite la version Jira…");
+    try {
+      const taken = await this.jira.takeTicketChange(this.id());
+      this.ticketChange.set(null);
+      this.status.set(`La version Jira est devenue la version ${taken.version}.`);
+      await this.router.navigate(['/sessions', this.id(), 'versions', String(taken.version)]);
+    } catch {
+      this.status.set('');
+    } finally {
+      this.ticketBusy.set(false);
+    }
+  }
+
+  /** 035 (US2) : « Je les intègre moi-même » : le bandeau disparaît, Jira n'est pas modifié. */
+  protected async integrateTicket(): Promise<void> {
+    this.ticketBusy.set(true);
+    try {
+      this.ticketChange.set(await this.jira.integrateTicketChange(this.id()));
+      this.session.set(await this.api.get(this.id()));
+      this.status.set(
+        'Changements du ticket notés comme vus : reportez-les dans une nouvelle version, puis envoyez-la vers Jira.',
+      );
+    } catch {
+      // le bandeau d'erreur dit quoi faire
+    } finally {
+      this.ticketBusy.set(false);
+    }
+  }
+
+  /**
+   * 035 (US2, FR-008) : tant qu'un changement du ticket n'est pas traité, rédiger demande
+   * confirmation ; « Voir les changements » mène au bandeau.
+   */
+  private async confirmTicketChange(): Promise<boolean> {
+    const change = this.ticketChange();
+    if (!change?.pending) {
+      return true;
+    }
+    const choice = await firstValueFrom(
+      this.dialog
+        .open<TicketChangeConfirmComponent, { issueKey: string }, TicketChangeChoice>(TicketChangeConfirmComponent, {
+          data: { issueKey: change.issueKey },
+        })
+        .afterClosed(),
+    );
+    if (choice === 'view') {
+      setTimeout(() => document.getElementById('ticket-change-title')?.focus());
+    }
+    return choice === 'generate';
   }
 
   /** 033 : statut du ticket lié relu dans Jira, sans bloquer l'affichage. */

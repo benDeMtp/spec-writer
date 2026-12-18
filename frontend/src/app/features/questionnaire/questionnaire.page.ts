@@ -33,6 +33,16 @@ import { ElapsedComponent } from '../../shared/ui/elapsed.component';
 import { ProjectFollower } from '../../core/projects/project-follower';
 import { MarkdownComponent } from 'ngx-markdown';
 import { ConsentGate } from '../../shared/ui/consent-gate.service';
+import { MatDialog } from '@angular/material/dialog';
+import { firstValueFrom } from 'rxjs';
+import { JiraApi } from '../../core/jira/jira.api';
+import { TicketChange } from '../../core/jira/jira.model';
+import { AppEventsService } from '../../core/events/app-events.service';
+import {
+  TicketChangeBannerComponent,
+  TicketChangeChoice,
+  TicketChangeConfirmComponent,
+} from '../../shared/ui/ticket-change-banner.component';
 
 /** Questionnaire : lots de questions, conclusion à tout moment, génération (US2). */
 import { AgentContext } from '../../core/agent/agent-context';
@@ -41,6 +51,7 @@ import { AgentPanelStore } from '../../core/agent/agent-panel.store';
   selector: 'sw-questionnaire-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TicketChangeBannerComponent,
     StoryNatureComponent,
     StoryFeatureComponent,
     ImplementationStatusComponent,
@@ -92,6 +103,17 @@ import { AgentPanelStore } from '../../core/agent/agent-panel.store';
           Issue de la conversation <a [routerLink]="['/conversations', o.id]">{{ o.name }}</a>
         </p>
       }
+      @if (ticketChange(); as change) {
+        @if (change.pending) {
+          <sw-ticket-change-banner
+            [change]="change"
+            [written]="!!s.written"
+            [busy]="busy() || locked()"
+            (take)="refreshTicket()"
+            (integrate)="integrateTicket()"
+          />
+        }
+      }
       @if (story()) {
         <section class="sheet story" aria-labelledby="story-title">
           <h2 id="story-title" tabindex="-1">Pas encore de spécification rédigée</h2>
@@ -105,20 +127,6 @@ import { AgentPanelStore } from '../../core/agent/agent-panel.store';
           }
           @for (w of s.warnings; track w) {
             <p class="status warn" role="alert">{{ w }}</p>
-          }
-          @if (s.ticketChanged) {
-            <div class="status changed" role="status">
-              <p>Le ticket a changé dans Jira depuis son import.</p>
-              <button
-                mat-stroked-button
-                type="button"
-                [disabled]="busy() || locked()"
-                [attr.aria-describedby]="locked() ? 'locked-reason' : null"
-                (click)="refreshTicket()"
-              >
-                Reprendre le texte du ticket
-              </button>
-            </div>
           }
           <div class="actions">
             <button
@@ -314,9 +322,6 @@ import { AgentPanelStore } from '../../core/agent/agent-panel.store';
       gap: 0.5rem;
       margin: 1rem 0;
     }
-    .story .changed p {
-      margin: 0 0 0.5rem;
-    }
     .document {
       padding-top: 1rem;
       border-top: 1px solid var(--sw-rule);
@@ -416,6 +421,21 @@ export class QuestionnairePage implements OnInit {
   private readonly follower = inject(ProjectFollower);
   private readonly consent = inject(ConsentGate);
   private readonly tasksApi = inject(TasksApi);
+  private readonly jira = inject(JiraApi);
+  private readonly dialog = inject(MatDialog);
+  private readonly appEvents = inject(AppEventsService);
+  /** 035 : ticket lié modifié dans Jira depuis le dernier échange. */
+  protected readonly ticketChange = signal<TicketChange | null>(null);
+  /** 035 : un changement du ticket de cette story, reçu sur le flux, met le bandeau à jour. */
+  private readonly ticketEvents = effect(() => {
+    const e = this.appEvents.ticketChanged();
+    if (e && e.sessionId === this.id()) {
+      void this.jira.ticketChange(e.sessionId).then(
+        (change) => this.ticketChange.set(change),
+        () => undefined,
+      );
+    }
+  });
 
   /** Identifiant de session, lu dans l'URL. */
   readonly id = input.required<string>();
@@ -466,6 +486,13 @@ export class QuestionnairePage implements OnInit {
     // 012 : un questionnaire d'un autre projet rend ce projet courant
     void this.follower.follow(detail.projectId).catch(() => undefined);
     void this.refreshStatus(detail.id, detail.jiraKey);
+    if (detail.linkedTicket) {
+      // 035 : le ticket lié est relu à l'ouverture ; Jira injoignable : le dernier état connu
+      void this.jira
+        .checkTicketChange(detail.id)
+        .catch(() => this.jira.ticketChange(detail.id).catch(() => null))
+        .then((change) => this.ticketChange.set(change));
+    }
     if (
       detail.state === 'QUESTIONING' &&
       !detail.currentBatch.length &&
@@ -560,7 +587,7 @@ export class QuestionnairePage implements OnInit {
 
   /** 026 (US3) : la rédaction d'une story reprise commence par le questionnaire. */
   protected async startWriting(): Promise<void> {
-    if (!(await this.consent.ensure('COPILOT'))) {
+    if (!(await this.confirmTicketChange()) || !(await this.consent.ensure('COPILOT'))) {
       return;
     }
     this.busy.set(true);
@@ -574,17 +601,56 @@ export class QuestionnairePage implements OnInit {
     }
   }
 
-  /** 026 (R7) : le texte actuel du ticket remplace celui de l'import. */
+  /** 026 (R7) : le texte actuel du ticket remplace celui de l'import ; 035 : la référence avance. */
   protected async refreshTicket(): Promise<void> {
     this.busy.set(true);
     this.busyMessage.set('Lecture du ticket dans Jira…');
     try {
       this.session.set(await this.api.refreshTicketText(this.id()));
+      this.ticketChange.set(await this.jira.ticketChange(this.id()).catch(() => null));
+      this.statusMessage.set('Texte du ticket repris.');
     } catch {
       // le bandeau d'erreur dit quoi faire
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** 035 (US2) : « Je les intègre moi-même » : le bandeau disparaît, Jira n'est pas modifié. */
+  protected async integrateTicket(): Promise<void> {
+    this.busy.set(true);
+    this.busyMessage.set('');
+    try {
+      this.ticketChange.set(await this.jira.integrateTicketChange(this.id()));
+      this.session.set(await this.api.get(this.id()));
+      this.statusMessage.set('Changements du ticket notés comme vus : tenez-en compte dans vos réponses.');
+    } catch {
+      // le bandeau d'erreur dit quoi faire
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /**
+   * 035 (US2, FR-008) : tant qu'un changement du ticket n'est pas traité, rédiger demande
+   * confirmation ; « Voir les changements » mène au bandeau.
+   */
+  private async confirmTicketChange(): Promise<boolean> {
+    const change = this.ticketChange();
+    if (!change?.pending) {
+      return true;
+    }
+    const choice = await firstValueFrom(
+      this.dialog
+        .open<TicketChangeConfirmComponent, { issueKey: string }, TicketChangeChoice>(TicketChangeConfirmComponent, {
+          data: { issueKey: change.issueKey },
+        })
+        .afterClosed(),
+    );
+    if (choice === 'view') {
+      afterNextRender(() => document.getElementById('ticket-change-title')?.focus(), { injector: this.injector });
+    }
+    return choice === 'generate';
   }
 
   /** 026 (R6), puis 028 : le panneau de l'agent s'ouvre sur la conversation de la story. */
@@ -597,6 +663,9 @@ export class QuestionnairePage implements OnInit {
   }
 
   protected async generate(): Promise<void> {
+    if (!(await this.confirmTicketChange())) {
+      return;
+    }
     this.busy.set(true);
     this.busyMessage.set('GitHub Copilot rédige la spécification. Cela peut prendre une minute.');
     try {

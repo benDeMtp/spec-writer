@@ -37,7 +37,7 @@ describe('NotificationsCardComponent', () => {
     fixture = TestBed.createComponent(NotificationsCardComponent);
     el = fixture.nativeElement;
     fixture.detectChanges();
-    ctrl.expectOne('/api/settings/notifications').flush({ sourceUpdates: false });
+    ctrl.expectOne('/api/settings/notifications').flush({ sourceUpdates: false, ticketChanges: true });
     await settle(fixture);
   });
 
@@ -50,6 +50,10 @@ describe('NotificationsCardComponent', () => {
 
   function box(): HTMLInputElement {
     return el.querySelector('input[type="checkbox"]')!;
+  }
+
+  function ticketBox(): HTMLInputElement {
+    return el.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[1];
   }
 
   it('désactivées par défaut', () => {
@@ -65,7 +69,7 @@ describe('NotificationsCardComponent', () => {
     expect(requested).toBe(1);
     const put = ctrl.expectOne('/api/settings/notifications');
     expect(put.request.body).toEqual({ sourceUpdates: true });
-    put.flush({ sourceUpdates: true });
+    put.flush({ sourceUpdates: true, ticketChanges: true });
     await settle(fixture);
     expect(box().checked).toBe(true);
     expect(TestBed.inject(AppEventsService).enabled()).toBe(true);
@@ -73,9 +77,23 @@ describe('NotificationsCardComponent', () => {
 
     box().click();
     await settle(fixture);
-    ctrl.expectOne('/api/settings/notifications').flush({ sourceUpdates: false });
+    ctrl.expectOne('/api/settings/notifications').flush({ sourceUpdates: false, ticketChanges: true });
     await settle(fixture);
     expect(box().checked).toBe(false);
+  });
+
+  it('035 : tickets modifiés activés par défaut, réglés à part', async () => {
+    expect(ticketBox().checked).toBe(true);
+    expect(el.textContent).toContain('Prévenir quand un ticket en travail est modifié dans Jira');
+    ticketBox().click();
+    await settle(fixture);
+    const put = ctrl.expectOne('/api/settings/notifications');
+    expect(put.request.body).toEqual({ ticketChanges: false });
+    put.flush({ sourceUpdates: false, ticketChanges: false });
+    await settle(fixture);
+    expect(ticketBox().checked).toBe(false);
+    expect(box().checked).toBe(false);
+    expect(TestBed.inject(AppEventsService).ticketChanges()).toBe(false);
   });
 
   it('permission refusée : rien n’est enregistré, la façon de l’accorder est expliquée', async () => {

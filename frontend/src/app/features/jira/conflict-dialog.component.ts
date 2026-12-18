@@ -4,51 +4,59 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MarkdownComponent } from 'ngx-markdown';
 import { ConflictResolution, JiraConflict } from '../../core/jira/jira.model';
+import { UnifiedDiffComponent } from '../../shared/ui/unified-diff.component';
 
 /**
- * Le ticket a changé dans Jira depuis la dernière lecture (FR-048) : les deux versions côte à côte,
- * et trois choix explicites. Rien n'est écrit tant que l'utilisateur n'a pas choisi.
+ * Le ticket a changé dans Jira depuis la dernière lecture (FR-048). 035 : ce qui a changé dans Jira
+ * est montré par le diff depuis le dernier échange (le texte Jira entier si la référence n'est pas
+ * connue), votre version reste repliée ; trois choix explicites, sans fusion par l'IA. Rien n'est
+ * écrit tant que l'utilisateur n'a pas choisi.
  */
 @Component({
   selector: 'sw-conflict-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SwDatePipe, MarkdownComponent, MatButtonModule, MatDialogModule],
+  imports: [SwDatePipe, MarkdownComponent, MatButtonModule, MatDialogModule, UnifiedDiffComponent],
   template: `
     <h2 mat-dialog-title>Le ticket a été modifié dans Jira</h2>
     <mat-dialog-content>
       <p>
         Quelqu'un a modifié le ticket le {{ data.jiraUpdated | swDate: 'd MMMM y à HH:mm' }}, après votre dernière
-        lecture. Rien n'a été envoyé : choisissez quelle version garder.
+        lecture. Rien n'a été envoyé. Reprenez la version Jira, reportez vous-même ses changements dans votre
+        version, ou écrasez-la avec la vôtre.
       </p>
-      <div class="versions">
-        <section aria-labelledby="jira-version" class="version">
-          <h3 id="jira-version">Version Jira</h3>
-          <div class="body" tabindex="0" aria-labelledby="jira-version"><markdown [data]="data.jiraDescriptionMarkdown" /></div>
+      <section aria-labelledby="jira-version" class="version">
+        <h3 id="jira-version">Ce qui a changé dans Jira</h3>
+        @if (data.referenceKnown && data.jiraDiff) {
+          <sw-unified-diff [diff]="data.jiraDiff" label="Changements dans Jira depuis le dernier échange" />
+        } @else {
+          <p>Le texte de départ n'est pas connu : voici la version Jira entière.</p>
+          <div class="body" tabindex="0" aria-labelledby="jira-version">
+            <markdown [data]="data.jiraDescriptionMarkdown" />
+          </div>
+        }
+      </section>
+      <details class="local">
+        <summary>Votre version</summary>
+        <section aria-label="Votre version" class="version">
+          <div class="body" tabindex="0" aria-label="Votre version"><markdown [data]="data.localMarkdown" /></div>
         </section>
-        <section aria-labelledby="local-version" class="version">
-          <h3 id="local-version">Votre version</h3>
-          <div class="body" tabindex="0" aria-labelledby="local-version"><markdown [data]="data.localMarkdown" /></div>
-        </section>
-      </div>
+      </details>
     </mat-dialog-content>
     <mat-dialog-actions class="choices">
       <button mat-button type="button" [mat-dialog-close]="undefined">Annuler</button>
       <span class="spacer"></span>
       <button mat-stroked-button type="button" [mat-dialog-close]="choice('TAKE_JIRA')">Reprendre la version Jira</button>
-      <button mat-stroked-button type="button" [mat-dialog-close]="choice('AI_MERGE')">Fusionner avec l'IA</button>
+      <button mat-stroked-button type="button" [mat-dialog-close]="choice('INTEGRATE')">Je les intègre moi-même</button>
       <button mat-flat-button type="button" [mat-dialog-close]="choice('OVERWRITE')">Écraser avec ma version</button>
     </mat-dialog-actions>
   `,
   styles: `
-    .versions {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1rem;
+    .local {
+      margin-top: 1rem;
     }
-    @media (max-width: 48rem) {
-      .versions {
-        grid-template-columns: 1fr;
-      }
+    summary {
+      cursor: pointer;
+      font-weight: 650;
     }
     h3 {
       margin: 0 0 0.35rem;

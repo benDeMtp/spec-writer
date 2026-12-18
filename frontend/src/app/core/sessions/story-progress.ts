@@ -20,7 +20,7 @@ export const STAGE_LABELS: Record<StoryStage, string> = {
 export const ACTION_LABELS: Record<NextAction, string> = {
   NONE: '',
   OPEN: 'Ouvrir',
-  REFRESH_TICKET: 'Reprendre le texte du ticket',
+  REFRESH_TICKET: 'Voir les changements',
   ANSWER: 'Répondre aux questions',
   WRITE: 'Rédiger la spécification',
   GENERATE: 'Générer la spécification',

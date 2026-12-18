@@ -27,12 +27,29 @@ describe('JiraApi.push', () => {
     expect(await result).toEqual({ kind: 'pushed', ticket: expect.objectContaining({ issueKey: 'PROJ-1' }) });
   });
 
-  it('202 : proposition de fusion', async () => {
-    const result = api.push('s1', 2, 'AI_MERGE');
+  it('035 : « Je les intègre moi-même » renvoie le ticket marqué à envoyer', async () => {
+    const result = api.push('s1', 2, 'INTEGRATE');
     const req = ctrl.expectOne('/api/sessions/s1/jira');
-    expect(req.request.body.conflictResolution).toBe('AI_MERGE');
-    req.flush({ proposalId: 'p1' }, { status: 202, statusText: 'Accepted' });
-    expect(await result).toEqual({ kind: 'merge', proposal: { proposalId: 'p1' } });
+    expect(req.request.body.conflictResolution).toBe('INTEGRATE');
+    req.flush({ issueKey: 'PROJ-1', issueUrl: 'u', syncState: 'LOCAL_AHEAD', linkedVersionNumber: 1 });
+    expect(await result).toEqual({ kind: 'integrated', ticket: expect.objectContaining({ syncState: 'LOCAL_AHEAD' }) });
+  });
+
+  it('035 : changement du ticket lu, relu, intégré, repris', async () => {
+    const view = { issueKey: 'W-1', pending: false, changedAt: null, referenceKnown: true, diff: null, jiraText: null,
+      localAhead: false };
+    const got = api.ticketChange('s1');
+    ctrl.expectOne({ method: 'GET', url: '/api/sessions/s1/ticket-change' }).flush(view);
+    expect(await got).toEqual(view);
+    const checked = api.checkTicketChange('s1');
+    ctrl.expectOne({ method: 'POST', url: '/api/sessions/s1/ticket-change/check' }).flush(view);
+    await checked;
+    const integrated = api.integrateTicketChange('s1');
+    ctrl.expectOne({ method: 'POST', url: '/api/sessions/s1/ticket-change/integrate' }).flush(view);
+    await integrated;
+    const taken = api.takeTicketChange('s1');
+    ctrl.expectOne({ method: 'POST', url: '/api/sessions/s1/ticket-change/take' }).flush({ version: 3, ticket: {} });
+    expect((await taken).version).toBe(3);
   });
 
   it('409 : conflit renvoyé sans bandeau d’erreur', async () => {

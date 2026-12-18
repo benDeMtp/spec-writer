@@ -10,15 +10,15 @@ import {
   IssueSortField,
   JiraConflict,
   JiraIssueView,
-  Proposal,
   PushPreview,
   SortDirection,
+  TicketChange,
 } from './jira.model';
 
 /** Issue d'un envoi vers Jira. */
 export type PushOutcome =
   | { kind: 'pushed'; ticket: LinkedTicket }
-  | { kind: 'merge'; proposal: Proposal }
+  | { kind: 'integrated'; ticket: LinkedTicket }
   | { kind: 'conflict'; conflict: JiraConflict };
 
 /** Tickets Jira, modification assistée et envoi (/api/jira, /api/sessions/{id}/ai-edits et /jira). */
@@ -95,17 +95,43 @@ export class JiraApi {
     return firstValueFrom(this.http.post<LinkedTicket>(`${session(sessionId)}/jira/relation/retry`, {}));
   }
 
+  /** 035 : dernier état connu du ticket lié, sans appel à Jira. */
+  ticketChange(sessionId: string): Promise<TicketChange> {
+    return firstValueFrom(this.http.get<TicketChange>(`${session(sessionId)}/ticket-change`));
+  }
+
+  /** 035 : relit le ticket tout de suite ; une erreur (Jira injoignable) reste silencieuse. */
+  checkTicketChange(sessionId: string): Promise<TicketChange> {
+    return firstValueFrom(
+      this.http.post<TicketChange>(`${session(sessionId)}/ticket-change/check`, {}, {
+        headers: new HttpHeaders({ 'X-Sw-Silent': '1' }),
+      }),
+    );
+  }
+
+  /** 035 : « Je les intègre moi-même » : la référence avance, Jira n'est pas modifié. */
+  integrateTicketChange(sessionId: string): Promise<TicketChange> {
+    return firstValueFrom(this.http.post<TicketChange>(`${session(sessionId)}/ticket-change/integrate`, {}));
+  }
+
+  /** 035 : « Reprendre la version Jira » d'une story rédigée : nouvelle version. */
+  takeTicketChange(sessionId: string): Promise<{ version: number; ticket: LinkedTicket }> {
+    return firstValueFrom(
+      this.http.post<{ version: number; ticket: LinkedTicket }>(`${session(sessionId)}/ticket-change/take`, {}),
+    );
+  }
+
   /** Le conflit (409) est un résultat attendu : lui seul ne passe pas par le bandeau d'erreur. */
   async push(sessionId: string, versionNumber: number, resolution?: ConflictResolution): Promise<PushOutcome> {
     const body = { confirm: true, versionNumber, ...(resolution ? { conflictResolution: resolution } : {}) };
     try {
       const response = await firstValueFrom(
-        this.http.put<LinkedTicket | Proposal>(`${session(sessionId)}/jira`, body, {
+        this.http.put<LinkedTicket>(`${session(sessionId)}/jira`, body, {
           observe: 'response',
           headers: new HttpHeaders({ 'X-Sw-Silent': '1' }),
         }),
       );
-      return outcome(response);
+      return outcome(response, resolution);
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 409 && error.error?.code === 'JIRA_CONFLICT') {
         return { kind: 'conflict', conflict: error.error as JiraConflict };
@@ -122,8 +148,8 @@ function session(id: string): string {
   return `/api/sessions/${encodeURIComponent(id)}`;
 }
 
-function outcome(response: HttpResponse<LinkedTicket | Proposal>): PushOutcome {
-  return response.status === 202
-    ? { kind: 'merge', proposal: response.body as Proposal }
+function outcome(response: HttpResponse<LinkedTicket>, resolution?: ConflictResolution): PushOutcome {
+  return resolution === 'INTEGRATE'
+    ? { kind: 'integrated', ticket: response.body as LinkedTicket }
     : { kind: 'pushed', ticket: response.body as LinkedTicket };
 }

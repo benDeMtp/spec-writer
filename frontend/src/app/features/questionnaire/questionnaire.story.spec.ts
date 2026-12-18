@@ -125,17 +125,67 @@ describe('QuestionnairePage : story non rédigée (026)', () => {
     expect(button(el, 'Terminer le questionnaire')).toBeDefined();
   });
 
-  it('un ticket modifié dans Jira se reprend', async () => {
-    await open(story({ ticketChanged: true }));
-    expect(el.textContent).toContain('Le ticket a changé dans Jira depuis son import.');
-    button(el, 'Reprendre le texte du ticket')!.click();
+  it('un ticket modifié dans Jira se reprend (035 : bandeau avec le diff)', async () => {
+    await open(story());
+    ctrl.expectOne({ method: 'POST', url: '/api/sessions/s1/ticket-change/check' }).flush(
+      { issueKey: 'AUR-7', pending: true, changedAt: '2026-12-18T10:00:00Z', referenceKnown: true,
+        diff: '--- Référence\n+++ Jira\n@@ -1 +1 @@\n-ancien\n+nouveau', jiraText: '# x', localAhead: false },
+    );
+    await settle(fixture);
+    expect(el.querySelector('#ticket-change-title')?.textContent).toContain('Le ticket AUR-7 a changé dans Jira');
+    expect(el.querySelector('sw-unified-diff')?.textContent).toContain('nouveau');
+    button(el, 'Reprendre le texte Jira')!.click();
     await settle(fixture);
     ctrl
       .expectOne({ method: 'POST', url: '/api/sessions/s1/ticket-text' })
       .flush(story({ ticketText: 'Nouveau texte', ticketChanged: false }));
     await settle(fixture);
-    expect(el.textContent).not.toContain('Le ticket a changé');
+    ctrl.expectOne({ method: 'GET', url: '/api/sessions/s1/ticket-change' }).flush({
+      issueKey: 'AUR-7', pending: false, changedAt: null, referenceKnown: true, diff: null, jiraText: null,
+      localAhead: false,
+    });
+    await settle(fixture);
+    expect(el.querySelector('#ticket-change-title')).toBeNull();
     expect(el.querySelector('[aria-label="Texte du ticket"]')?.textContent).toContain('Nouveau texte');
+  });
+
+  it('035 : « Je les intègre moi-même » retire le bandeau sans toucher au texte', async () => {
+    await open(story());
+    ctrl.expectOne({ method: 'POST', url: '/api/sessions/s1/ticket-change/check' }).flush(
+      { issueKey: 'AUR-7', pending: true, changedAt: '2026-12-18T10:00:00Z', referenceKnown: true,
+        diff: '--- Référence\n+++ Jira\n@@ -1 +1 @@\n-ancien\n+nouveau', jiraText: '# x', localAhead: false },
+    );
+    await settle(fixture);
+    button(el, 'Je les intègre moi-même')!.click();
+    await settle(fixture);
+    ctrl.expectOne({ method: 'POST', url: '/api/sessions/s1/ticket-change/integrate' }).flush({
+      issueKey: 'AUR-7', pending: false, changedAt: null, referenceKnown: true, diff: null, jiraText: null,
+      localAhead: false,
+    });
+    await settle(fixture);
+    ctrl.expectOne({ method: 'GET', url: '/api/sessions/s1' }).flush(story());
+    await settle(fixture);
+    expect(el.querySelector('#ticket-change-title')).toBeNull();
+    ctrl.expectNone('/api/sessions/s1/ticket-text');
+  });
+
+  it('035 : rédiger sur un ticket modifié demande confirmation', async () => {
+    await open(story());
+    ctrl.expectOne({ method: 'POST', url: '/api/sessions/s1/ticket-change/check' }).flush(
+      { issueKey: 'AUR-7', pending: true, changedAt: '2026-12-18T10:00:00Z', referenceKnown: true,
+        diff: '--- Référence\n+++ Jira\n@@ -1 +1 @@\n-ancien\n+nouveau', jiraText: '# x', localAhead: false },
+    );
+    await settle(fixture);
+    button(el, 'Rédiger la spécification')!.click();
+    await settle(fixture);
+    const dialog = document.querySelector('sw-ticket-change-confirm')!;
+    expect(dialog.textContent).toContain('Le ticket AUR-7 a changé dans Jira');
+    const labels = Array.from(dialog.querySelectorAll('button')).map((b) => b.textContent?.trim());
+    expect(labels).toEqual(['Annuler', 'Générer quand même', 'Voir les changements']);
+    (Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent?.includes('Voir'))!).click();
+    await settle(fixture);
+    expect(ensure).not.toHaveBeenCalled();
+    ctrl.expectNone('/api/sessions/s1/questioning');
   });
 
   it('028 : « Discuter avec l’IA » ouvre le panneau de l’agent sur la conversation de la story', async () => {
