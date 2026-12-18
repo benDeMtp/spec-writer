@@ -67,11 +67,11 @@ class AgentFeaturesTest {
         user.run(readyWithoutVersion.id(), ImplementationStatus.READY, false);
         List<ListFeatures.Feature> features = list.run("Claude Code", Project.DEFAULT_ID);
         assertThat(features).extracting(ListFeatures.Feature::id)
-                .containsExactlyInAnyOrder(ready.id(), readyWithoutVersion.id());
-        ListFeatures.Feature written = features.stream().filter(f -> f.id().equals(ready.id())).findFirst().orElseThrow();
+                .containsExactlyInAnyOrder(ready.id().toString(), readyWithoutVersion.id().toString());
+        ListFeatures.Feature written = features.stream().filter(f -> f.id().equals(ready.id().toString())).findFirst().orElseThrow();
         assertThat(written.latestVersion()).isEqualTo(1);
         assertThat(written.written()).isTrue();
-        ListFeatures.Feature unwritten = features.stream().filter(f -> f.id().equals(readyWithoutVersion.id()))
+        ListFeatures.Feature unwritten = features.stream().filter(f -> f.id().equals(readyWithoutVersion.id().toString()))
                 .findFirst().orElseThrow();
         assertThat(unwritten.latestVersion()).isZero();
         assertThat(unwritten.written()).isFalse();
@@ -372,7 +372,7 @@ class AgentFeaturesTest {
                 journal, null, null, null, scope);
         AgentChangeStatus scopedStatus = new AgentChangeStatus(w.sessions, w.clock, journal, null, null, scope);
         assertThat(scoped.run("Claude Code", Project.DEFAULT_ID)).extracting(ListFeatures.Feature::id)
-                .containsExactly(ready.id());
+                .containsExactly(ready.id().toString());
 
         w.jiraLabels.save(Project.DEFAULT_ID, fr.kawamind.domain.jira.JiraLabel.of("spec-writer"), T);
         assertThat(scoped.run("Claude Code", Project.DEFAULT_ID)).isEmpty();
@@ -387,7 +387,7 @@ class AgentFeaturesTest {
 
         w.ticketLabels.add(Project.DEFAULT_ID, "PROJ-9", "spec-writer");
         assertThat(scoped.run("Claude Code", Project.DEFAULT_ID)).extracting(ListFeatures.Feature::id)
-                .containsExactly(ready.id());
-        assertThat(scopedGet.run("Claude Code", ready.id()).id()).isEqualTo(ready.id());
+                .containsExactly(ready.id().toString());
+        assertThat(scopedGet.run("Claude Code", ready.id()).id()).isEqualTo(ready.id().toString());
     }
 }

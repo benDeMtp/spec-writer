@@ -92,6 +92,20 @@ class ImportJiraIssueAsIsTest {
         assertThat(w.tickets.findByIssueKey("PAY-7")).isEmpty();
     }
 
+    /** 034 (R5) : un agent importe un ticket dans le projet du ticket, pas dans le projet courant. */
+    @Test
+    void importDansLeProjetDonne() {
+        java.util.UUID other = java.util.UUID.randomUUID();
+        w.projects.save(fr.kawamind.domain.project.Project.create(other,
+                fr.kawamind.domain.project.ProjectName.of("Paiements"), null, null, w.clock.now()));
+        ImportJiraIssue.Imported r = importer.asIs("PAY-4", other);
+        assertThat(r.session().projectId()).isEqualTo(other);
+        assertThat(importer.asIs("PAY-4", other).session().id()).isEqualTo(r.session().id());
+        assertThatThrownBy(() -> importer.asIs("PAY-5", java.util.UUID.randomUUID()))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.code()).isEqualTo(fr.kawamind.domain.error.ErrorCode.PROJECT_NOT_FOUND));
+    }
+
     @Test
     void ticketDejaLieSansVersionRenvoieSaStory() {
         ImportJiraIssue.Imported first = importer.asIs("PAY-4");
