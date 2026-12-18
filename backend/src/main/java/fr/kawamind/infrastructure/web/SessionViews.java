@@ -207,7 +207,7 @@ final class SessionViews {
 
     /**
      * 026 : {@code ticketChanged} : le ticket d'une story encore sans version a changé dans Jira
-     * depuis l'import (R7) ; ignoré dès qu'une version existe.
+     * depuis l'import (R7) ; 035 : ou un ticket surveillé a changé depuis le dernier échange.
      */
     static SessionDetail detail(SessionSnapshot snapshot, int latestVersion, LinkedJiraTicket ticket,
             Implementation implementation, String lostJiraIssueKey, boolean ticketChanged) {
@@ -223,7 +223,7 @@ final class SessionViews {
                 q.treated().stream().map(SessionViews::question).toList(), warnings,
                 new RevisionView(snapshot.revision().removed(), snapshot.revision().added()),
                 ImplementationView.of(implementation), ticket == null ? lostJiraIssueKey : null, latestVersion > 0,
-                ticket == null ? null : ticket.importedText(), latestVersion == 0 && ticketChanged, s.nature().name());
+                ticket == null ? null : ticket.importedText(), ticketChanged, s.nature().name());
     }
 
     static QuestionView question(Question q) {

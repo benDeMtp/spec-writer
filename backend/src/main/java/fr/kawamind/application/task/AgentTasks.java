@@ -13,6 +13,7 @@ import fr.kawamind.domain.task.SpecTask;
 import fr.kawamind.domain.task.TaskProgress;
 import fr.kawamind.domain.task.TaskStatus;
 import fr.kawamind.domain.task.TaskTracking;
+import fr.kawamind.application.agent.AgentTicketReads;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -51,14 +52,30 @@ public class AgentTasks {
     /** {@code branch} : consigne de branche d'une sous-tâche, avec la clé de son parent (022) ; nulle sinon. */
     /** {@code message} : consigne d'une feature sans tâches, à travailler sur la story elle-même ; nul sinon. */
     public record NextAnswer(String outcome, TaskInfo task, Boolean resume, List<String> heldBy, String readProblem,
-            String branch, String message) {
+            String branch, String message, boolean ticketChanged, String jiraDiff) {
+
+        public NextAnswer(String outcome, TaskInfo task, Boolean resume, List<String> heldBy, String readProblem,
+                String branch, String message) {
+            this(outcome, task, resume, heldBy, readProblem, branch, message, false, null);
+        }
+
+        /** 035 (US3) : ticket modifié depuis la lecture de la connexion. */
+        NextAnswer with(AgentTicketReads.Change change) {
+            return new NextAnswer(outcome, task, resume, heldBy, readProblem, branch, message, change.changed(),
+                    change.jiraDiff());
+        }
     }
 
     /** Réponse de {@code start_task} et {@code complete_task}. */
     /** {@code branch} : consigne de branche, pour {@code start_task} seulement (022) ; nulle sinon. */
     /** {@code story} : ce qui est arrivé à la story de la feature (023) ; nul si elle n'est pas concernée. */
     public record TaskAnswer(TaskInfo task, String jiraSync, String message, Boolean alreadyDone, String branch,
-            StoryMove story) {
+            StoryMove story, boolean ticketChanged, String jiraDiff) {
+
+        public TaskAnswer(TaskInfo task, String jiraSync, String message, Boolean alreadyDone, String branch,
+                StoryMove story) {
+            this(task, jiraSync, message, alreadyDone, branch, story, false, null);
+        }
     }
 
     private final TaskDesk desk;
@@ -68,6 +85,8 @@ public class AgentTasks {
     private final AgentJournal journal;
     /** La story suit ses tâches (023, US4). */
     private final StoryFollow story;
+    /** 035 (US3) : lectures des tickets par connexion ; nulles, aucun refus. */
+    private AgentTicketReads reads;
 
     public AgentTasks(TaskDesk desk, TaskSync sync, TaskJira jira, AgentConnections connections, AgentJournal journal) {
         this(desk, sync, jira, connections, journal, new StoryFollow(desk, jira));
@@ -83,6 +102,12 @@ public class AgentTasks {
         this.journal = journal;
     }
 
+    /** 035 (US3) : {@code start_task} et {@code complete_task} exigent la relecture d'un ticket modifié. */
+    public AgentTasks withReads(AgentTicketReads agentReads) {
+        this.reads = agentReads;
+        return this;
+    }
+
     /** Tâches créées d'une feature, relues dans Jira (FR-009, FR-019) ; sans appel s'il n'y en a pas. */
     public FeatureTasks forFeature(UUID featureId, String connection) {
         boolean problem = desk.locks.with(featureId, () -> sync.refresh(featureId));
@@ -93,6 +118,7 @@ public class AgentTasks {
 
     public NextAnswer next(String agentName, String connection, UUID featureId) {
         Session session = feature(featureId, connection);
+        AgentTicketReads.Change change = reads == null ? AgentTicketReads.Change.NONE : reads.peek(connection, featureId);
         return desk.locks.with(featureId, () -> {
             boolean problem = sync.refresh(featureId);
             requireTracking(featureId);
@@ -102,7 +128,7 @@ public class AgentTasks {
                 NextAnswer none = new NextAnswer("NO_TASKS", null, null, null, problem ? "JIRA_UNREACHABLE" : null, null,
                         noTasks(featureId));
                 journal.recordTask(agentName, AgentOperation.NEXT_TASK, session.projectId(), featureId, null);
-                return none;
+                return none.with(change);
             }
             // 024 (US3) : une tâche hors périmètre n'est jamais proposée ; elle compte pour les préalables
             List<SpecTask> served = tasks.stream().filter(t -> desk.scope.task(featureId, t.jiraKey())).toList();
@@ -115,12 +141,13 @@ public class AgentTasks {
             };
             journal.recordTask(agentName, AgentOperation.NEXT_TASK, session.projectId(), featureId,
                     answer.task() == null ? null : answer.task().key());
-            return answer;
+            return answer.with(change);
         });
     }
 
     public TaskAnswer start(String agentName, String connection, UUID featureId, String key) {
         Session session = feature(featureId, connection);
+        requireRead(connection, featureId);
         Holder holder = new Holder(connection, agentName, desk.clock.now());
         TaskAnswer started = withBranch(desk.locks.with(featureId, () -> {
             sync.refresh(featureId);
@@ -160,6 +187,7 @@ public class AgentTasks {
 
     public TaskAnswer complete(String agentName, String connection, UUID featureId, String key, String report) {
         Session session = feature(featureId, connection);
+        requireRead(connection, featureId);
         if (report != null && report.strip().length() > SpecTask.MAX_REPORT) {
             throw new DomainException(ErrorCode.REPORT_TOO_LONG);
         }
@@ -339,5 +367,12 @@ public class AgentTasks {
                 read.types().get(t.id()), t.jiraStatusName(), read.parentKey(), t.position(), deps, t.status(),
                 t.holder() == null ? null : t.holder().agentName(), mine, t.isPending() ? "PENDING" : "OK", t.report(),
                 desk.scope.task(t.sessionId(), t.jiraKey()));
+    }
+
+    /** 035 (US3, FR-011) : refus {@code TICKET_CHANGED} tant que la connexion n'a pas relu le ticket. */
+    private void requireRead(String connection, UUID featureId) {
+        if (reads != null) {
+            reads.require(connection, featureId);
+        }
     }
 }

@@ -102,6 +102,11 @@ public enum ErrorCode {
     JIRA_CONFLICT(409, "Le ticket a été modifié dans Jira depuis votre dernière lecture.", ErrorAction.NONE),
     IMPORT_UNSTRUCTURABLE(502, "Le contenu du ticket n'a pas pu être structuré en spécification.", ErrorAction.RETRY),
     ALREADY_LINKED(409, "Cette session est déjà liée à un ticket Jira.", ErrorAction.NONE),
+    /** 035 : « Je les intègre moi-même » sans changement en attente. */
+    NO_TICKET_CHANGE(409, "Le ticket n'a pas changé dans Jira depuis le dernier échange.", ErrorAction.NONE),
+    /** 035 (R6) : un agent doit relire la feature avant de continuer. */
+    TICKET_CHANGED(409, "Le ticket a changé dans Jira depuis votre lecture : relisez la feature (get_feature) avant de "
+            + "continuer.", ErrorAction.NONE),
 
     // Tâches d'une spécification (015)
     NO_LINKED_TICKET(409, "Envoyez d'abord la spécification vers Jira : les tâches deviennent des sous-tâches de sa "

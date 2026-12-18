@@ -41,18 +41,24 @@ public class StorySummaries {
     RefreshImportedText refreshImportedText;
     @Inject
     ProjectSprints sprints;
+    @Inject
+    fr.kawamind.domain.port.TicketWatchRepository watches;
 
     public List<SessionViews.SessionSummary> all() {
         Map<UUID, LinkedJiraTicket> linked = tickets.all().stream()
                 .collect(Collectors.toMap(LinkedJiraTicket::sessionId, Function.identity()));
         Set<UUID> lost = lostLinks.sessions();
+        // 035 (R8) : changement surveillé en attente, quelle que soit la story liée
+        Set<UUID> watched = watches.all().stream().filter(fr.kawamind.domain.jira.TicketWatch::pending)
+                .map(fr.kawamind.domain.jira.TicketWatch::sessionId).collect(Collectors.toSet());
         Map<UUID, SprintSnapshot> bySprint = new HashMap<>();
         // 027 : la liste est déjà triée par dernière activité ; le ticket modifié n'est lu que pour une
         // story liée sans version (026), la seule à le signaler avant la poussée
         return manageSessions.list().stream().map(e -> {
             UUID id = e.session().id();
             LinkedJiraTicket ticket = linked.get(id);
-            boolean changed = ticket != null && e.latestVersion() == 0 && refreshImportedText.changed(id, ticket);
+            boolean changed = ticket != null && (watched.contains(id)
+                    || e.latestVersion() == 0 && refreshImportedText.changed(id, ticket));
             SessionViews.SessionSummary summary = SessionViews.summary(e, ticket, e.session().readable()
                     && e.latestVersion() > 0 ? prepareInterview.pending(id).orElse(null) : null, changed,
                     lost.contains(id));

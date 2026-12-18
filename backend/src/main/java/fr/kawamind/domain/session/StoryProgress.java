@@ -42,7 +42,8 @@ public record StoryProgress(StoryStage stage, NextAction nextAction) {
     /**
      * @param latestVersion numéro de la dernière version, 0 sans version
      * @param sync          état de synchronisation du lien Jira, nul si la story n'est pas liée
-     * @param ticketChanged ticket modifié dans Jira depuis l'import (story liée sans version, 026)
+     * @param ticketChanged ticket modifié dans Jira depuis l'import (story liée sans version, 026) ou
+     *                      depuis le dernier échange (035, surveillance)
      * @param linkLost      ticket lié supprimé dans Jira (024)
      */
     public static StoryProgress of(SessionState state, int latestVersion, SyncState sync, boolean ticketChanged,
@@ -59,7 +60,10 @@ public record StoryProgress(StoryStage stage, NextAction nextAction) {
         if (latestVersion == 0) {
             return unwritten(state, sync, ticketChanged);
         }
-        if (sync == SyncState.CONFLICT) {
+        if (ticketChanged && sync == SyncState.IN_SYNC) {
+            return new StoryProgress(StoryStage.TICKET_CHANGED, NextAction.REFRESH_TICKET);
+        }
+        if (ticketChanged || sync == SyncState.CONFLICT) {
             return new StoryProgress(StoryStage.JIRA_CONFLICT, NextAction.RESOLVE_CONFLICT);
         }
         if (sync == SyncState.LOCAL_AHEAD) {

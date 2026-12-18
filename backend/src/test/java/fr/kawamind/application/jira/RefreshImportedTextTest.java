@@ -59,6 +59,23 @@ class RefreshImportedTextTest {
                 JiraWorld.JIRA_T0, null, LinkedJiraTicket.SyncState.IN_SYNC))).isFalse();
     }
 
+    /** 035 (R3) : l'import et la reprise du texte posent la référence. */
+    @Test
+    void importEtReprisePosentLaReference() {
+        TicketReferences references = new TicketReferences(w.watches, w.markup, w.clock);
+        ImportJiraIssue importer = new ImportJiraIssue(w.tracker, w.jira, w.markup, w.llm, w.policy, w.sessions,
+                w.projects, w.versions, w.tickets, w.clock, w.ids).withReferences(references);
+        w.tracker.issues.put("PAY-5", new JiraIssue("PAY-5", "Virement", DESCRIPTION, JiraWorld.JIRA_T0));
+        UUID other = importer.asIs("PAY-5").session().id();
+        assertThat(w.watches.find(other).orElseThrow().referenceText())
+                .isEqualTo("# Virement\n\n" + DESCRIPTION.substring(5));
+
+        w.tracker.issues.put("PAY-5", new JiraIssue("PAY-5", "Virement", CHANGED,
+                JiraWorld.JIRA_T0.plus(Duration.ofHours(1))));
+        refresh.withReferences(references).run(other);
+        assertThat(w.watches.find(other).orElseThrow().referenceText()).endsWith(CHANGED.substring(5));
+    }
+
     @Test
     void repriseDuTexteDuTicket() {
         w.tracker.issues.put("PAY-4", new JiraIssue("PAY-4", "Paiement en ligne", CHANGED,

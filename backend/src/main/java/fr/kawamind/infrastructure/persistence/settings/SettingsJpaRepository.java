@@ -137,4 +137,19 @@ public class SettingsJpaRepository implements SettingsRepository {
         e.notifySourceUpdates = enabled;
         em.merge(e);
     }
+
+    @Override
+    @Transactional
+    public boolean ticketChangeNotificationsEnabled() {
+        AppSettingsEntity e = em.find(AppSettingsEntity.class, 1);
+        return e == null || e.notifyTicketChanges;
+    }
+
+    @Override
+    @Transactional
+    public void saveTicketChangeNotificationsEnabled(boolean enabled) {
+        AppSettingsEntity e = Optional.ofNullable(em.find(AppSettingsEntity.class, 1)).orElseGet(AppSettingsEntity::new);
+        e.notifyTicketChanges = enabled;
+        em.merge(e);
+    }
 }

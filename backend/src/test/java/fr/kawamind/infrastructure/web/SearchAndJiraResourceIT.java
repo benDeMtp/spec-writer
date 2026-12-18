@@ -227,25 +227,28 @@ class SearchAndJiraResourceIT {
                 .body("code", equalTo("JIRA_CONFLICT"))
                 .body("jiraDescriptionMarkdown", containsString("Modifié dans Jira"))
                 .body("localMarkdown", containsString("annulation"))
-                .body("jiraUpdated", equalTo("2026-10-30T10:00:00Z"));
+                .body("jiraUpdated", equalTo("2026-10-30T10:00:00Z"))
+                .body("referenceKnown", equalTo(true))
+                .body("jiraDiff", containsString("+Modifié dans Jira IT-MERGE"));
         api().get("/api/sessions/" + id).then().body("linkedTicket.syncState", equalTo("CONFLICT"));
         jira.verify(0, putRequestedFor(urlPathEqualTo("/rest/api/2/issue/" + key)));
 
-        // fusion par l'IA : proposition à valider, puis envoi sans conflit
-        String merge = api().body(Map.of("confirm", true, "versionNumber", 2, "conflictResolution", "AI_MERGE"))
-                .put("/api/sessions/" + id + "/jira").then().statusCode(202)
-                .body("proposed.origin", equalTo("CONFLICT_MERGE")).extract().path("proposalId");
-        api().post("/api/sessions/" + id + "/ai-edits/" + merge + "/accept").then().statusCode(201)
-                .body("number", equalTo(3)).body("origin", equalTo("CONFLICT_MERGE"));
+        // 035 : la fusion par l'IA n'existe plus ; « Je les intègre moi-même » avance la référence sans écrire
+        api().body(Map.of("confirm", true, "versionNumber", 2, "conflictResolution", "AI_MERGE"))
+                .put("/api/sessions/" + id + "/jira").then().statusCode(422).body("code", equalTo("VALIDATION_FAILED"));
+        api().body(Map.of("confirm", true, "versionNumber", 2, "conflictResolution", "INTEGRATE"))
+                .put("/api/sessions/" + id + "/jira").then().statusCode(200)
+                .body("syncState", equalTo("LOCAL_AHEAD"));
+        jira.verify(0, putRequestedFor(urlPathEqualTo("/rest/api/2/issue/" + key)));
 
         jira.stubFor(put(urlPathEqualTo("/rest/api/2/issue/" + key)).willReturn(aResponse().withStatus(204)));
-        api().body(Map.of("confirm", true, "versionNumber", 3)).put("/api/sessions/" + id + "/jira").then().statusCode(200)
+        api().body(Map.of("confirm", true, "versionNumber", 2)).put("/api/sessions/" + id + "/jira").then().statusCode(200)
                 .body("issueKey", equalTo(key))
                 .body("syncState", equalTo("IN_SYNC"))
-                .body("linkedVersionNumber", equalTo(3));
+                .body("linkedVersionNumber", equalTo(2));
         jira.verify(1, putRequestedFor(urlPathEqualTo("/rest/api/2/issue/" + key)));
         api().get("/api/sessions/" + id + "/versions").then()
-                .body("find { it.number == 3 }.pushedToJira", equalTo(true))
+                .body("find { it.number == 2 }.pushedToJira", equalTo(true))
                 .body("pushedToJira", hasItem(false));
     }
 }

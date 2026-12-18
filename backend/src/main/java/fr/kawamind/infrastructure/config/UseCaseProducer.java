@@ -2,6 +2,10 @@ package fr.kawamind.infrastructure.config;
 
 import fr.kawamind.application.agent.AgentChangeStatus;
 import fr.kawamind.application.agent.AgentFeatures;
+import fr.kawamind.application.jira.TicketReferences;
+import fr.kawamind.application.jira.WatchTickets;
+import fr.kawamind.domain.port.AgentFeatureReads;
+import fr.kawamind.domain.port.TicketWatchRepository;
 import fr.kawamind.application.agent.AgentJournal;
 import fr.kawamind.application.agent.FeatureKnowledge;
 import fr.kawamind.application.agent.GetFeature;
@@ -310,8 +314,17 @@ public class UseCaseProducer {
     @Produces
     @ApplicationScoped
     AgentTasks agentTasks(TaskDesk desk, TaskSync sync, TaskJira jira, AgentConnections connections,
-            AgentJournal journal) {
-        return new AgentTasks(desk, sync, jira, connections, journal);
+            AgentJournal journal, fr.kawamind.application.agent.AgentTicketReads reads) {
+        return new AgentTasks(desk, sync, jira, connections, journal).withReads(reads);
+    }
+
+    /** 035 (R6) : lectures des tickets par connexion d'agent. */
+    @Produces
+    @ApplicationScoped
+    fr.kawamind.application.agent.AgentTicketReads agentTicketReads(AgentFeatureReads reads,
+            TicketWatchRepository watches, LinkedTicketRepository tickets, WatchTickets watch, TextDiff diff,
+            ClockPort clock) {
+        return new fr.kawamind.application.agent.AgentTicketReads(reads, watches, tickets, watch, diff, clock);
     }
 
     @Produces
@@ -949,10 +962,11 @@ public class UseCaseProducer {
     GetFeature getFeature(SessionRepository sessions, SpecificationRepository versions, LinkedTicketRepository tickets,
             ProjectRepository projects, KnowledgeIndex index, AgentJournal journal, AgentTasks agentTasks,
             TicketLinkRepository ticketLinks, JiraScope scope, fr.kawamind.domain.port.ProjectSprints projectSprints,
-            ReconcileStoryStatuses statuses, AgentFeatures agentFeatures, GetJiraIssue jiraIssues) {
+            ReconcileStoryStatuses statuses, AgentFeatures agentFeatures, GetJiraIssue jiraIssues,
+            fr.kawamind.application.agent.AgentTicketReads reads) {
         return new GetFeature(sessions, versions, tickets, new FeatureKnowledge(projects, index), journal, agentTasks,
                 index, ticketLinks, scope).withSprints(projectSprints).withStatuses(statuses)
-                .withTickets(agentFeatures, jiraIssues);
+                .withTickets(agentFeatures, jiraIssues).withReads(reads);
     }
 
     @Produces
@@ -1003,9 +1017,28 @@ public class UseCaseProducer {
     ImportJiraIssue importJiraIssue(IssueTracker tracker, JiraAccess jira, WikiMarkup markup, LlmClient llm,
             ConsentPolicy consent, SessionRepository sessions, ProjectRepository projects, SpecificationRepository versions,
             LinkedTicketRepository tickets, ClockPort clock, IdGenerator ids, @Drafting SessionKnowledge knowledge,
-            JiraLabelling labelling, TechnicalIssueTypesRepository technicalTypes, ReconcileStoryStatuses statuses) {
+            JiraLabelling labelling, TechnicalIssueTypesRepository technicalTypes, ReconcileStoryStatuses statuses,
+            TicketReferences references) {
         return new ImportJiraIssue(tracker, jira, markup, llm, consent, sessions, projects, versions, tickets, clock,
-                ids, knowledge, labelling, technicalTypes).withLinked(statuses::refresh);
+                ids, knowledge, labelling, technicalTypes).withLinked(statuses::refresh).withReferences(references);
+    }
+
+    /** 035 (R3) : texte de référence des tickets liés. */
+    @Produces
+    @ApplicationScoped
+    TicketReferences ticketReferences(TicketWatchRepository watches, WikiMarkup markup, ClockPort clock) {
+        return new TicketReferences(watches, markup, clock);
+    }
+
+    /** 035 (R4, R5) : surveillance des tickets en travail, événement publié sur le flux de la 017. */
+    @Produces
+    @ApplicationScoped
+    WatchTickets watchTickets(LinkedTicketRepository tickets, TicketWatchRepository watches,
+            SessionRepository sessions, SpecificationRepository versions, TaskRepository tasks,
+            AgentFeatureReads reads, IssueTracker tracker, JiraAccess jira, TicketReferences references,
+            TextDiff diff, AppEvents events, ClockPort clock, IdGenerator ids) {
+        return new WatchTickets(tickets, watches, sessions, versions, tasks, reads, tracker, jira, references, diff,
+                events::publish, clock, ids);
     }
 
     /** 026 (R7) : ticket modifié depuis l'import d'une story non rédigée, et reprise de son texte. */
@@ -1013,8 +1046,9 @@ public class UseCaseProducer {
     @ApplicationScoped
     RefreshImportedText refreshImportedText(IssueTracker tracker, JiraAccess jira, WikiMarkup markup,
             SessionRepository sessions, SpecificationRepository versions, LinkedTicketRepository tickets,
-            KnowledgeIndex index, ClockPort clock) {
-        return new RefreshImportedText(tracker, jira, markup, sessions, versions, tickets, index, clock);
+            KnowledgeIndex index, ClockPort clock, TicketReferences references) {
+        return new RefreshImportedText(tracker, jira, markup, sessions, versions, tickets, index, clock)
+                .withReferences(references);
     }
 
     @Produces
@@ -1022,9 +1056,9 @@ public class UseCaseProducer {
     PushToJira pushToJira(IssueTracker tracker, JiraAccess jira, WikiMarkup markup, LlmClient llm, ConsentPolicy consent,
             SessionRepository sessions, SpecificationRepository versions, LinkedTicketRepository tickets,
             ProposalStore proposals, ClockPort clock, IdGenerator ids, SessionKnowledge knowledge,
-            OperationRegistry operations, PerimeterRepository perimeters) {
+            OperationRegistry operations, PerimeterRepository perimeters, TicketReferences references, TextDiff diff) {
         return new PushToJira(tracker, jira, markup, llm, consent, sessions, versions, tickets, proposals, clock, ids,
-                knowledge, operations, perimeters);
+                knowledge, operations, perimeters).withReferences(references).withDiff(diff);
     }
 
     @Produces
@@ -1038,9 +1072,10 @@ public class UseCaseProducer {
     @ApplicationScoped
     CreateJiraTicket createJiraTicket(IssueTracker tracker, JiraAccess jira, WikiMarkup markup,
             SpecificationRepository versions, LinkedTicketRepository tickets, ClockPort clock,
-            SessionRelationRepository relations, JiraLabelling labelling, ReconcileStoryStatuses statuses) {
+            SessionRelationRepository relations, JiraLabelling labelling, ReconcileStoryStatuses statuses,
+            TicketReferences references) {
         return new CreateJiraTicket(tracker, jira, markup, versions, tickets, clock, relations, labelling)
-                .withLinked(statuses::refresh);
+                .withLinked(statuses::refresh).withReferences(references);
     }
 
     // ---------- Fiche générale et connaissance du projet (US2 de 002) ----------

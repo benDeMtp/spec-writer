@@ -72,6 +72,8 @@ public class SessionResource {
     @Inject
     fr.kawamind.domain.port.LostJiraLinks lostLinks;
     @Inject
+    fr.kawamind.domain.port.TicketWatchRepository watches;
+    @Inject
     StartSession startSession;
 
     @Inject
@@ -162,7 +164,10 @@ public class SessionResource {
         LinkedJiraTicket ticket = ticket(sessionId);
         int latest = versions.lastNumber(sessionId);
         // 026 (R7) : ticket d'une story non rédigée modifié dans Jira depuis l'import
-        boolean changed = latest == 0 && refreshImportedText.changed(sessionId, ticket);
+        boolean changed = latest == 0 && refreshImportedText.changed(sessionId, ticket)
+                // 035 : ticket surveillé modifié depuis le dernier échange
+                || ticket != null && watches.find(sessionId).filter(w -> w.issueKey().equals(ticket.issueKey()))
+                        .map(fr.kawamind.domain.jira.TicketWatch::pending).orElse(false);
         return SessionViews.detail(new SessionSnapshot(session, sessions.questionnaire(sessionId).orElseThrow(), List.of()),
                 latest, ticket, implementation(sessionId), lostLinks.find(sessionId).orElse(null), changed)
                 .withImplementation(SessionViews.ImplementationView.of(implementation(sessionId),

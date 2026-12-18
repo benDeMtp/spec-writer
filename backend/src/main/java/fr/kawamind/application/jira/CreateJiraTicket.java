@@ -32,6 +32,8 @@ import java.util.UUID;
 public class CreateJiraTicket {
 
     private java.util.function.Consumer<java.util.UUID> onLinked;
+    /** 035 : référence du ticket posée à chaque échange ; nul : non tenue. */
+    private TicketReferences references;
 
     static final String RELATES = "Relates";
     static final SessionRelationRepository NO_RELATIONS = new SessionRelationRepository() {
@@ -145,6 +147,7 @@ public class CreateJiraTicket {
                 ConflictDetector.hash(written == null ? wiki : written.description()), now, now,
                 LinkedJiraTicket.SyncState.IN_SYNC);
         tickets.save(ticket);
+        exchanged(sessionId, written, ticket.issueUrl());
         linked(ticket.sessionId());
         String storyKey = created.key();
         relations.find(sessionId).filter(r -> r.link() != SessionRelation.Link.LINKED)
@@ -185,6 +188,18 @@ public class CreateJiraTicket {
     }
 
     /** 033 (FR-012) : la story liée prend le statut de son ticket ; appelé une fois le lien enregistré. */
+    /** 035 (R3) : l'échange pose le texte de référence du ticket. */
+    public CreateJiraTicket withReferences(TicketReferences ticketReferences) {
+        this.references = ticketReferences;
+        return this;
+    }
+
+    private void exchanged(java.util.UUID sessionId, fr.kawamind.domain.jira.JiraIssue issue, String issueUrl) {
+        if (references != null && issue != null) {
+            references.exchanged(sessionId, issue, issueUrl);
+        }
+    }
+
     public CreateJiraTicket withLinked(java.util.function.Consumer<java.util.UUID> onLinked) {
         this.onLinked = onLinked;
         return this;

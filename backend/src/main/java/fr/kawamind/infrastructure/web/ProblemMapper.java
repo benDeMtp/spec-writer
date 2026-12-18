@@ -1,6 +1,7 @@
 package fr.kawamind.infrastructure.web;
 
 import fr.kawamind.domain.error.DomainException;
+import fr.kawamind.domain.error.ErrorAction;
 import fr.kawamind.domain.error.ErrorCode;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.NotSupportedException;
@@ -20,6 +21,18 @@ public class ProblemMapper {
     @ServerExceptionMapper
     public Response domain(DomainException e) {
         return respond(Problem.of(e.code(), e.userMessage()));
+    }
+
+    /** 035 (contracts/agent-api.md) : le refus porte la clé et le diff depuis la lecture de l'agent. */
+    public record TicketChangedProblem(String type, String title, int status, String code, String userMessage,
+            ErrorAction action, String issueKey, String jiraDiff) {
+    }
+
+    @ServerExceptionMapper
+    public Response ticketChanged(fr.kawamind.domain.error.TicketChangedException e) {
+        Problem p = Problem.of(e.code(), e.userMessage());
+        return Response.status(p.status()).type(Problem.MEDIA_TYPE).entity(new TicketChangedProblem(p.type(), p.title(),
+                p.status(), p.code(), p.userMessage(), p.action(), e.issueKey(), e.jiraDiff())).build();
     }
 
     /** Erreurs du runtime Copilot (research.md R3) : sans leur message, qui peut citer la requête. */

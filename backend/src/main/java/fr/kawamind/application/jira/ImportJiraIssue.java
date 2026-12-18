@@ -44,6 +44,8 @@ import java.util.Optional;
 public class ImportJiraIssue {
 
     private java.util.function.Consumer<java.util.UUID> onLinked;
+    /** 035 : référence du ticket posée à chaque échange ; nul : non tenue. */
+    private TicketReferences references;
 
     /**
      * {@code existing} : le ticket était déjà lié ; c'est sa spécification, rien n'est importé (011, US4).
@@ -151,6 +153,7 @@ public class ImportJiraIssue {
                 issue.updated(), ConflictDetector.hash(issue.description()), kept, clock.now());
         sessions.save(session, Questionnaire.empty());
         tickets.save(ticket);
+        exchanged(session.id(), issue, ticket.issueUrl());
         linked(ticket.sessionId());
         String labelWarning = labelling == null ? null
                 : labelling.tag(project.id(), target.endpoint(), issue.key(), null);
@@ -185,6 +188,7 @@ public class ImportJiraIssue {
         sessions.save(session, Questionnaire.empty());
         versions.save(version);
         tickets.save(ticket);
+        exchanged(session.id(), issue, ticket.issueUrl());
         linked(ticket.sessionId());
         // 024 (US1) : la story reprise reçoit le label de reconnaissance
         String labelWarning = labelling == null ? null
@@ -229,6 +233,18 @@ public class ImportJiraIssue {
     }
 
     /** 033 (FR-012) : la story liée prend le statut de son ticket ; appelé une fois le lien enregistré. */
+    /** 035 (R3) : l'échange pose le texte de référence du ticket. */
+    public ImportJiraIssue withReferences(TicketReferences ticketReferences) {
+        this.references = ticketReferences;
+        return this;
+    }
+
+    private void exchanged(java.util.UUID sessionId, fr.kawamind.domain.jira.JiraIssue issue, String issueUrl) {
+        if (references != null && issue != null) {
+            references.exchanged(sessionId, issue, issueUrl);
+        }
+    }
+
     public ImportJiraIssue withLinked(java.util.function.Consumer<java.util.UUID> onLinked) {
         this.onLinked = onLinked;
         return this;
