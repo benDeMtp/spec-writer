@@ -151,7 +151,7 @@ test.describe.serial('US6 recherche et modification assistée', () => {
     await expect(page).toHaveURL(new RegExp(`${sessionUrl}/versions/2$`));
   });
 
-  test('V13 : un ticket modifié dans Jira est signalé, et la fusion par l’IA est envoyée', async () => {
+  test('V13 : un ticket modifié dans Jira est signalé par son diff, puis intégré par l’utilisateur (035)', async () => {
     await stub({
       request: { method: 'GET', urlPath: ISSUE },
       response: {
@@ -178,28 +178,28 @@ test.describe.serial('US6 recherche et modification assistée', () => {
     await preview.getByRole('button', { name: 'Envoyer vers Jira' }).click();
 
     const conflict = page.getByRole('dialog', { name: 'Le ticket a été modifié dans Jira' });
-    await expect(conflict.getByRole('region', { name: 'Version Jira' })).toContainText('badge à l’accueil');
+    await expect(conflict.getByRole('region', { name: 'Ce qui a changé dans Jira' })).toContainText('badge à l’accueil');
+    await conflict.getByText('Votre version', { exact: true }).click();
     await expect(conflict.getByRole('region', { name: 'Votre version' })).toContainText('annulation');
-    for (const choice of ['Écraser avec ma version', 'Reprendre la version Jira', "Fusionner avec l'IA"]) {
+    for (const choice of ['Écraser avec ma version', 'Reprendre la version Jira', 'Je les intègre moi-même']) {
       await expect(conflict.getByRole('button', { name: choice })).toBeVisible();
     }
+    await expect(conflict.getByRole('button', { name: "Fusionner avec l'IA" })).toHaveCount(0);
     await dialogOpen();
     await expectNoA11yViolations(page);
     expect(await puts()).toBe(0);
     await expect(page.getByText('Liée au ticket')).toContainText('en conflit avec Jira');
 
-    await conflict.getByRole('button', { name: "Fusionner avec l'IA" }).click();
-    await expect(page.getByRole('heading', { name: 'Proposition de l’IA' })).toBeVisible();
-    await page.getByRole('button', { name: 'Appliquer' }).click();
-    // 028 : le panneau de l'agent resté ouvert garde ?discussion=1
-    await expect(page).toHaveURL(new RegExp(`${sessionUrl}/versions/3(\\?discussion=1)?$`));
-    await expect(page.getByRole('heading', { level: 1, name: 'Réservation du parking visiteurs fusionnée' })).toBeVisible();
+    await conflict.getByRole('button', { name: 'Je les intègre moi-même' }).click();
+    await expect(page.getByText('Changements de Jira notés comme vus')).toBeVisible();
+    await expect(page.getByText('Liée au ticket')).toContainText('modifications à envoyer');
+    expect(await puts()).toBe(0);
 
     await stub({ request: { method: 'PUT', urlPath: ISSUE }, response: { status: 204 } });
     await (await specAction(page, 'Envoyer vers Jira')).click();
-    await page.getByRole('dialog', { name: 'Envoyer la version 3 vers Jira ?' })
+    await page.getByRole('dialog', { name: 'Envoyer la version 2 vers Jira ?' })
       .getByRole('button', { name: 'Envoyer vers Jira' }).click();
-    await expect(page.getByText('Version 3 envoyée vers PROJ-102.')).toBeVisible();
+    await expect(page.getByText('Version 2 envoyée vers PROJ-102.')).toBeVisible();
     await expect(page.getByText('Liée au ticket')).toContainText('à jour avec Jira');
     expect(await puts()).toBe(1);
   });

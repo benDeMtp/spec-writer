@@ -60,6 +60,17 @@ class CreateJiraTicketTest {
         assertThat(w.tickets.findBySession(session.id())).contains(t);
     }
 
+    /** 035 (R3) : le ticket créé, relu, devient la référence de la surveillance. */
+    @Test
+    void laCreationPoseLaReference() {
+        create.withReferences(new TicketReferences(w.watches, w.markup, w.clock));
+        LinkedJiraTicket t = create.run(session.id(), 1, true, "10001", Map.of("customfield_1", "2"));
+        fr.kawamind.domain.jira.TicketWatch ref = w.watches.find(session.id()).orElseThrow();
+        assertThat(ref.issueKey()).isEqualTo(t.issueKey());
+        assertThat(ref.referenceText()).startsWith("# ").contains(markdown.lines().skip(2).findFirst().orElse(""));
+        assertThat(ref.pending()).isFalse();
+    }
+
     @Test
     void apercuStoryParDefautTitreDescriptionEtChampsAFournir() {
         PreviewJiraTicket.Preview p = preview.run(session.id(), 1, null);

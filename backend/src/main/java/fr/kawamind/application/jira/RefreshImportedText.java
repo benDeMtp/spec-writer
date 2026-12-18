@@ -37,6 +37,8 @@ public class RefreshImportedText {
     private final LinkedTicketRepository tickets;
     private final KnowledgeIndex index;
     private final ClockPort clock;
+    /** 035 : référence du ticket posée à chaque échange ; nul : non tenue. */
+    private TicketReferences references;
 
     public RefreshImportedText(IssueTracker tracker, JiraAccess jira, WikiMarkup markup, SessionRepository sessions,
             SpecificationRepository versions, LinkedTicketRepository tickets, KnowledgeIndex index, ClockPort clock) {
@@ -86,6 +88,19 @@ public class RefreshImportedText {
                 kept);
         sessions.save(updated, sessions.questionnaire(sessionId).orElse(Questionnaire.empty()));
         tickets.save(refreshed);
+        exchanged(sessionId, issue, ticket.issueUrl());
         return new Refreshed(updated, refreshed);
+    }
+
+    /** 035 (R3) : l'échange pose le texte de référence du ticket. */
+    public RefreshImportedText withReferences(TicketReferences ticketReferences) {
+        this.references = ticketReferences;
+        return this;
+    }
+
+    private void exchanged(java.util.UUID sessionId, fr.kawamind.domain.jira.JiraIssue issue, String issueUrl) {
+        if (references != null && issue != null) {
+            references.exchanged(sessionId, issue, issueUrl);
+        }
     }
 }

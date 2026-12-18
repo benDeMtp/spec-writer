@@ -136,13 +136,19 @@ describe('QuestionnairePage : statut d’une story pas encore rédigée (032)', 
 
   it('« implémentée » verrouille la rédaction et la reprise du ticket, puis s’annonce', async () => {
     await open(story());
+    // 035 : le ticket lié est relu à l'ouverture ; changé, le bandeau propose de le reprendre
+    ctrl.expectOne({ method: 'POST', url: '/api/sessions/s1/ticket-change/check' }).flush(
+      { issueKey: 'AUR-7', pending: true, changedAt: '2026-12-18T10:00:00Z', referenceKnown: true,
+        diff: '--- Référence\n+++ Jira\n@@ -1 +1 @@\n-ancien\n+nouveau', jiraText: '# x', localAhead: false },
+    );
+    await settle(fixture);
     expect(button(el, 'Rédiger la spécification')!.disabled).toBe(false);
-    expect(button(el, 'Reprendre le texte du ticket')!.disabled).toBe(false);
+    expect(button(el, 'Reprendre le texte Jira')!.disabled).toBe(false);
     await choose('Implémentée');
     ctrl.expectOne({ method: 'PUT', url: '/api/sessions/s1/status' }).flush(IMPLEMENTED);
     await settle(fixture);
     expect(button(el, 'Rédiger la spécification')!.disabled).toBe(true);
-    expect(button(el, 'Reprendre le texte du ticket')!.disabled).toBe(true);
+    expect(button(el, 'Reprendre le texte Jira')!.disabled).toBe(true);
     expect(el.querySelector('#locked-reason')?.textContent).toMatch(/Implémentée le 2 \S+ 2026/);
     expect(el.querySelector('.status-announce')?.textContent).toContain('Statut : Implémentée.');
     // 028 : la conversation reste ouverte

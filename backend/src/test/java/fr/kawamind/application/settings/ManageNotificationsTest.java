@@ -17,4 +17,16 @@ class ManageNotificationsTest {
         assertThat(settings.notificationsEnabled()).isTrue();
         assertThat(manage.save(false).sourceUpdates()).isFalse();
     }
+
+    @Test
+    void ticketsModifiesActivesParDefautEtReglesAPart() {
+        ManageNotifications manage = new ManageNotifications(new InMemorySettings());
+        assertThat(manage.get().ticketChanges()).isTrue();
+        ManageNotifications.View v = manage.save(null, false);
+        assertThat(v.ticketChanges()).isFalse();
+        assertThat(v.sourceUpdates()).isFalse();
+        v = manage.save(true, null);
+        assertThat(v.sourceUpdates()).isTrue();
+        assertThat(v.ticketChanges()).isFalse();
+    }
 }

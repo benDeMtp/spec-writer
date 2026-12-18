@@ -171,6 +171,37 @@ describe('SpecificationPage, connaissance du projet (T116)', () => {
     expect(text(el.querySelector('sw-story-nature')!)).toContain('Nature : Technique');
   });
 
+  it('035 : ticket lié modifié dans Jira : bandeau avec le diff, « Je les intègre moi-même »', async () => {
+    const linked = {
+      ...SESSION,
+      jiraKey: 'AUR-7',
+      linkedTicket: { issueKey: 'AUR-7', issueUrl: 'u', syncState: 'IN_SYNC', linkedVersionNumber: 1 },
+    } as SessionDetail;
+    await open(linked, [{ number: 1 }]);
+    ctrl.expectOne({ method: 'POST', url: '/api/sessions/s1/ticket-change/check' }).flush({
+      issueKey: 'AUR-7', pending: true, changedAt: '2026-12-18T10:00:00Z', referenceKnown: true,
+      diff: '--- Référence\n+++ Jira\n@@ -1 +1 @@\n-ancien\n+nouvelle règle', jiraText: '# x', localAhead: false,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+    expect(text(el.querySelector('#ticket-change-title')!)).toContain('Le ticket AUR-7 a changé dans Jira');
+    expect(text(el.querySelector('sw-unified-diff')!)).toContain('nouvelle règle');
+    const integrate = Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.includes('Je les intègre'))!;
+    expect(Array.from(el.querySelectorAll('sw-ticket-change-banner button')).map((b) => b.textContent?.trim()))
+      .toContain('Reprendre la version Jira');
+    integrate.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    ctrl.expectOne({ method: 'POST', url: '/api/sessions/s1/ticket-change/integrate' }).flush({
+      issueKey: 'AUR-7', pending: false, changedAt: null, referenceKnown: true, diff: null, jiraText: null,
+      localAhead: false,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    ctrl.expectOne('/api/sessions/s1').flush(linked);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+    expect(el.querySelector('#ticket-change-title')).toBeNull();
+  });
+
   it('dit que la story liée a été supprimée dans Jira (024)', async () => {
     await open({ ...SESSION, lostJiraIssueKey: 'AUR-12' } as SessionDetail, [{ number: 1 }]);
     const lost = el.querySelector('.ticket.lost')!;

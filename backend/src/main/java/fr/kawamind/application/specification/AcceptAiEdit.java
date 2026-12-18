@@ -79,9 +79,7 @@ public class AcceptAiEdit {
         }
         Questionnaire questionnaire = sessions.questionnaire(sessionId).orElseGet(Questionnaire::empty);
         sessions.save(session.generated(clock.now()), questionnaire);
-        tickets.findBySession(sessionId).ifPresent(t -> tickets.save(p.origin() == VersionOrigin.CONFLICT_MERGE
-                ? t.merged(p.jiraUpdated(), p.jiraDescriptionHash())
-                : t.localAhead()));
+        tickets.findBySession(sessionId).ifPresent(t -> tickets.save(t.localAhead()));
         return version;
     }
 }

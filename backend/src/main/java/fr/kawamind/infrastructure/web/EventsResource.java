@@ -1,6 +1,7 @@
 package fr.kawamind.infrastructure.web;
 
 import fr.kawamind.domain.sync.SourceUpdated;
+import fr.kawamind.domain.sync.TicketChanged;
 import fr.kawamind.infrastructure.events.SourceUpdates;
 import io.smallrye.mutiny.Multi;
 import jakarta.inject.Inject;
@@ -25,6 +26,7 @@ import org.jboss.resteasy.reactive.RestStreamElementType;
 public class EventsResource {
 
     static final String SOURCE_UPDATED = "source-updated";
+    static final String TICKET_CHANGED = "ticket-changed";
     static final Duration KEEP_ALIVE = Duration.ofSeconds(25);
 
     @Inject
@@ -43,9 +45,23 @@ public class EventsResource {
                 Multi.createBy().merging().streams(live, keepAlive));
     }
 
-    private OutboundSseEvent event(Sse sse, SourceUpdated e) {
-        return sse.newEventBuilder().id(e.id().toString()).name(SOURCE_UPDATED)
-                .mediaType(MediaType.APPLICATION_JSON_TYPE).data(Map.class, payload(e)).build();
+    private OutboundSseEvent event(Sse sse, Object e) {
+        String name = e instanceof TicketChanged ? TICKET_CHANGED : SOURCE_UPDATED;
+        Map<String, Object> body = e instanceof TicketChanged t ? payload(t) : payload((SourceUpdated) e);
+        return sse.newEventBuilder().id(SourceUpdates.id(e)).name(name)
+                .mediaType(MediaType.APPLICATION_JSON_TYPE).data(Map.class, body).build();
+    }
+
+    /** 035 (R5) : jamais le texte du ticket. */
+    private static Map<String, Object> payload(TicketChanged e) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("id", e.id());
+        body.put("projectId", e.projectId());
+        body.put("sessionId", e.sessionId());
+        body.put("issueKey", e.issueKey());
+        body.put("title", e.title());
+        body.put("at", e.at().toString());
+        return body;
     }
 
     private static Map<String, Object> payload(SourceUpdated e) {

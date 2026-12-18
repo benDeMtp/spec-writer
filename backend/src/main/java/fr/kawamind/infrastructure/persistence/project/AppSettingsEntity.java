@@ -32,4 +32,8 @@ public class AppSettingsEntity {
 
     @Column(name = "notify_source_updates")
     public boolean notifySourceUpdates;
+
+    /** 035 : activée par défaut, comme la colonne. */
+    @Column(name = "notify_ticket_changes")
+    public boolean notifyTicketChanges = true;
 }

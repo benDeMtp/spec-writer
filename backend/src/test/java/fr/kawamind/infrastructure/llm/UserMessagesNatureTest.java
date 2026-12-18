@@ -16,14 +16,12 @@ class UserMessagesNatureTest {
     static final String FUNCTIONAL = "<nature-story>FUNCTIONAL</nature-story>\n";
 
     @Test
-    void lesCinqRedactionsPortentLaNatureEnTete() {
+    void lesQuatreRedactionsPortentLaNatureEnTete() {
         ProjectKnowledge k = ProjectKnowledge.EMPTY;
         assertThat(UserMessages.generation("Migrer", Language.FR, List.of(), "", k, StoryNature.TECHNICAL))
                 .startsWith(TECHNICAL);
         assertThat(UserMessages.edit("Migrer", Language.FR, List.of(), "# Spec", "Retire", "", k,
                 StoryNature.TECHNICAL)).startsWith(TECHNICAL);
-        assertThat(UserMessages.merge("Migrer", Language.FR, List.of(), "# A", "# B", "", k, StoryNature.TECHNICAL))
-                .startsWith(TECHNICAL);
         assertThat(UserMessages.structure("Ticket", Language.FR, "", k, StoryNature.TECHNICAL)).startsWith(TECHNICAL);
         ConversationLlm.ReviseRequest revise = new ConversationLlm.ReviseRequest(Language.FR, "Migrer", List.of(),
                 "# Spec", k, "", List.of(), List.of(), "", null, StoryNature.TECHNICAL);

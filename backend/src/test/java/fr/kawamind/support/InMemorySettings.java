@@ -59,6 +59,18 @@ public class InMemorySettings implements SettingsRepository {
 
     private boolean notifications;
 
+    private boolean ticketChangeNotifications = true;
+
+    @Override
+    public boolean ticketChangeNotificationsEnabled() {
+        return ticketChangeNotifications;
+    }
+
+    @Override
+    public void saveTicketChangeNotificationsEnabled(boolean enabled) {
+        ticketChangeNotifications = enabled;
+    }
+
     @Override
     public boolean notificationsEnabled() {
         return notifications;

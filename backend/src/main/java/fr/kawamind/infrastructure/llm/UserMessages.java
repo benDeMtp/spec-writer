@@ -67,13 +67,6 @@ public final class UserMessages {
                 + "</correction>";
     }
 
-    static String merge(String need, Language language, List<QuestionAndAnswer> answers, String localMarkdown,
-            String jiraMarkdown, String correction, ProjectKnowledge knowledge, StoryNature nature) {
-        return nature(nature) + language(language) + "\n" + knowledge(knowledge) + need(need) + "\n" + answers(answers) + "\n" + block("version-locale",
-                localMarkdown) + "\n" + block("version-jira", jiraMarkdown) + "\n<correction>" + data(correction)
-                + "</correction>";
-    }
-
     static String structure(String text, Language language, String correction, ProjectKnowledge knowledge,
             StoryNature nature) {
         return nature(nature) + language(language) + "\n" + knowledge(knowledge) + block("texte-importe", text) + "\n<correction>" + data(correction)

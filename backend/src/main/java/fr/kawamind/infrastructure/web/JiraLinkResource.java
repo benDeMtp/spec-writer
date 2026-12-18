@@ -34,20 +34,18 @@ import java.util.Map;
 @Produces(MediaType.APPLICATION_JSON)
 public class JiraLinkResource {
 
-    @Inject
-    SourceLinks sourceLinks;
-
     public record PushRequest(Boolean confirm, Integer versionNumber, String conflictResolution) {
     }
 
     /** 409 : erreur au format Problem, avec les deux versions à départager. */
     public record ConflictProblem(String type, String title, int status, String code, String userMessage,
-            ErrorAction action, String jiraDescriptionMarkdown, String localMarkdown, Instant jiraUpdated) {
+            ErrorAction action, String jiraDescriptionMarkdown, String localMarkdown, Instant jiraUpdated,
+            String jiraDiff, boolean referenceKnown) {
 
         static ConflictProblem of(PushToJira.Conflict c) {
             Problem p = Problem.of(ErrorCode.JIRA_CONFLICT);
             return new ConflictProblem(p.type(), p.title(), p.status(), p.code(), p.userMessage(), p.action(),
-                    c.jiraDescriptionMarkdown(), c.localMarkdown(), c.jiraUpdated());
+                    c.jiraDescriptionMarkdown(), c.localMarkdown(), c.jiraUpdated(), c.jiraDiff(), c.referenceKnown());
         }
     }
 
@@ -110,8 +108,8 @@ public class JiraLinkResource {
     }
 
     /**
-     * 200 et le ticket lié après un envoi ou une reprise de la version Jira ; 202 et la proposition
-     * de fusion pour {@code AI_MERGE} ; 409 en cas de conflit.
+     * 200 et le ticket lié après un envoi, une reprise de la version Jira ou {@code INTEGRATE} ; 409 en
+     * cas de conflit, avec le diff Jira depuis la référence (035).
      */
     @PUT
     @Consumes(MediaType.APPLICATION_JSON)
@@ -124,7 +122,7 @@ public class JiraLinkResource {
         return switch (outcome) {
             case PushToJira.Pushed p -> Response.ok(SessionViews.ticket(p.ticket())).build();
             case PushToJira.TakenFromJira t -> Response.ok(SessionViews.ticket(t.ticket())).build();
-            case PushToJira.MergeProposed m -> Response.accepted(sourceLinks.complete(SessionViews.proposal(m.proposal()))).build();
+            case PushToJira.Integrated i -> Response.ok(SessionViews.ticket(i.ticket())).build();
             case PushToJira.Conflict c -> Response.status(Response.Status.CONFLICT).type(Problem.MEDIA_TYPE)
                     .entity(ConflictProblem.of(c)).build();
         };
@@ -136,6 +134,6 @@ public class JiraLinkResource {
         }
         return Arrays.stream(ConflictResolution.values()).filter(r -> r.name().equals(value)).findFirst()
                 .orElseThrow(() -> new DomainException(ErrorCode.VALIDATION_FAILED,
-                        "Choix inconnu : OVERWRITE, TAKE_JIRA ou AI_MERGE."));
+                        "Choix inconnu : OVERWRITE, TAKE_JIRA ou INTEGRATE."));
     }
 }

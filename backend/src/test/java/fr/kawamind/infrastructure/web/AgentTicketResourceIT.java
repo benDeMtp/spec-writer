@@ -152,4 +152,36 @@ class AgentTicketResourceIT {
                 .body("findAll { it.key == '" + key + "' }.source", equalTo(java.util.List.of("STORY")))
                 .body("id", hasItem(story.toString()));
     }
+
+    /** T024 (035, US3, quickstart 5) : la connexion qui a lu le ticket doit le relire après un changement. */
+    @Test
+    void unTicketModifieApresLectureEstRefuseJusquALaRelecture() throws Exception {
+        String secret = AgentResourceIT.secret();
+        AgentResourceIT.agent(secret).header("X-Agent-Connection", "it-A").get("/api/agent/features/" + key).then()
+                .statusCode(200).body("ticketChanged", equalTo(false));
+        jira.stubFor(get(urlPathEqualTo("/rest/api/2/issue/" + key)).willReturn(okJson(issue("À faire", "new")
+                .replace("avec copie au client.", "avec copie au directeur commercial.")
+                .replace("2026-12-18T09:00:00.000+0000", "2026-12-18T09:30:00.000+0000"))));
+
+        AgentResourceIT.agent(secret).header("X-Agent-Connection", "it-A")
+                .get("/api/agent/features/" + key + "/tasks/next").then().statusCode(200)
+                .body("ticketChanged", equalTo(true))
+                .body("jiraDiff", containsString("+Le commercial relance"));
+        AgentResourceIT.agent(secret).header("X-Agent-Connection", "it-A")
+                .post("/api/agent/features/" + key + "/tasks/" + key + "-1/start").then().statusCode(409)
+                .body("code", equalTo("TICKET_CHANGED"))
+                .body("issueKey", equalTo(key))
+                .body("jiraDiff", containsString("directeur commercial"));
+        // une connexion qui ne l'a jamais lu n'est pas refusée pour ce motif
+        AgentResourceIT.agent(secret).header("X-Agent-Connection", "it-B")
+                .post("/api/agent/features/" + key + "/tasks/" + key + "-1/start").then()
+                .body("code", org.hamcrest.Matchers.not(equalTo("TICKET_CHANGED")));
+
+        AgentResourceIT.agent(secret).header("X-Agent-Connection", "it-A").get("/api/agent/features/" + key).then()
+                .statusCode(200).body("ticketChanged", equalTo(true))
+                .body("markdown", org.hamcrest.Matchers.notNullValue());
+        AgentResourceIT.agent(secret).header("X-Agent-Connection", "it-A")
+                .post("/api/agent/features/" + key + "/tasks/" + key + "-1/start").then()
+                .body("code", org.hamcrest.Matchers.not(equalTo("TICKET_CHANGED")));
+    }
 }

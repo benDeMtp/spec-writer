@@ -96,6 +96,34 @@ class EventsResourceIT {
         assertThat(missed).contains("id:" + b.id()).doesNotContain("id:" + a.id());
     }
 
+    /** 035 (R5) : le changement d'un ticket arrive nommé, sans le texte du ticket. */
+    @Test
+    void unTicketModifieArriveSurLeFlux() throws Exception {
+        CompletableFuture<List<String>> first = listen(null, 1);
+        Thread.sleep(300);
+        fr.kawamind.domain.sync.TicketChanged t = new fr.kawamind.domain.sync.TicketChanged(UUID.randomUUID(),
+                UUID.randomUUID(), UUID.randomUUID(), "WAT-1", "Relances", Instant.parse("2026-12-18T10:00:00Z"));
+        events.publish(t);
+        List<String> lines = first.get(10, TimeUnit.SECONDS);
+        assertThat(lines).contains("id:" + t.id(), "event:ticket-changed");
+        assertThat(lines.stream().filter(l -> l.startsWith("data:")).findFirst().orElseThrow())
+                .contains("\"issueKey\":\"WAT-1\"").contains("\"sessionId\":\"" + t.sessionId() + "\"")
+                .contains("\"title\":\"Relances\"");
+    }
+
+    /** 035 (T015) : la notification des tickets modifiés, activée par défaut, se règle à part. */
+    @Test
+    void reglageDesNotificationsDeTickets() {
+        api().get("/api/settings/notifications").then().statusCode(200).body("ticketChanges", equalTo(true));
+        api().body(Map.of("ticketChanges", false)).put("/api/settings/notifications").then().statusCode(200)
+                .body("ticketChanges", equalTo(false));
+        // absent d'un PUT : inchangé
+        api().body(Map.of("sourceUpdates", false)).put("/api/settings/notifications").then()
+                .body("ticketChanges", equalTo(false));
+        api().body(Map.of("ticketChanges", true)).put("/api/settings/notifications").then()
+                .body("ticketChanges", equalTo(true));
+    }
+
     @Test
     void sansSessionLeFluxEstRefuse() throws Exception {
         HttpResponse<Void> response = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build().send(

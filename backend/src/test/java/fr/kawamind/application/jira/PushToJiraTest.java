@@ -64,6 +64,37 @@ class PushToJiraTest {
         assertThat(ticket()).isEqualTo(((PushToJira.Pushed) o).ticket());
     }
 
+    /** 035 (R3) : l'envoi pose la référence sur le texte relu après écriture. */
+    @Test
+    void lEnvoiPoseLaReference() {
+        push.withReferences(new TicketReferences(w.watches, w.markup, w.clock));
+        push.run(session.id(), 1, true, null);
+        assertThat(w.watches.find(session.id()).orElseThrow().referenceText()).endsWith(localMarkdown.strip());
+    }
+
+    /** 035 (R3) : reprendre la version Jira avance aussi la référence. */
+    @Test
+    void reprendreLaVersionJiraPoseLaReference() {
+        push.withReferences(new TicketReferences(w.watches, w.markup, w.clock));
+        w.editInJira("PROJ-5", "wiki:modifiée dans Jira");
+        w.llm.structures.add(JiraWorld.draft("Version Jira"));
+        push.run(session.id(), 1, true, ConflictResolution.TAKE_JIRA);
+        assertThat(w.watches.find(session.id()).orElseThrow().referenceText()).endsWith("modifiée dans Jira");
+    }
+
+    /** T019 (035, US2) : reprise directe depuis l'alerte, sans envoi ni conflit. */
+    @Test
+    void reprendreDirectementLaVersionJira() {
+        push.withReferences(new TicketReferences(w.watches, w.markup, w.clock));
+        w.editInJira("PROJ-5", "wiki:modifiée dans Jira");
+        w.llm.structures.add(JiraWorld.draft("Version Jira"));
+        PushToJira.TakenFromJira taken = push.takeJira(session.id());
+        assertThat(taken.version().number()).isEqualTo(2);
+        assertThat(taken.ticket().syncState()).isEqualTo(LinkedJiraTicket.SyncState.IN_SYNC);
+        assertThat(w.watches.find(session.id()).orElseThrow().pending()).isFalse();
+        assertThat(w.tracker.writes).isEmpty();
+    }
+
     @Test
     void ticketModifieDansJiraConflitSansEcriture() {
         w.editInJira("PROJ-5", "wiki:modifiée dans Jira");
@@ -112,26 +143,40 @@ class PushToJiraTest {
         assertThat(w.tracker.writes).isEmpty();
     }
 
+    /** T025 (035, US4) : « Je les intègre moi-même » : rien n'est écrit, la référence avance. */
     @Test
-    void fusionnerAvecLIaPropositionAValider() {
+    void integrerSoiMemeSansEcriture() {
+        push.withReferences(new TicketReferences(w.watches, w.markup, w.clock));
         w.editInJira("PROJ-5", "wiki:modifiée dans Jira");
-        w.llm.merges.add(JiraWorld.draft("Fusion"));
-        PushToJira.Outcome o = push.run(session.id(), 1, true, ConflictResolution.AI_MERGE);
-        assertThat(o).isInstanceOf(PushToJira.MergeProposed.class);
-        var proposal = ((PushToJira.MergeProposed) o).proposal();
-        assertThat(proposal.origin()).isEqualTo(VersionOrigin.CONFLICT_MERGE);
-        assertThat(w.llm.mergeRequests.getFirst().localMarkdown()).isEqualTo(localMarkdown);
-        assertThat(w.llm.mergeRequests.getFirst().jiraMarkdown()).isEqualTo("modifiée dans Jira");
-        assertThat(w.versions.list(session.id())).hasSize(1);
+        PushToJira.Outcome o = push.run(session.id(), 1, true, ConflictResolution.INTEGRATE);
+        assertThat(o).isInstanceOfSatisfying(PushToJira.Integrated.class,
+                i -> assertThat(i.ticket().syncState()).isEqualTo(SyncState.LOCAL_AHEAD));
         assertThat(w.tracker.writes).isEmpty();
-
-        SpecificationVersion merged = new AcceptAiEdit(w.sessions, w.versions, w.tickets, w.proposals, w.clock, w.ids)
-                .run(session.id(), proposal.id());
-        assertThat(merged.origin()).isEqualTo(VersionOrigin.CONFLICT_MERGE);
-        assertThat(ticket().syncState()).isEqualTo(SyncState.LOCAL_AHEAD);
-        // l'état Jira fusionné est la nouvelle référence : l'envoi de la fusion passe sans conflit
-        assertThat(push.run(session.id(), 2, true, null)).isInstanceOf(PushToJira.Pushed.class);
+        assertThat(w.llm.calls()).isZero();
+        assertThat(w.watches.find(session.id()).orElseThrow().referenceText()).endsWith("modifiée dans Jira");
+        // l'envoi suivant passe sans conflit
+        assertThat(push.run(session.id(), 1, true, null)).isInstanceOf(PushToJira.Pushed.class);
         assertThat(w.tracker.writes).containsExactly("PROJ-5");
+    }
+
+    /** T025 (035, US4) : le conflit porte le diff Jira depuis la référence, s'il est connue. */
+    @Test
+    void leConflitMontreLeDiffJira() {
+        TicketReferences references = new TicketReferences(w.watches, w.markup, w.clock);
+        push.withReferences(references).withDiff((before, after, l1, l2) -> "--- " + l1 + "\n+++ " + l2 + "\n-" + before
+                + "\n+" + after);
+        w.editInJira("PROJ-5", "wiki:modifiée dans Jira");
+        assertThat(push.run(session.id(), 1, true, null)).isInstanceOfSatisfying(PushToJira.Conflict.class, c -> {
+            assertThat(c.referenceKnown()).isFalse();
+            assertThat(c.jiraDiff()).isNull();
+        });
+        references.exchanged(session.id(), new fr.kawamind.domain.jira.JiraIssue("PROJ-5", "Réserver une salle",
+                "wiki:ancienne description", JiraWorld.JIRA_T0), "u");
+        assertThat(push.run(session.id(), 1, true, null)).isInstanceOfSatisfying(PushToJira.Conflict.class, c -> {
+            assertThat(c.referenceKnown()).isTrue();
+            assertThat(c.jiraDiff()).contains("--- Référence").contains("-# Réserver une salle\n\nancienne description")
+                    .contains("modifiée dans Jira");
+        });
     }
 
     @Test
@@ -153,7 +198,7 @@ class PushToJiraTest {
     }
 
     @Test
-    void reprendreOuFusionnerDemandeLeConsentementCopilot() {
+    void reprendreDemandeLeConsentementCopilot() {
         JiraWorld noCopilot = new JiraWorld().configureJira().grant(ConsentService.JIRA);
         PushToJira p = new PushToJira(noCopilot.tracker, noCopilot.jira, noCopilot.markup, noCopilot.llm, noCopilot.policy,
                 noCopilot.sessions, noCopilot.projects, noCopilot.versions, noCopilot.tickets, noCopilot.proposals,
@@ -161,10 +206,9 @@ class PushToJiraTest {
         Session s = noCopilot.generatedSession();
         noCopilot.link(s, "PROJ-6", "wiki:a");
         noCopilot.editInJira("PROJ-6", "wiki:b");
-        for (ConflictResolution r : new ConflictResolution[] {ConflictResolution.TAKE_JIRA, ConflictResolution.AI_MERGE}) {
-            assertThatThrownBy(() -> p.run(s.id(), 1, true, r)).isInstanceOfSatisfying(DomainException.class,
-                    e -> assertThat(e.code()).isEqualTo(ErrorCode.CONSENT_REQUIRED));
-        }
+        assertThatThrownBy(() -> p.run(s.id(), 1, true, ConflictResolution.TAKE_JIRA))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.code()).isEqualTo(ErrorCode.CONSENT_REQUIRED));
         assertThat(noCopilot.llm.calls()).isZero();
         assertThat(noCopilot.tracker.writes).isEmpty();
     }

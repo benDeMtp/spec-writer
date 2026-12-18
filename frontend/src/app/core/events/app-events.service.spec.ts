@@ -5,7 +5,14 @@ import { Router, provideRouter } from '@angular/router';
 import { LifecycleStore } from '../lifecycle/lifecycle.store';
 import { ProjectsStore } from '../projects/projects.store';
 import { PresentationService } from '../interviews/presentation';
-import { AppEventsService, NOTIFICATIONS_LOCK, SourceUpdatedEvent, notificationText } from './app-events.service';
+import {
+  AppEventsService,
+  NOTIFICATIONS_LOCK,
+  SourceUpdatedEvent,
+  TicketChangedEvent,
+  notificationText,
+  ticketNotificationText,
+} from './app-events.service';
 
 class FakeEventSource {
   static last: FakeEventSource;
@@ -21,6 +28,9 @@ class FakeEventSource {
   }
   emit(e: SourceUpdatedEvent): void {
     this.listeners.get('source-updated')!({ data: JSON.stringify(e) } as MessageEvent<string>);
+  }
+  emitTicket(e: TicketChangedEvent): void {
+    this.listeners.get('ticket-changed')!({ data: JSON.stringify(e) } as MessageEvent<string>);
   }
 }
 
@@ -39,6 +49,15 @@ class FakeNotification {
     this.closed = true;
   }
 }
+
+const TICKET: TicketChangedEvent = {
+  id: 't1',
+  projectId: 'p2',
+  sessionId: 's9',
+  issueKey: 'WAT-1',
+  title: 'Relances',
+  at: '2026-12-18T10:00:00Z',
+};
 
 const EVENT: SourceUpdatedEvent = {
   id: 'e1',
@@ -173,5 +192,58 @@ describe('AppEventsService', () => {
     expect(FakeNotification.shown[0].closed).toBe(true);
     expect(select).toHaveBeenCalledWith('p2');
     expect(navigate).toHaveBeenCalledWith('/projet/connaissance');
+  });
+
+  describe('ticket modifié dans Jira (035)', () => {
+    async function ticketSetting(enabled: boolean): Promise<void> {
+      ctrl.expectOne('/api/settings/notifications').flush({ sourceUpdates: false, ticketChanges: enabled });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+
+    it('texte sans contenu : la clé et le titre de la story', () => {
+      expect(ticketNotificationText(TICKET)).toEqual({
+        title: 'WAT-1 modifié dans Jira',
+        body: '« Relances » : relisez les changements avant de continuer.',
+      });
+    });
+
+    it('chaque onglet reçoit le signal ; seul le meneur notifie, si le réglage est actif', async () => {
+      start(false);
+      await Promise.resolve();
+      FakeEventSource.last.emitTicket(TICKET);
+      expect(service.ticketChanged()).toEqual(TICKET);
+      await ticketSetting(true);
+      expect(FakeNotification.shown).toHaveLength(1);
+      expect(FakeNotification.shown[0].title).toBe('WAT-1 modifié dans Jira');
+
+      FakeEventSource.last.emitTicket({ ...TICKET, id: 't2' });
+      await ticketSetting(false);
+      expect(FakeNotification.shown).toHaveLength(1);
+      expect(service.ticketChanged()?.id).toBe('t2');
+    });
+
+    it('permission refusée : le signal sans notification', async () => {
+      FakeNotification.permission = 'denied';
+      start(false);
+      await Promise.resolve();
+      FakeEventSource.last.emitTicket(TICKET);
+      ctrl.expectNone('/api/settings/notifications');
+      expect(service.ticketChanged()).toEqual(TICKET);
+      expect(FakeNotification.shown).toHaveLength(0);
+    });
+
+    it('le clic mène à la story', async () => {
+      const select = vi.spyOn(TestBed.inject(ProjectsStore), 'select').mockResolvedValue();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      vi.spyOn(window, 'focus').mockImplementation(() => undefined);
+      start(false);
+      await Promise.resolve();
+      FakeEventSource.last.emitTicket(TICKET);
+      await ticketSetting(true);
+      FakeNotification.shown[0].onclick!();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(select).toHaveBeenCalledWith('p2');
+      expect(navigate).toHaveBeenCalledWith('/sessions/s9');
+    });
   });
 });

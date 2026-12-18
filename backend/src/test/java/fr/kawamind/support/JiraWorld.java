@@ -47,6 +47,9 @@ public class JiraWorld {
     public final InMemoryJiraLabels jiraLabels = new InMemoryJiraLabels();
     public final InMemoryTicketLabels ticketLabels = new InMemoryTicketLabels();
     public final InMemoryLostJiraLinks lostLinks = new InMemoryLostJiraLinks();
+    /** 035 : surveillance des tickets liés et lectures des agents. */
+    public final InMemoryTicketWatches watches = new InMemoryTicketWatches();
+    public final InMemoryAgentFeatureReads featureReads = new InMemoryAgentFeatureReads();
     public final InMemoryConsents consents = new InMemoryConsents();
     public final InMemorySettings settings = new InMemorySettings();
     public final InMemorySecrets secrets = new InMemorySecrets();

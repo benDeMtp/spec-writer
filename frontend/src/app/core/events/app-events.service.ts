@@ -20,6 +20,24 @@ export interface SourceUpdatedEvent {
   at: string;
 }
 
+/** Un ticket en travail a changé dans Jira (035, contracts/rest-api.md) : jamais son texte. */
+export interface TicketChangedEvent {
+  id: string;
+  projectId: string;
+  sessionId: string;
+  issueKey: string;
+  title: string;
+  at: string;
+}
+
+/** Titre et corps de la notification d'un ticket modifié : la clé et le titre de la story. */
+export function ticketNotificationText(e: TicketChangedEvent): { title: string; body: string } {
+  return {
+    title: `${e.issueKey} modifié dans Jira`,
+    body: `« ${e.title} » : relisez les changements avant de continuer.`,
+  };
+}
+
 /** Verrou partagé par les onglets : seul son détenteur affiche les notifications (FR-017). */
 export const NOTIFICATIONS_LOCK = 'spec-writer-notifications';
 const RETRY_MS = 10_000;
@@ -55,6 +73,10 @@ export class AppEventsService {
 
   /** Réglage de l'application, relu au démarrage et à chaque enregistrement de la carte. */
   readonly enabled = signal(false);
+  /** 035 : notification des tickets modifiés, activée par défaut. */
+  readonly ticketChanges = signal(true);
+  /** 035 : dernier ticket modifié reçu, pour les pages de la story (chaque onglet le reçoit). */
+  readonly ticketChanged = signal<TicketChangedEvent | null>(null);
   private leader = false;
   private source: EventSource | null = null;
   private started = false;
@@ -65,7 +87,10 @@ export class AppEventsService {
     }
     this.started = true;
     void this.api.get().then(
-      (s) => this.enabled.set(s.sourceUpdates),
+      (s) => {
+        this.enabled.set(s.sourceUpdates);
+        this.ticketChanges.set(s.ticketChanges ?? true);
+      },
       () => undefined,
     );
     this.elect();
@@ -92,6 +117,13 @@ export class AppEventsService {
     source.addEventListener('source-updated', (message) => {
       try {
         void this.show(JSON.parse((message as MessageEvent<string>).data) as SourceUpdatedEvent);
+      } catch {
+        // événement illisible : ignoré
+      }
+    });
+    source.addEventListener('ticket-changed', (message) => {
+      try {
+        void this.showTicket(JSON.parse((message as MessageEvent<string>).data) as TicketChangedEvent);
       } catch {
         // événement illisible : ignoré
       }
@@ -131,6 +163,41 @@ export class AppEventsService {
       notification.close();
       void this.open(e.projectId);
     };
+  }
+
+  /** 035 : la page de la story se met à jour ; la notification suit les mêmes règles que les sources. */
+  async showTicket(e: TicketChangedEvent): Promise<void> {
+    this.ticketChanged.set(e);
+    if (this.presentation.active()) {
+      return;
+    }
+    if (!this.leader || typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+      return;
+    }
+    try {
+      this.ticketChanges.set((await this.api.get()).ticketChanges ?? true);
+    } catch {
+      return;
+    }
+    if (!this.ticketChanges()) {
+      return;
+    }
+    const { title, body } = ticketNotificationText(e);
+    const notification = new Notification(title, { body, tag: e.id });
+    notification.onclick = () => {
+      window.focus();
+      notification.close();
+      void this.openStory(e.projectId, e.sessionId);
+    };
+  }
+
+  private async openStory(projectId: string, sessionId: string): Promise<void> {
+    try {
+      await this.projects.select(projectId);
+    } catch {
+      // projet supprimé entre-temps
+    }
+    await this.router.navigateByUrl(`/sessions/${encodeURIComponent(sessionId)}`);
   }
 
   private async open(projectId: string): Promise<void> {

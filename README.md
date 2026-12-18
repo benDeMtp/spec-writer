@@ -434,8 +434,7 @@ dit au lieu de proposer.
 
 La conversation de la story est reprise à chaque retour ; **Nouvelle conversation de la story**
 repart de zéro, l'ancienne reste dans l'historique, avec la mention « Story : <nom> ». Sur une
-story implémentée, on peut encore poser des questions, mais plus proposer de nouvelle version. La fusion d'un conflit avec Jira reste une
-proposition directe.
+story implémentée, on peut encore poser des questions, mais plus proposer de nouvelle version.
 
 Depuis un ticket Jira, **Importer** (ou **Traiter** dans l'onglet **Tickets Jira**, qui ouvre
 ensuite la story ; **Voir le ticket** reste à côté) reprend le ticket tel quel, en story liée : son texte entier,
@@ -444,8 +443,31 @@ reconnaissance est posé dans Jira). Un ticket déjà importé ouvre sa story. L
 « Pas encore rédigée » dans les listes ; sur sa page, **Rédiger la spécification** lance le
 questionnaire, avec des questions déduites du texte du ticket (**Terminer le questionnaire** passe
 les questions restantes en hypothèses), et **Discuter avec l'IA** ouvre le panneau de l'agent sur la
-conversation de la story, qui reçoit le texte du ticket. Si le ticket change dans Jira avant la rédaction, la story le signale et
-**Reprendre le texte du ticket** le met à jour.
+conversation de la story, qui reçoit le texte du ticket.
+
+### Ticket modifié dans Jira pendant le travail
+
+Un ticket lié sur lequel on travaille est relu toutes les 2 minutes, et à l'ouverture de la page de
+sa story. Une story est « en travail » si elle n'est pas implémentée et qu'elle a été active dans
+les dernières 24 heures, ou qu'elle est en cours, qu'une de ses tâches est tenue par un agent, ou
+qu'un agent l'a lue dans l'heure. Si le titre ou la description du ticket changent dans Jira, un
+changement de statut seul ne comptant pas :
+
+- la page de la story montre un bandeau avec **ce qui a changé** : le diff depuis le dernier
+  échange avec Jira (création, envoi, import, reprise) ;
+- l'accueil montre l'étape « Ticket modifié dans Jira » ;
+- une notification du navigateur prévient (réglage dans **Configuration › Notifications**, activé
+  par défaut) ;
+- rédiger (questions, génération, évolution) demande confirmation, avec **Voir les changements**.
+
+Deux sorties : **Reprendre le texte Jira** (story pas encore rédigée) ou **Reprendre la version
+Jira** (nouvelle version, par l'IA), et **Je les intègre moi-même**, qui note le changement comme vu
+sans rien écrire dans Jira. Les agents de code sont prévenus aussi (voir
+[Agents de code (MCP)](#agents-de-code-mcp)).
+
+À l'envoi vers Jira, si le ticket a changé depuis le dernier échange, la boîte de conflit montre ce
+diff. Votre version reste repliée. Trois choix : **Écraser avec ma version**, **Reprendre la
+version Jira**, ou **Je les intègre moi-même** ; il n'y a plus de fusion par l'IA.
 
 Supprimer une spécification qui a des discussions propose la case **Supprimer aussi ses
 discussions**, cochée par défaut ; décochée, elles restent dans la liste, marquées « spécification
@@ -722,7 +744,8 @@ Chaque source montre sa dernière synchronisation (nouveaux, modifiés, retirés
 dernière réussite) et la prochaine. Une synchronisation manuelle repart le délai.
 
 Avec **Configuration › Notifications**, une notification du navigateur dit quelle source a été
-mise à jour et combien d'éléments ont changé, jamais leur contenu. Le navigateur demande sa
+mise à jour et combien d'éléments ont changé, jamais leur contenu. Une seconde case, activée par
+défaut, prévient quand un ticket en travail est modifié dans Jira ; un clic ouvre la story. Le navigateur demande sa
 permission à l'activation. Un seul onglet de spec-writer notifie ; rien si aucun onglet n'est
 ouvert. Un clic mène à la connaissance du projet de la source.
 
@@ -928,7 +951,7 @@ libre. Sur un projet qui a un label de reconnaissance, les agents ne voient que 
 la story porte le label ; une sous-tâche sans le label (`inScope` faux) n'est jamais proposée ni
 prise (`NOT_IN_JIRA_SCOPE`). `complete_task` passe la sous-tâche au statut d'arrivée réglé dans le projet
 (`jiraStatus` donne le vrai statut Jira), et le champ `story` dit à l'agent ce qui est arrivé à
-la story (voir « Statut Jira d'une tâche implémentée »). Sans tâches, ils passent la feature à « en cours » puis à « implémentée » ; pour une feature liée, c'est une transition du ticket dans Jira, et un refus de Jira est rendu à l'agent sans rien changer. `get_feature` relit le statut dans Jira et donne le statut du ticket (`trackerStatus`). Ils n'ont accès ni aux jetons ni à la configuration : c'est spec-writer qui
+la story (voir « Statut Jira d'une tâche implémentée »). Sans tâches, ils passent la feature à « en cours » puis à « implémentée » ; pour une feature liée, c'est une transition du ticket dans Jira, et un refus de Jira est rendu à l'agent sans rien changer. `get_feature` relit le statut dans Jira et donne le statut du ticket (`trackerStatus`). Si le ticket change dans Jira pendant le travail, `get_feature` et `next_task` le disent (`ticketChanged`, `jiraDiff` depuis la lecture de la connexion), et `start_task` ou `complete_task` sont refusés (`TICKET_CHANGED`, avec le diff) tant que l'agent n'a pas relu la feature. Ils n'ont accès ni aux jetons ni à la configuration : c'est spec-writer qui
 appelle Jira, avec votre compte, jamais la passerelle.
 
 1. Dans **Configuration › Accès des agents**, cliquez **Activer l'accès des agents**.

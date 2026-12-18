@@ -97,20 +97,23 @@ sequenceDiagram
         SW->>J: mise à jour de la description
         SW-->>U: IN_SYNC, version Jira = n
     else ticket modifié dans Jira
-        SW-->>U: 409 JIRA_CONFLICT (texte Jira, texte local)
+        SW-->>U: 409 JIRA_CONFLICT (diff Jira depuis la référence, texte local)
         U->>SW: choix de résolution
         alt Écraser avec ma version
             SW->>J: envoi forcé → IN_SYNC
         else Reprendre la version Jira
             SW->>SW: nouvelle version structurée par l'IA depuis Jira → IN_SYNC
-        else Fusionner avec l'IA
-            SW-->>U: proposition à relire ; acceptée → LOCAL_AHEAD (reste à envoyer)
+        else Je les intègre moi-même
+            SW->>SW: la référence avance, rien n'est écrit → LOCAL_AHEAD (reste à envoyer)
         end
     end
 ```
 
 Le conflit est détecté par la date de mise à jour du ticket ou par l'empreinte de sa description
-(`ConflictDetector`).
+(`ConflictDetector`). Depuis la 035, la boîte de conflit montre **ce qui a changé dans Jira** : un
+diff entre le texte de référence (posé au dernier échange, § 3.4) et le texte Jira actuel. Votre
+version reste repliée. La fusion par l'IA est retirée : un ancien appel `AI_MERGE` reçoit une erreur
+422 `VALIDATION_FAILED`.
 
 ### 3.3 États du lien
 
@@ -122,7 +125,7 @@ stateDiagram-v2
     LOCAL_AHEAD --> CONFLICT: envoi, ticket modifié dans Jira
     IN_SYNC --> CONFLICT: envoi, ticket modifié dans Jira
     CONFLICT --> IN_SYNC: Écraser / Reprendre la version Jira
-    CONFLICT --> LOCAL_AHEAD: Fusionner avec l'IA (proposition acceptée)
+    CONFLICT --> LOCAL_AHEAD: Je les intègre moi-même (035)
     LOCAL_AHEAD --> IN_SYNC: suppression des versions non envoyées
     IN_SYNC --> [*]: ticket supprimé dans Jira<br/>(lien retiré, « lien perdu » affiché)
     LOCAL_AHEAD --> [*]: ticket supprimé dans Jira
@@ -130,6 +133,54 @@ stateDiagram-v2
 
 Le lien perdu se constate à la synchronisation de l'index (`ForgetDeletedTickets`). Elle ne retire
 rien si Jira renvoie une liste vide face à un index rempli (garde-fou `EMPTY_KEYS`).
+
+### 3.4 Surveillance des tickets en travail (035)
+
+Un ticket sur lequel on travaille est relu **toutes les 2 minutes**, indépendamment de la
+synchronisation complète de la 017. Il est aussi relu à l'ouverture de la page de sa story. Un
+ticket est « en travail » s'il est lié à une story pas encore implémentée et qui remplit l'une de
+ces conditions :
+
+- active dans les dernières 24 heures ;
+- « En cours » ;
+- une de ses tâches est tenue par un agent ;
+- lue par un agent (`get_feature`) dans l'heure.
+
+```mermaid
+sequenceDiagram
+    participant JOB as Surveillance (toutes les 2 min)
+    participant SW as spec-writer
+    participant J as Jira
+    participant U as Onglet de l'utilisateur
+    JOB->>SW: tickets en travail (200 au plus)
+    SW->>J: lecture groupée par projet (50 clés par appel)
+    alt date de mise à jour inchangée
+        SW->>SW: rien
+    else date changée
+        SW->>J: lecture complète du ticket
+        SW->>SW: titre + description (Markdown) comparés au texte de référence
+        alt texte différent
+            SW-->>U: événement ticket-changed, notification du navigateur
+            U->>SW: bandeau avec le diff sur la page de la story
+        else statut seul
+            SW->>SW: rien
+        end
+    end
+```
+
+- **Texte de référence** : posé à chaque échange avec Jira (création, envoi, import, reprise du
+  texte ou de la version Jira, intégration). Il est gardé à part du lien, dans `ticket_watch`. Un
+  lien antérieur à la 035 n'a pas de référence : le bandeau montre alors le texte Jira entier.
+- **Bandeau** : « Le ticket … a changé dans Jira », le diff, puis deux sorties. La première est
+  « Reprendre le texte Jira » pour une story pas encore rédigée, « Reprendre la version Jira » pour
+  une story rédigée. La seconde est « Je les intègre moi-même » : la référence avance, Jira n'est pas
+  modifié.
+- **Accueil** : l'étape « Ticket modifié dans Jira » ; avec des modifications locales à envoyer,
+  « Conflit avec Jira ».
+- **Rédiger** (questions, génération, évolution) demande confirmation tant que le changement n'est
+  pas traité : « Voir les changements », « Générer quand même » ou « Annuler ».
+- **Notification** : réglage « Prévenir quand un ticket en travail est modifié dans Jira »,
+  activé par défaut. Elle dit la clé et le titre de la story, jamais le texte du ticket.
 
 ## 4. Passer d'un ticket Jira à une story
 
@@ -150,8 +201,8 @@ déclenche le même import à sa première écriture sur un ticket (§ 6.4).
 
 ```mermaid
 flowchart TD
-    I["Story importée<br/>sans version"] --> Q{"Le ticket a changé<br/>dans l'index synchronisé ?"}
-    Q -- oui --> R["« Reprendre le texte du ticket »<br/>relit Jira, remplace le texte"]
+    I["Story importée<br/>sans version"] --> Q{"Le ticket a changé dans Jira ?<br/>(surveillance, § 3.4)"}
+    Q -- oui --> R["Bandeau : « Reprendre le texte Jira »<br/>relit Jira, remplace le texte"]
     R --> I
     Q -- non --> I
     I --> W["« Rédiger la spécification »<br/>questionnaire"]
@@ -161,10 +212,10 @@ flowchart TD
     I --> S["Changer le statut sans rédiger (032)<br/>Prête, En cours, Implémentée"]
 ```
 
-- « Reprendre le texte du ticket » n'existe que tant que la story n'a **aucune version**. Après, les
-  écarts avec Jira se règlent à l'envoi, par la résolution de conflit.
-- « Le ticket a changé » se lit dans l'**index local** (date du ticket synchronisé postérieure à la
-  dernière lecture), sans appel à Jira. Il faut donc une synchronisation Jira récente.
+- « Reprendre le texte Jira » remplace le texte d'une story **sans version**. Une story rédigée
+  propose « Reprendre la version Jira » (nouvelle version structurée par l'IA), ou « Je les intègre
+  moi-même ».
+- Le changement est détecté par la surveillance (§ 3.4), sans attendre la synchronisation complète.
 
 ### 4.3 Les tâches deviennent des sous-tâches (015, 022, 023)
 
@@ -344,9 +395,9 @@ la dernière synchronisation n'y figure pas encore.
 |---|---|---|
 | `list_projects` | — | Projets (id, nom, clé Jira). |
 | `list_features` | `projectId`, `sprint` facultatif | Stories et tickets non repris : id, `source` (STORY ou TICKET), clé Jira, titre, statut, statut Jira, dernière version, `written`, sprint. Le sprint en cours d'abord ; `sprint=true` ne rend que lui. |
-| `get_feature` | `featureId` : id rendu par `list_features` **ou clé Jira** | Markdown ou texte du ticket (relu dans Jira pour un ticket non repris), connaissance, clé et type du ticket, ticket parent, sprint en cours, tâches et avancement. |
-| `next_task` | `featureId` | Prochaine tâche dans le périmètre du label, ou `NO_TASKS`, `NONE_LEFT`, `ALL_HELD`. |
-| `start_task` / `complete_task` | `featureId`, `taskKey` (clé Jira de la sous-tâche) | Démarrage ou fin de la sous-tâche dans Jira, compte rendu en commentaire. |
+| `get_feature` | `featureId` : id rendu par `list_features` **ou clé Jira** | Markdown ou texte du ticket (relu dans Jira pour un ticket non repris), connaissance, clé et type du ticket, ticket parent, sprint en cours, tâches et avancement. 035 : `ticketChanged` et `jiraDiff` depuis la lecture précédente de la connexion ; la lecture est enregistrée. |
+| `next_task` | `featureId` | Prochaine tâche dans le périmètre du label, ou `NO_TASKS`, `NONE_LEFT`, `ALL_HELD`. 035 : `ticketChanged`, `jiraDiff`. |
+| `start_task` / `complete_task` | `featureId`, `taskKey` (clé Jira de la sous-tâche) | Démarrage ou fin de la sous-tâche dans Jira, compte rendu en commentaire. 035 : refus `TICKET_CHANGED` (409, avec le diff) si le ticket a changé depuis la lecture de la connexion. |
 | `set_feature_status` | `featureId`, statut | Pour une feature sans tâches seulement (§ 5). |
 | `search_knowledge` | `projectId`, requête | Recherche dans la connaissance du projet. |
 
@@ -380,6 +431,30 @@ L'import est sérialisé par clé : deux écritures simultanées ne créent qu'u
 Jira injoignable, ou description trop courte pour un besoin (`IMPORT_UNSTRUCTURABLE`). Dans ce cas
 rien n'est créé.
 
+### 6.5 Un ticket qui change pendant qu'un agent travaille (035)
+
+```mermaid
+sequenceDiagram
+    participant AG as Agent (connexion A)
+    participant SW as spec-writer
+    participant J as Jira
+    AG->>SW: get_feature AGD-42
+    SW->>J: relit le ticket
+    SW->>SW: lecture enregistrée pour A (texte du ticket)
+    Note over J: quelqu'un modifie AGD-42
+    AG->>SW: start_task AGD-42 / AGD-43
+    SW->>J: relit le ticket
+    SW-->>AG: 409 TICKET_CHANGED + diff depuis la lecture de A
+    AG->>SW: get_feature AGD-42 (ticketChanged vrai, jiraDiff)
+    AG->>SW: start_task AGD-42 / AGD-43 → accepté
+```
+
+- La règle vaut par connexion : une connexion qui n'a jamais lu le ticket n'est pas refusée.
+- Jira injoignable : le dernier texte connu sert à la comparaison.
+- Un ticket lu sans être repris, puis importé implicitement après un changement, est refusé de la
+  même façon (la lecture est rangée par clé).
+- Les lectures sont purgées après 7 jours.
+
 ## 7. Diagnostic rapide
 
 | Symptôme | Causes probables |
@@ -391,7 +466,8 @@ rien n'est créé.
 | `NOT_IN_JIRA_SCOPE` | Le ticket lié (ou la sous-tâche) ne porte pas le label du projet dans l'index local. Ajouter le label dans Jira, puis synchroniser. |
 | `SPEC_WRITER_UNAVAILABLE` | Outil arrêté, accès des agents coupé, ou erreur 403, 428 ou 502 côté outil. |
 | `STATUS_FOLLOWS_TASKS` | La feature a des tâches : passer par `next_task`, `start_task` et `complete_task`. |
-| « Reprendre le texte du ticket » absent | La story a déjà une version, ou l'index n'a pas vu le ticket changer (synchroniser Jira). |
+| `TICKET_CHANGED` à `start_task` ou `complete_task` | Le ticket a changé dans Jira depuis le `get_feature` de cette connexion : relire la feature, puis recommencer. |
+| Pas de bandeau malgré un changement dans Jira | Seul le statut a changé (le texte comparé est le titre et la description) ; story pas « en travail » (§ 3.4) ; Jira injoignable. Ouvrir la page de la story relit le ticket. |
 
 ## 8. Écarts relevés en écrivant ce document
 
@@ -403,7 +479,8 @@ Ces points sont constatés dans le code et ne sont pas encore tranchés :
 - **Label à l'envoi** : le label du projet est posé à l'import, à la création et sur les
   sous-tâches, mais **pas** à l'envoi d'une version vers un ticket déjà lié. Un ticket lié avant le
   réglage du label reste hors périmètre des agents tant qu'on ne lui ajoute pas le label dans Jira.
-- **Changements Jira sur une story rédigée** : la synchronisation de l'index ne met pas à jour l'état
-  du lien. Une modification faite dans Jira n'apparaît qu'au prochain envoi, comme un conflit.
+- **Changements Jira sur une story qui n'est pas en travail** : seule la surveillance (§ 3.4) les
+  détecte avant l'envoi. Une story inactive depuis plus de 24 heures ne les voit qu'à l'ouverture de
+  sa page, ou au prochain envoi, comme un conflit.
 - **Lien perdu** : la mention « lien Jira perdu » n'est effacée que par la suppression de la story.
   Depuis la 033, la story redevient un brouillon et son statut Jira est oublié.

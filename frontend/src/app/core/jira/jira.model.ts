@@ -47,15 +47,32 @@ export interface PushPreview {
   relatesTo?: string | null;
 }
 
-export type ConflictResolution = 'OVERWRITE' | 'TAKE_JIRA' | 'AI_MERGE';
+/** 035 : la fusion par l'IA est retirée ; `INTEGRATE` : « Je les intègre moi-même ». */
+export type ConflictResolution = 'OVERWRITE' | 'TAKE_JIRA' | 'INTEGRATE';
 
-/** Corps de la réponse 409 JIRA_CONFLICT. */
+/**
+ * Corps de la réponse 409 JIRA_CONFLICT. 035 : `jiraDiff` va du texte de référence au texte Jira
+ * actuel ; nul si la référence n'est pas connue (`referenceKnown` faux).
+ */
 export interface JiraConflict {
   code: 'JIRA_CONFLICT';
   userMessage: string;
   jiraDescriptionMarkdown: string;
   localMarkdown: string;
   jiraUpdated: string;
+  jiraDiff?: string | null;
+  referenceKnown?: boolean;
+}
+
+/** Ticket lié modifié dans Jira depuis le dernier échange (035, contracts/rest-api.md). */
+export interface TicketChange {
+  issueKey: string;
+  pending: boolean;
+  changedAt: string | null;
+  referenceKnown: boolean;
+  diff: string | null;
+  jiraText: string | null;
+  localAhead: boolean;
 }
 
 /** État de synchronisation avec la spécification liée, du plus urgent au moins urgent (017). */

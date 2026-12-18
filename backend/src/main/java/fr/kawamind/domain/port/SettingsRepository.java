@@ -31,4 +31,9 @@ public interface SettingsRepository {
     boolean notificationsEnabled();
 
     void saveNotificationsEnabled(boolean enabled);
+
+    /** Notifications des tickets en travail modifiés dans Jira, activées par défaut (035, R5). */
+    boolean ticketChangeNotificationsEnabled();
+
+    void saveTicketChangeNotificationsEnabled(boolean enabled);
 }

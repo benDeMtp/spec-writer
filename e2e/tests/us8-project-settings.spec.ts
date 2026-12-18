@@ -31,6 +31,12 @@ function files(dir: string): string[] {
   });
 }
 
+/**
+ * Appels à Jira hors surveillance des tickets en travail (035) : celle-ci relit toutes les 2 s en
+ * `%e2e` les tickets liés en travail par `search?jql=… key in (…)`, indépendamment de l'indexation.
+ */
+const NOT_WATCH = '/rest/(?!api/2/search\\?jql=project\\+%3D\\+[A-Z0-9_]+\\+AND\\+key\\+in\\+).*';
+
 test.describe.serial('US8 connaissance du projet', () => {
   let context: BrowserContext;
   let page: Page;
@@ -140,7 +146,7 @@ test.describe.serial('US8 connaissance du projet', () => {
     await page.getByLabel('Rechercher').fill('avoir');
     await page.getByRole('form', { name: "Recherche d'essai" }).getByRole('button', { name: 'Rechercher' }).click();
     await expect(page.getByRole('list', { name: 'Résultats' })).toContainText('FACT-');
-    const sent = await (await jira.post('/__admin/requests/count', { data: { urlPattern: '/rest/.*' } })).json();
+    const sent = await (await jira.post('/__admin/requests/count', { data: { urlPattern: NOT_WATCH } })).json();
     expect(sent.count).toBe(0);
 
     // 005 : réindexer la seule documentation, sans relire Jira ni le modèle d'architecture
@@ -154,7 +160,7 @@ test.describe.serial('US8 connaissance du projet', () => {
     await expect(page.locator('.reindexed')).toContainText(`Sources réindexées : Documentation : ${jiraURL}/antora-knowledge/`, {
       timeout: 60_000,
     });
-    const reread = await (await jira.post('/__admin/requests/count', { data: { urlPattern: '/rest/.*' } })).json();
+    const reread = await (await jira.post('/__admin/requests/count', { data: { urlPattern: NOT_WATCH } })).json();
     expect(reread.count).toBe(0);
     const docs = await (await jira.post('/__admin/requests/count', { data: { urlPattern: '/antora-knowledge/.*' } })).json();
     expect(docs.count).toBeGreaterThan(0);

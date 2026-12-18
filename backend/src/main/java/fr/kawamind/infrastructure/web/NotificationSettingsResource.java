@@ -9,12 +9,12 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 
-/** {@code /api/settings/notifications} : notifications des sources mises à jour (017, FR-016). */
+/** {@code /api/settings/notifications} : sources mises à jour (017, FR-016), tickets modifiés (035). */
 @Path("/api/settings/notifications")
 @Produces(MediaType.APPLICATION_JSON)
 public class NotificationSettingsResource {
 
-    public record NotificationsInput(boolean sourceUpdates) {
+    public record NotificationsInput(Boolean sourceUpdates, Boolean ticketChanges) {
     }
 
     @Inject
@@ -28,6 +28,9 @@ public class NotificationSettingsResource {
     @PUT
     @Consumes(MediaType.APPLICATION_JSON)
     public ManageNotifications.View save(NotificationsInput input) {
-        return manage.save(input != null && input.sourceUpdates());
+        if (input == null) {
+            return manage.save(false, null);
+        }
+        return manage.save(input.sourceUpdates(), input.ticketChanges());
     }
 }

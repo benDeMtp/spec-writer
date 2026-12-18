@@ -70,6 +70,11 @@ class McpBridgeTest {
             } else if (path.endsWith("/tasks/next")) {
                 status = 200;
                 response = "{\"outcome\":\"TASK\",\"task\":{\"key\":\"FACT-124\"},\"resume\":false}";
+            } else if (path.endsWith("/FACT-200/start")) {
+                status = 409;
+                response = "{\"code\":\"TICKET_CHANGED\",\"userMessage\":\"Le ticket FACT-42 a changé dans Jira depuis votre "
+                        + "lecture : relisez la feature (get_feature) avant de continuer.\",\"issueKey\":\"FACT-42\","
+                        + "\"jiraDiff\":\"--- Lu\\n+++ Jira\\n+Nouvelle règle\"}";
             } else if (path.endsWith("/FACT-124/start")) {
                 status = 409;
                 response = "{\"code\":\"TASK_HELD\",\"userMessage\":\"La tâche FACT-124 est déjà prise par codex.\"}";
@@ -315,6 +320,27 @@ class McpBridgeTest {
             }
             if (name.equals("set_feature_status") || name.equals("next_task")) {
                 assertThat(text).as(name).contains("importé tel quel");
+            }
+        }
+    }
+
+    /** 035 (US3) : le refus d'un ticket modifié est suivi du diff ; les descriptions disent de relire. */
+    @Test
+    void ticketModifieRefuseAvecLeDiff() {
+        writeEndpoint(accepted);
+        Run r = run(INITIALIZE,
+                call(2, "start_task", "{\"featureId\":\"" + FEATURE + "\",\"taskKey\":\"FACT-200\"}"),
+                "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\"}");
+        assertThat(r.byId(2).path("result").path("isError").asBoolean()).isTrue();
+        assertThat(r.text(2)).startsWith("TICKET_CHANGED").contains("get_feature").contains("+Nouvelle règle");
+        for (JsonNode t : r.byId(3).path("result").path("tools")) {
+            String name = t.path("name").asString();
+            String text = t.path("description").asString();
+            if (name.equals("get_feature") || name.equals("next_task")) {
+                assertThat(text).as(name).contains("ticketChanged").contains("jiraDiff");
+            }
+            if (name.equals("start_task") || name.equals("complete_task")) {
+                assertThat(text).as(name).contains("TICKET_CHANGED");
             }
         }
     }

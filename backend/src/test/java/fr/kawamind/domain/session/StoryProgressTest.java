@@ -63,6 +63,15 @@ class StoryProgressTest {
                 StoryStage.READY_TO_GENERATE, NextAction.GENERATE);
     }
 
+    /** T013 (035, R8) : ticket surveillé modifié dans Jira sur une story rédigée. */
+    @Test
+    void redigeeTicketModifie() {
+        expect(of(SessionState.GENERATED, 2, SyncState.IN_SYNC, true, false, ImplementationStatus.IN_PROGRESS, true),
+                StoryStage.TICKET_CHANGED, NextAction.REFRESH_TICKET);
+        expect(of(SessionState.GENERATED, 2, SyncState.LOCAL_AHEAD, true, false, ImplementationStatus.READY, true),
+                StoryStage.JIRA_CONFLICT, NextAction.RESOLVE_CONFLICT);
+    }
+
     @Test
     void conflitAvecJira() {
         expect(of(SessionState.GENERATED, 2, SyncState.CONFLICT, false, false, ImplementationStatus.READY, true),

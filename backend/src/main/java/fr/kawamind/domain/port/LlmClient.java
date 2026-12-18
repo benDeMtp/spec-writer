@@ -9,7 +9,6 @@ import fr.kawamind.domain.llm.RelatedIssuesJudgement;
 import fr.kawamind.domain.llm.DraftSpecification;
 import fr.kawamind.domain.llm.EditRequest;
 import fr.kawamind.domain.llm.GenerationRequest;
-import fr.kawamind.domain.llm.MergeRequest;
 import fr.kawamind.domain.llm.ProposeQuestionsRequest;
 import fr.kawamind.domain.llm.ProposeQuestionsResult;
 import fr.kawamind.domain.llm.ReassessRequest;
@@ -32,7 +31,6 @@ public interface LlmClient {
 
     DraftSpecification editSpecification(EditRequest request);
 
-    DraftSpecification mergeConflict(MergeRequest request);
 
     DraftSpecification structureImportedText(StructureImportRequest request);
 
