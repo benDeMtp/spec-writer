@@ -23,7 +23,9 @@ test.describe.serial('US9 suppression locale', () => {
     const all = await (await jira.get('/__admin/requests')).json();
     return (all.requests as { request: { method: string; url: string } }[])
       .map((r) => `${r.request.method} ${r.request.url}`)
-      .filter((r) => !r.includes('text+~') && !r.includes('text%20~'));
+      .filter((r) => !r.includes('text+~') && !r.includes('text%20~'))
+      // la surveillance des tickets en travail (035) relit les tickets liés toutes les 2 s en `%e2e`
+      .filter((r) => !/\/rest\/api\/2\/search\?jql=project\+%3D\+[A-Z0-9_]+\+AND\+key\+in\+/.test(r));
   }
 
   async function dialogOpen(): Promise<void> {
