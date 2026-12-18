@@ -5,7 +5,6 @@ import fr.kawamind.domain.error.ErrorCode;
 import fr.kawamind.domain.llm.DraftSpecification;
 import fr.kawamind.domain.llm.EditRequest;
 import fr.kawamind.domain.llm.GenerationRequest;
-import fr.kawamind.domain.llm.MergeRequest;
 import fr.kawamind.domain.llm.ProposeQuestionsRequest;
 import fr.kawamind.domain.llm.ProposeQuestionsResult;
 import fr.kawamind.domain.llm.ReassessRequest;
@@ -33,10 +32,8 @@ public class StubLlm implements LlmClient {
     public final List<ProposeQuestionsRequest> questionRequests = new ArrayList<>();
     public final List<GenerationRequest> generationRequests = new ArrayList<>();
     public final Deque<DraftSpecification> edits = new ArrayDeque<>();
-    public final Deque<DraftSpecification> merges = new ArrayDeque<>();
     public final Deque<DraftSpecification> structures = new ArrayDeque<>();
     public final List<EditRequest> editRequests = new ArrayList<>();
-    public final List<MergeRequest> mergeRequests = new ArrayList<>();
     public final List<StructureImportRequest> structureRequests = new ArrayList<>();
     public final Deque<RelatedIssuesJudgement> judgements = new ArrayDeque<>();
     public final Deque<IssueComparison> comparisons = new ArrayDeque<>();
@@ -85,12 +82,6 @@ public class StubLlm implements LlmClient {
     }
 
     @Override
-    public DraftSpecification mergeConflict(MergeRequest request) {
-        mergeRequests.add(request);
-        return next(merges);
-    }
-
-    @Override
     public DraftSpecification structureImportedText(StructureImportRequest request) {
         structureRequests.add(request);
         if (structureFailure != null) {
@@ -127,7 +118,7 @@ public class StubLlm implements LlmClient {
     /** Nombre total d'appels au LLM. */
     public int calls() {
         return questionRequests.size() + reassessRequests.size() + generationRequests.size() + editRequests.size()
-                + mergeRequests.size() + structureRequests.size()
+                + structureRequests.size()
                 + relatedRequests.size() + compareRequests.size() + impactRequests.size();
     }
 }

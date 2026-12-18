@@ -9,7 +9,6 @@ import fr.kawamind.domain.error.ErrorCode;
 import fr.kawamind.domain.llm.DraftSpecification;
 import fr.kawamind.domain.llm.EditRequest;
 import fr.kawamind.domain.llm.GenerationRequest;
-import fr.kawamind.domain.llm.MergeRequest;
 import fr.kawamind.domain.llm.StructureImportRequest;
 import fr.kawamind.domain.port.ConversationLlm;
 import fr.kawamind.domain.port.LlmClient;
@@ -45,17 +44,15 @@ class SpecificationAiTest {
     ConversationLlm conversation;
 
     @Test
-    void lesQuatreRedactionsRendentUneSpecificationNormalisee() {
+    void lesTroisRedactionsRendentUneSpecificationNormalisee() {
         ScriptedChatModel model = new ScriptedChatModel()
                 .then("generate-specification", List.of("<besoin>"), SPEC)
                 .then("edit-specification", List.of("<instruction>"), SPEC)
-                .then("merge-conflict", List.of(), SPEC)
                 .then("structure-imported-text", List.of(), SPEC);
         QuarkusMock.installMockForType(model, ChatModel.class);
         DraftSpecification generated = llm.generateSpecification(new GenerationRequest("Réserver", Language.FR, List.of()));
         assertThat(generated.summary()).doesNotContain("||");
         llm.editSpecification(new EditRequest("Réserver", Language.FR, List.of(), "# Spec", "Ajoute un cas", null, null));
-        llm.mergeConflict(new MergeRequest("Réserver", Language.FR, List.of(), "local", "jira", null));
         llm.structureImportedText(new StructureImportRequest("Texte importé", Language.FR, null));
         assertThat(model.requests()).extracting(r -> r.parameters().responseFormat().jsonSchema().name())
                 .containsOnly("specification");

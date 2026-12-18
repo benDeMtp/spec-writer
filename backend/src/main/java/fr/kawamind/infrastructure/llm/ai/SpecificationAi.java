@@ -31,11 +31,6 @@ public interface SpecificationAi {
     @OutputGuardrails(SpecificationGuardrail.class)
     DraftSpecification edit(String data, ChatRequestParameters format);
 
-    @SystemMessage(fromResource = "prompts/merge-conflict.txt")
-    @UserMessage("{data}")
-    @OutputGuardrails(SpecificationGuardrail.class)
-    DraftSpecification merge(String data, ChatRequestParameters format);
-
     @SystemMessage(fromResource = "prompts/structure-imported-text.txt")
     @UserMessage("{data}")
     @OutputGuardrails(SpecificationGuardrail.class)

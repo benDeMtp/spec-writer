@@ -49,11 +49,11 @@ class SkillLibraryTest {
         assertThat(SkillLibrary.declared("[operation:x]\n[skill:a]\n[skill:b-2]\n")).containsExactly("a", "b-2");
     }
 
-    /** T042 (016) : la lecture de la fiabilité est déclarée dans les sept consignes qui reçoivent des sources. */
+    /** T042 (016) : la lecture de la fiabilité est déclarée dans les six consignes qui reçoivent des sources. */
     @Test
-    void fiabiliteDesSourcesDeclareeDansLesSeptConsignes() throws Exception {
+    void fiabiliteDesSourcesDeclareeDansLesSixConsignes() throws Exception {
         for (String operation : List.of("converse-agent", "revise-specification", "generate-specification",
-                "edit-specification", "merge-conflict", "structure-imported-text", "propose-questions")) {
+                "edit-specification", "structure-imported-text", "propose-questions")) {
             String prompt;
             try (var in = getClass().getClassLoader().getResourceAsStream("prompts/" + operation + ".txt")) {
                 prompt = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
@@ -64,11 +64,11 @@ class SkillLibraryTest {
         }
     }
 
-    /** 030 (R6) : la nature de la story est développée dans les cinq consignes de rédaction. */
+    /** 030 (R6) : la nature de la story est développée dans les quatre consignes de rédaction. */
     @Test
-    void laNatureDeLaStoryEstDeveloppeeDansLesCinqRedactions() throws java.io.IOException {
-        for (String op : List.of("generate-specification", "edit-specification", "merge-conflict",
-                "structure-imported-text", "revise-specification")) {
+    void laNatureDeLaStoryEstDeveloppeeDansLesQuatreRedactions() throws java.io.IOException {
+        for (String op : List.of("generate-specification", "edit-specification", "structure-imported-text",
+                "revise-specification")) {
             String raw;
             try (var in = SkillLibraryTest.class.getClassLoader().getResourceAsStream("prompts/" + op + ".txt")) {
                 raw = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);

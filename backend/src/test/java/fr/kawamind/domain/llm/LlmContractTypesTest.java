@@ -86,9 +86,6 @@ class LlmContractTypesTest {
         assertThat(edit.answers()).isEmpty();
         assertThat(edit.withCorrection("écart").correction()).isEqualTo("écart");
         assertThat(edit.withCorrection("écart").instruction()).isEqualTo("Ajoute un cas d'erreur");
-        MergeRequest merge = new MergeRequest("besoin", Language.FR, answers, "local", "jira", null);
-        assertThat(merge.withCorrection("écart").jiraMarkdown()).isEqualTo("jira");
-        assertThat(merge.withCorrection("écart").correction()).isEqualTo("écart");
         StructureImportRequest structure = new StructureImportRequest("texte", Language.FR, null);
         assertThat(structure.withCorrection("écart")).isEqualTo(new StructureImportRequest("texte", Language.FR, "écart"));
     }

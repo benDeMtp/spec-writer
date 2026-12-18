@@ -7,7 +7,6 @@ import fr.kawamind.domain.llm.GenerationRequest;
 import fr.kawamind.domain.llm.ImpactRequest;
 import fr.kawamind.domain.llm.ImpactResult;
 import fr.kawamind.domain.llm.IssueComparison;
-import fr.kawamind.domain.llm.MergeRequest;
 import fr.kawamind.domain.llm.ProposeQuestionsRequest;
 import fr.kawamind.domain.llm.ProposeQuestionsResult;
 import fr.kawamind.domain.llm.ReassessRequest;
@@ -89,13 +88,6 @@ public class LangChainLlmClient implements LlmClient {
         String user = UserMessages.edit(request.need(), request.language(), request.answers(), request.currentMarkdown(),
                 request.instruction(), request.correction(), request.knowledge(), request.nature());
         return AiCalls.call(drafting, () -> specification.edit(user, LlmSchemas.params(LlmSchemas.SPECIFICATION)));
-    }
-
-    @Override
-    public DraftSpecification mergeConflict(MergeRequest request) {
-        String user = UserMessages.merge(request.need(), request.language(), request.answers(), request.localMarkdown(),
-                request.jiraMarkdown(), request.correction(), request.knowledge(), request.nature());
-        return AiCalls.call(drafting, () -> specification.merge(user, LlmSchemas.params(LlmSchemas.SPECIFICATION)));
     }
 
     @Override

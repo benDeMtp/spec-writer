@@ -82,7 +82,7 @@ l'entrée la plus proche, les fragments manquants. Le journal du jar E2E
 
 ## Fixtures de la 030
 
-Le message des cinq rédactions (`generate-specification`, `edit-specification`, `merge-conflict`,
+Le message des quatre rédactions (`generate-specification`, `edit-specification`,
 `structure-imported-text`, `revise-specification`) commence par `<nature-story>FUNCTIONAL` ou
 `<nature-story>TECHNICAL`. Une fixture propre à une nature met ce fragment dans `userContains`.
 
@@ -118,3 +118,8 @@ que les données de démonstration des tests.
   `current_sprint` (sans argument), puis répond seulement si l'outil a rendu `SPR-1` (à importer) en
   source 1 et `SPR-2` (story pas encore rédigée) en source 2 (`us31-sprint-en-cours.spec.ts`,
   scénario 5).
+
+## 035 : fusion par l'IA retirée
+
+L'opération `merge-conflict` et sa fixture `08-jira-merge.json` sont supprimées : le conflit à
+l'envoi montre le diff Jira, et l'utilisateur écrase, reprend la version Jira ou intègre lui-même.
