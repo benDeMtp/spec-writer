@@ -15,5 +15,5 @@ ticket ; cycle de surveillance de 2 s en `%e2e`).
    `TICKET_CHANGED` avec le diff ; `get_feature` puis `start_task` → 200.
 6. **Conflit** : version locale à envoyer, ticket changé ; « Envoyer vers Jira » → boîte avec le diff
    Jira et trois choix, sans « Fusionner avec l'IA » ; « Je les intègre moi-même » ; nouvel envoi
-   sans conflit. `PUT …/jira` avec `AI_MERGE` → 400.
+   sans conflit. `PUT …/jira` avec `AI_MERGE` → 422.
 7. axe sans violation sur la page avec bandeau et sur la boîte de conflit.

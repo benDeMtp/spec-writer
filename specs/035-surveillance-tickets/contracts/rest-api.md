@@ -23,7 +23,7 @@ avec `pending` faux. 409 `NO_TICKET_CHANGE` s'il n'y a rien en attente.
 ## Envoi vers Jira
 
 `PUT /api/sessions/{id}/jira` : `conflictResolution` ∈ `OVERWRITE`, `TAKE_JIRA`, `INTEGRATE`.
-`AI_MERGE` ou autre → 400 `VALIDATION_FAILED` (« OVERWRITE, TAKE_JIRA ou INTEGRATE »).
+`AI_MERGE` ou autre → 422 `VALIDATION_FAILED` (« OVERWRITE, TAKE_JIRA ou INTEGRATE »).
 `INTEGRATE` → 200 `LinkedTicketView` (`syncState` LOCAL_AHEAD). 202 (proposition de fusion) disparaît.
 
 409 `JIRA_CONFLICT` ajoute : `jiraDiff` (référence → Jira, diff unifié) et `referenceKnown`.
