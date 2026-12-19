@@ -535,8 +535,12 @@ projet courant, son nom, sa description et tout ce que l'outil doit connaître :
   le projet n'a pas de tickets Jira, et l'outil mène à ce réglage. Les tickets sont copiés dans un
   index local, puis tenus à jour en tâche de fond, sans dépasser 8 requêtes par seconde.
 - **Documentation Antora** : l'adresse du site généré, ou un dossier local de pages HTML. Les ADR
-  sont reconnus, avec leur statut : pages `adr-<n>`, titres « ADR-<n> », ou pages numérotées d'un
-  dossier `adr/`, `adrs/` ou `decisions/` (convention adr-tools, `0002-titre.html`).
+  sont reconnus, avec leur statut : pages `adr-<n>`, titres « ADR-<n> », pages numérotées d'un
+  dossier `adr/`, `adrs/` ou `decisions/` (convention adr-tools, `0002-titre.html`), ou pages
+  construites comme un ADR où qu'elles soient rangées : une rubrique « Décision » et au moins deux
+  parmi « Contexte », « Conséquences » et « Statut » (une seule sous un menu « Architecture decision
+  record », « ADR » ou « Décisions »). Une page qui parle seulement de décision, un index, un
+  sommaire ou un modèle d'ADR n'en sont pas.
 - **Dossier de documents (SharePoint synchronisé)** : un dossier SharePoint synchronisé par
   OneDrive sur le poste (voir plus bas). Les fichiers Word (`.docx`), Excel (`.xlsx`), PDF et HTML
   sont indexés, sous-dossiers compris ; les anciens formats (`.doc`, `.xls`) et les autres sont
@@ -547,6 +551,11 @@ projet courant, son nom, sa description et tout ce que l'outil doit connaître :
   `!include`, `!element`, `!docs` et `!adrs` sont suivis ; un `!script` n'est jamais exécuté, il est
   ignoré avec un avertissement), et l'ownership, facultatif, qui distingue les modules propres au
   projet des modules communs. Sans ownership, ce qui vient du modèle étendu est commun.
+- **Racines de sources** : les ADR versionnés avec le code (fichiers `.md`, `.markdown` et `.adoc`
+  d'un dossier `adr/`, `adrs/` ou `decisions/`, conventions adr-tools, Log4brains et MADR) sont
+  indexés sous « Sources du code (ADR) », avec leur statut ; rien d'autre de la racine n'est lu, et
+  les fichiers sensibles, exclus ou ignorés par `.gitignore` ne le sont jamais. Un même ADR présent
+  dans la documentation et dans les sources n'est compté et transmis qu'une fois.
 - **Fiche générale** : un texte écrit à la main, qui l'emporte sur les sources.
 
 **Connaissance du projet** montre ce que l'outil en a tiré : compteurs, indexation, réindexation
@@ -556,6 +565,8 @@ après avoir rendu le projet courant.
 Quand des ADR ont été trouvés, leur nombre est un lien vers la page **ADR du projet** : un ADR par
 ligne, trié par numéro, avec son statut et son successeur. Les ADR remplacés ou obsolètes, qui ne
 sont pas transmis à l'IA, sont grisés ; les statuts non lus et les numéros en double sont signalés.
+Un ADR des sources du code montre son emplacement (« Sources du code : racine/docs/adr/… ») ; un
+ADR de la documentation qui a son jumeau dans les sources le dit (« Aussi dans les sources : … »).
 Le titre ouvre la page de l'ADR dans un nouvel onglet ; pour une documentation en dossier local,
 spec-writer sert lui-même la page, sans en exécuter les scripts et sans rien lire hors du dossier
 déclaré. Un ADR retenu pour une génération est transmis en entier à l'IA (8 000 caractères au plus,
