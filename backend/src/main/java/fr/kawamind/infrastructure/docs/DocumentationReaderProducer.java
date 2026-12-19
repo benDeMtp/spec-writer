@@ -3,7 +3,9 @@ package fr.kawamind.infrastructure.docs;
 import fr.kawamind.domain.port.AttachmentReader;
 import fr.kawamind.domain.port.ClockPort;
 import fr.kawamind.domain.port.DocumentFolder;
+import fr.kawamind.domain.port.SourceAdrReader;
 import fr.kawamind.domain.port.SourceTree;
+import fr.kawamind.infrastructure.sources.LocalSourceAdrs;
 import fr.kawamind.infrastructure.sources.LocalSourceTree;
 import fr.kawamind.domain.port.DocumentationReader;
 import fr.kawamind.infrastructure.platform.ProxySettings;
@@ -33,6 +35,13 @@ public class DocumentationReaderProducer {
     @Singleton
     SourceTree sourceTree() {
         return new LocalSourceTree();
+    }
+
+    /** ADR versionnés dans les sources du code (036), lus à chaque indexation. */
+    @Produces
+    @Singleton
+    SourceAdrReader sourceAdrReader() {
+        return new LocalSourceAdrs();
     }
 
     /** Documents joints (009) : mêmes lecteurs et mêmes bornes, fichier temporaire du dossier de données. */

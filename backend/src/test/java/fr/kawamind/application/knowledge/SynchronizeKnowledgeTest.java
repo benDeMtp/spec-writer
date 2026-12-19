@@ -1447,4 +1447,158 @@ class SynchronizeKnowledgeTest {
         assertThat(index.find(P, new Key(KnowledgeKind.DOC_SECTION, ref + "#1", 0))).get()
                 .satisfies(i -> assertThat(i.sourceUpdatedAt()).isEqualTo(february));
     }
+
+    // ---------- 036 (T014) : ADR des racines de sources ----------
+
+    final fr.kawamind.support.InMemorySourceRoots roots = new fr.kawamind.support.InMemorySourceRoots();
+    final java.util.Map<UUID, fr.kawamind.domain.port.SourceAdrReader.Result> sourceAdrs = new java.util.HashMap<>();
+    final List<UUID> sourceReads = new ArrayList<>();
+
+    private fr.kawamind.domain.sources.SourceRoot root(String folder) throws IOException {
+        Path dir = Files.createDirectories(tmp.resolve(folder));
+        return roots.save(fr.kawamind.domain.sources.SourceRoot.create(UUID.randomUUID(), P, dir.toString(),
+                ExclusionPatterns.NONE, Instant.parse("2026-12-01T00:00:00Z")));
+    }
+
+    private void withSourceAdrs() {
+        sync.withSourceAdrs(roots, (r, limits, cancelled) -> {
+            sourceReads.add(r.id());
+            return sourceAdrs.getOrDefault(r.id(), new fr.kawamind.domain.port.SourceAdrReader.Result(List.of(),
+                    List.of(), null, true));
+        }, fr.kawamind.domain.port.SourceTree.Limits.DEFAULT);
+    }
+
+    private static Page sourceAdr(UUID rootId, String path, String title) {
+        String ref = fr.kawamind.domain.port.SourceAdrReader.ref(rootId, path);
+        return new Page(ref, title, "texte", List.of(new Section(ref, 0, title, "Un cache local.", KnowledgeKind.ADR,
+                AdrStatus.Statement.of(AdrStatus.ACCEPTED, null), null)), Instant.parse("2026-11-20T10:00:00Z"));
+    }
+
+    private static fr.kawamind.domain.port.SourceAdrReader.Result read(Page... pages) {
+        return new fr.kawamind.domain.port.SourceAdrReader.Result(List.of(pages), List.of(), null, true);
+    }
+
+    private static Key srcKey(UUID rootId, String path) {
+        return new Key(KnowledgeKind.ADR, fr.kawamind.domain.port.SourceAdrReader.ref(rootId, path), 0);
+    }
+
+    @Test
+    void adrDesSourcesIndexesApresLaDocumentationEtGardesParLeRetraitGlobal() throws IOException {
+        var r = root("depot");
+        sourceAdrs.put(r.id(), read(sourceAdr(r.id(), "docs/adr/0003-choix-du-cache.md", "Choix du cache")));
+        withSourceAdrs();
+
+        sync.run(P, Mode.FULL, progress);
+
+        assertThat(progress.steps).containsExactly(Step.MODEL, Step.JIRA, Step.DOCUMENTATION, Step.SOURCES,
+                Step.ARCHITECTURE, Step.EMBEDDING);
+        assertThat(index.find(P, srcKey(r.id(), "docs/adr/0003-choix-du-cache.md"))).get().satisfies(i -> {
+            assertThat(i.title()).isEqualTo("Choix du cache");
+            assertThat(i.adrStatus()).isEqualTo(AdrStatus.ACCEPTED);
+        });
+        assertThat(index.count(P, KnowledgeKind.ADR)).isEqualTo(2);
+        assertThat(progress.done.get(IndexationScope.SOURCES)).isEqualTo(new fr.kawamind.domain.sync.SourceChange(1, 0, 0));
+
+        Recorder again = new Recorder();
+        sync.run(P, Mode.INCREMENTAL, again);
+        assertThat(again.done.get(IndexationScope.SOURCES)).isEqualTo(fr.kawamind.domain.sync.SourceChange.NONE);
+        assertThat(index.count(P, KnowledgeKind.ADR)).isEqualTo(2);
+    }
+
+    @Test
+    void fichierDisparuRetireEtRacineRetireeOublieeSesAdr() throws IOException {
+        var a = root("a");
+        var b = root("b");
+        sourceAdrs.put(a.id(), read(sourceAdr(a.id(), "adr/0001-x.md", "X"), sourceAdr(a.id(), "adr/0002-y.md", "Y")));
+        sourceAdrs.put(b.id(), read(sourceAdr(b.id(), "decisions/0001-z.md", "Z")));
+        withSourceAdrs();
+        sync.run(P, Mode.FULL, progress);
+        assertThat(index.find(P, srcKey(b.id(), "decisions/0001-z.md"))).isPresent();
+
+        sourceAdrs.put(a.id(), read(sourceAdr(a.id(), "adr/0001-x.md", "X")));
+        roots.delete(P, b.id());
+        Recorder next = new Recorder();
+        sync.run(P, Mode.INCREMENTAL, next);
+
+        assertThat(index.find(P, srcKey(a.id(), "adr/0001-x.md"))).isPresent();
+        assertThat(index.find(P, srcKey(a.id(), "adr/0002-y.md"))).isEmpty();
+        assertThat(index.find(P, srcKey(b.id(), "decisions/0001-z.md"))).isEmpty();
+        assertThat(next.done.get(IndexationScope.SOURCES)).isEqualTo(new fr.kawamind.domain.sync.SourceChange(0, 0, 2));
+    }
+
+    @Test
+    void racineIllisibleOuLectureIncompleteGardeSesAdr() throws IOException {
+        var r = root("depot");
+        sourceAdrs.put(r.id(), read(sourceAdr(r.id(), "adr/0001-x.md", "X"), sourceAdr(r.id(), "adr/0002-y.md", "Y")));
+        withSourceAdrs();
+        sync.run(P, Mode.FULL, progress);
+
+        sourceAdrs.put(r.id(), fr.kawamind.domain.port.SourceAdrReader.Result.of(
+                fr.kawamind.domain.port.SourceTree.RootProblem.NOT_FOUND));
+        Recorder missing = new Recorder();
+        sync.run(P, Mode.FULL, missing);
+        assertThat(index.find(P, srcKey(r.id(), "adr/0002-y.md"))).isPresent();
+        assertThat(missing.errors).anySatisfy(e -> {
+            assertThat(e.kind()).isEqualTo(IndexationError.Kind.SOURCE);
+            assertThat(e.location()).isEqualTo(r.location());
+            assertThat(e.reason()).isEqualTo("NOT_FOUND");
+        });
+        assertThat(missing.failed).containsEntry(IndexationScope.SOURCES, "NOT_FOUND");
+
+        sourceAdrs.put(r.id(), new fr.kawamind.domain.port.SourceAdrReader.Result(
+                List.of(sourceAdr(r.id(), "adr/0001-x.md", "X")), List.of(), null, false));
+        sync.run(P, Mode.FULL, new Recorder());
+        assertThat(index.find(P, srcKey(r.id(), "adr/0002-y.md"))).isPresent();
+    }
+
+    @Test
+    void fichiersIgnoresSignalesEnAvertissement() throws IOException {
+        var r = root("depot");
+        sourceAdrs.put(r.id(), new fr.kawamind.domain.port.SourceAdrReader.Result(List.of(), List.of(
+                new fr.kawamind.domain.port.SourceAdrReader.Skipped("docs/adr/0009-schema.md",
+                        fr.kawamind.domain.port.SourceAdrReader.Reason.TOO_LARGE)), null, true));
+        withSourceAdrs();
+
+        sync.run(P, Mode.FULL, progress);
+
+        assertThat(progress.errors).anySatisfy(e -> {
+            assertThat(e.kind()).isEqualTo(IndexationError.Kind.WARNING);
+            assertThat(e.location()).isEqualTo(r.location());
+            assertThat(e.reason()).isEqualTo(SynchronizeKnowledge.SKIPPED_FILES);
+            assertThat(e.message()).contains("1 fichier");
+        });
+        assertThat(progress.failed).doesNotContainKey(IndexationScope.SOURCES);
+    }
+
+    @Test
+    void reindexationCibleeDesSourcesDuCode() throws IOException {
+        var r = root("depot");
+        sourceAdrs.put(r.id(), read(sourceAdr(r.id(), "adr/0001-x.md", "X")));
+        withSourceAdrs();
+
+        assertThat(sync.sources(P)).anySatisfy(s -> {
+            assertThat(s.id()).isEqualTo(IndexationScope.SOURCES);
+            assertThat(s.kind()).isEqualTo(IndexableSource.Kind.SOURCES);
+            assertThat(s.label()).isEqualTo("Sources du code (ADR)");
+        });
+        IndexationScope scope = sync.scope(P, List.of(IndexationScope.SOURCES));
+        sync.run(P, Mode.FULL, scope, progress);
+
+        assertThat(progress.steps).containsExactly(Step.MODEL, Step.SOURCES, Step.EMBEDDING);
+        assertThat(index.count(P, KnowledgeKind.TICKET)).isZero();
+        assertThat(index.find(P, srcKey(r.id(), "adr/0001-x.md"))).isPresent();
+    }
+
+    @Test
+    void projetSansRacineRienNeChange() {
+        withSourceAdrs();
+
+        sync.run(P, Mode.FULL, progress);
+
+        assertThat(progress.steps).doesNotContain(Step.SOURCES);
+        assertThat(sourceReads).isEmpty();
+        assertThat(progress.done).doesNotContainKey(IndexationScope.SOURCES);
+        assertThat(sync.sources(P)).noneMatch(s -> s.kind() == IndexableSource.Kind.SOURCES);
+        assertThatThrownBy(() -> sync.scope(P, List.of(IndexationScope.SOURCES))).isInstanceOf(DomainException.class);
+    }
 }

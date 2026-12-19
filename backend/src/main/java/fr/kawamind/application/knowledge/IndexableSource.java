@@ -8,5 +8,5 @@ package fr.kawamind.application.knowledge;
  */
 public record IndexableSource(String id, Kind kind, String label) {
 
-    public enum Kind { JIRA, DOCUMENTATION, ARCHITECTURE }
+    public enum Kind { JIRA, DOCUMENTATION, ARCHITECTURE, SOURCES }
 }

@@ -5,6 +5,7 @@ import fr.kawamind.domain.error.DomainException;
 import fr.kawamind.application.feature.StoryFeatures;
 import fr.kawamind.domain.exploration.ExplorationRequest;
 import fr.kawamind.domain.knowledge.AdrNumber;
+import fr.kawamind.domain.knowledge.AdrTwins;
 import fr.kawamind.domain.knowledge.AdrStatus;
 import fr.kawamind.domain.knowledge.ArchitectureModel.DeploymentFact;
 import fr.kawamind.domain.knowledge.ArchitectureModel.Exchange;
@@ -553,13 +554,20 @@ public class SelectKnowledge implements SessionKnowledge {
         if (hits.isEmpty() && cited.isEmpty()) {
             return List.of();
         }
-        List<KnowledgeItem> all = index.all(session.projectId(), KnowledgeKind.ADR);
+        // 036 (research R7) : le jumeau des sources d'un ADR de la documentation cède la place à celui-ci
+        List<KnowledgeItem> indexed = index.all(session.projectId(), KnowledgeKind.ADR);
+        Map<String, String> twins = AdrTwins.of(indexed);
+        List<KnowledgeItem> all = indexed.stream().filter(a -> !twins.containsKey(a.ref())).toList();
         List<KnowledgeItem> candidates = new ArrayList<>();
         for (int number : cited) {
             all.stream().filter(a -> a.chunk() == 0 && AdrNumber.of(a.ref(), a.title()).equals(OptionalInt.of(number)))
                     .sorted(Comparator.comparing(KnowledgeItem::ref)).forEach(candidates::add);
         }
-        candidates.addAll(hits);
+        for (KnowledgeItem hit : hits) {
+            String twin = twins.get(hit.ref());
+            candidates.add(twin == null ? hit
+                    : all.stream().filter(a -> a.ref().equals(twin) && a.chunk() == 0).findFirst().orElse(hit));
+        }
         Set<String> seen = new LinkedHashSet<>(designated);
         List<ProjectKnowledge.Entry> chosen = new ArrayList<>();
         int left = budget;

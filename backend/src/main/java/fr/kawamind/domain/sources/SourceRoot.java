@@ -12,7 +12,8 @@ import java.util.UUID;
 
 /**
  * Racine de sources d'un projet (013, research.md R1) : un dossier du poste, relu à chaque analyse,
- * jamais copié ni indexé, avec ses motifs d'exclusion (mêmes règles que la 006).
+ * jamais copié, avec ses motifs d'exclusion (mêmes règles que la 006). Seuls ses ADR sont indexés
+ * (036, research.md R3) ; le reste du code ne l'est jamais.
  */
 public record SourceRoot(UUID id, UUID projectId, String location, ExclusionPatterns exclusions, Instant createdAt) {
 

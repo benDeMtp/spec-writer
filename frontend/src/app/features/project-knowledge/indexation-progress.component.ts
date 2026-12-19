@@ -11,6 +11,7 @@ const STEPS: Record<IndexationStep, string> = {
   MODEL: 'Préparation du modèle de recherche',
   JIRA: 'Lecture des tickets Jira',
   DOCUMENTATION: 'Lecture de la documentation',
+  SOURCES: 'Lecture des ADR des sources du code',
   ARCHITECTURE: "Lecture du modèle d'architecture",
   EMBEDDING: 'Calcul des vecteurs de recherche',
 };
@@ -31,6 +32,7 @@ const REASONS: Record<string, string> = {
   NO_TEXT: 'sans texte, document scanné ?',
   UNAVAILABLE: 'non disponible, fichier OneDrive non téléchargé hors ligne ?',
   IGNORED_FORMAT: 'formats non pris en charge',
+  SKIPPED_FILES: 'fichiers d’ADR non lus : trop gros, binaires ou illisibles',
 };
 
 /**

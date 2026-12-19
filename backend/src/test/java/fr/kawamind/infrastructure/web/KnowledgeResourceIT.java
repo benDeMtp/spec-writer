@@ -238,6 +238,51 @@ class KnowledgeResourceIT {
         api().get(base() + "/knowledge").then().body("partial", equalTo(true));
     }
 
+    /** 036 (T018) : ADR versionné dans une racine de sources, compté, listé et réindexé seul. */
+    @Test
+    void adrDUneRacineDeSources(@org.junit.jupiter.api.io.TempDir Path tmp) throws IOException {
+        Path depot = java.nio.file.Files.createDirectories(tmp.resolve("facturation"));
+        java.nio.file.Files.createDirectories(depot.resolve("docs/adr"));
+        java.nio.file.Files.createDirectories(depot.resolve("src"));
+        java.nio.file.Files.writeString(depot.resolve("docs/adr/0003-choix-du-cache.md"), """
+                # 3. Choix du cache
+
+                Statut : Accepté
+
+                ## Contexte
+                Jira répond lentement.
+
+                ## Décision
+                Un cache local des tickets.
+                """);
+        java.nio.file.Files.writeString(depot.resolve("docs/adr/README.md"), "# Décisions d'architecture\n");
+        java.nio.file.Files.writeString(depot.resolve("src/Main.java"), "class Main {}\n");
+        api().body(Map.of("location", depot.toString())).post(base() + "/source-roots").then().statusCode(201);
+
+        JsonPath status = api().get(base() + "/knowledge").then().statusCode(200).extract().jsonPath();
+        assertThat(status.getList("sources.id")).contains("SOURCES");
+        assertThat(status.getList("sources.label")).contains("Sources du code (ADR)");
+
+        api().body(Map.of("mode", "FULL", "sources", List.of("SOURCES"))).post(base() + "/indexations").then()
+                .statusCode(202);
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(60);
+        JsonPath state;
+        do {
+            state = api().get(base() + "/indexations/current").then().statusCode(200).extract().jsonPath();
+        } while ("RUNNING".equals(state.getString("status")) && System.nanoTime() < deadline);
+        assertThat(state.getString("status")).isEqualTo("SUCCEEDED");
+        assertThat(state.getList("errors")).isEmpty();
+
+        api().get(base() + "/knowledge").then().statusCode(200).body("adrs", equalTo(1)).body("tickets", equalTo(0));
+        JsonPath adrs = api().get(base() + "/knowledge/adrs").then().statusCode(200).extract().jsonPath();
+        assertThat(adrs.getList("adrs.title")).containsExactly("3. Choix du cache");
+        assertThat(adrs.getInt("adrs[0].number")).isEqualTo(3);
+        assertThat(adrs.getString("adrs[0].status")).isEqualTo("ACCEPTED");
+        assertThat(adrs.getString("adrs[0].origin")).isEqualTo("SOURCES");
+        assertThat(adrs.getString("adrs[0].location")).isEqualTo("facturation/docs/adr/0003-choix-du-cache.md");
+        assertThat(adrs.getString("adrs[0].url")).isNull();
+    }
+
     /** 005, US2 : sources proposées au choix, puis réindexation de la seule documentation. */
     @Test
     void reindexationDeSourcesChoisies() {

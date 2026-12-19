@@ -67,4 +67,21 @@ describe('IndexationProgressComponent', () => {
     expect(el.querySelector('.errors li')?.textContent).toBe('Page non lue : https://docs.example.com/x (HTTP 404)');
     expect(el.querySelector('button')).toBeNull();
   });
+
+  it('036 : étape des ADR des sources du code et fichiers d’ADR non lus dits en clair', () => {
+    show({ ...RUNNING, step: 'SOURCES', current: '/depot' });
+    expect(el.querySelector('#indexation-step')?.textContent).toBe('Lecture des ADR des sources du code');
+    fixture.componentRef.setInput('indexation', {
+      ...RUNNING,
+      status: 'SUCCEEDED',
+      finishedAt: '2026-11-04T10:02:00Z',
+      sources: ['SOURCES'],
+      errors: [{ kind: 'WARNING', location: '/depot', reason: 'SKIPPED_FILES', httpStatus: null, message: null }],
+    } as Indexation);
+    fixture.componentRef.setInput('sources', [{ id: 'SOURCES', kind: 'SOURCES', label: 'Sources du code (ADR)' }]);
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Sources réindexées : Sources du code (ADR)');
+    expect(el.querySelector('.errors li')?.textContent).toContain('fichiers d’ADR non lus');
+  });
 });
+

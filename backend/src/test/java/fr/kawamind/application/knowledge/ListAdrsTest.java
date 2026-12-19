@@ -135,4 +135,54 @@ class ListAdrsTest {
     static List<String> titles(AdrList adrs) {
         return adrs.adrs().stream().map(AdrSummary::title).toList();
     }
+
+    // ---------- 036 (T016) : ADR des racines de sources ----------
+
+    @Test
+    void adrDesSourcesAvecSonOrigineEtSonEmplacement() {
+        var roots = new fr.kawamind.support.InMemorySourceRoots();
+        var root = roots.save(new fr.kawamind.domain.sources.SourceRoot(UUID.randomUUID(), P, "/code/facturation",
+                null, T));
+        list = new ListAdrs(w.projects, index, w.docSources, files, indexations).withRoots(roots);
+        adr("src:" + root.id() + "/docs/adr/0031-choix-du-cache.md", 0, "Choix du cache", AdrStatus.ACCEPTED, null);
+        adr("src:" + UUID.randomUUID() + "/adr/0032-oubli.md", 0, "Racine oubliée", AdrStatus.ACCEPTED, null);
+
+        Map<String, AdrSummary> byTitle = byTitle(list.run(P));
+
+        assertThat(byTitle.get("Choix du cache")).satisfies(a -> {
+            assertThat(a.number()).isEqualTo(31);
+            assertThat(a.origin()).isEqualTo("SOURCES");
+            assertThat(a.location()).isEqualTo("facturation/docs/adr/0031-choix-du-cache.md");
+            assertThat(a.url()).isNull();
+            assertThat(a.alsoIn()).isNull();
+        });
+        assertThat(byTitle.get("Racine oubliée").location()).isEqualTo("adr/0032-oubli.md");
+        assertThat(byTitle.get("5. Trois domaines")).satisfies(a -> {
+            assertThat(a.origin()).isEqualTo("DOCUMENTATION");
+            assertThat(a.location()).isNull();
+        });
+    }
+
+    // ---------- 036 (T022) : un même ADR dans la documentation et les sources ----------
+
+    @Test
+    void jumeauDesSourcesReuniALaDocumentation() {
+        var roots = new fr.kawamind.support.InMemorySourceRoots();
+        var root = roots.save(new fr.kawamind.domain.sources.SourceRoot(UUID.randomUUID(), P, "/code/facturation",
+                null, T));
+        list = new ListAdrs(w.projects, index, w.docSources, files, indexations).withRoots(roots);
+        int accepted = list.run(P).byStatus().get("ACCEPTED");
+        adr("src:" + root.id() + "/docs/adr/0009-cache.md", 0, "Cache", AdrStatus.ACCEPTED, null);
+
+        AdrList adrs = list.run(P);
+
+        assertThat(adrs.adrs()).extracting(AdrSummary::title).doesNotContain("Cache");
+        assertThat(byTitle(adrs).get("9. Cache")).satisfies(a -> {
+            assertThat(a.origin()).isEqualTo("DOCUMENTATION");
+            assertThat(a.alsoIn()).isEqualTo("facturation/docs/adr/0009-cache.md");
+            assertThat(a.duplicate()).isFalse();
+        });
+        assertThat(adrs.byStatus().get("ACCEPTED")).isEqualTo(accepted);
+    }
 }
+

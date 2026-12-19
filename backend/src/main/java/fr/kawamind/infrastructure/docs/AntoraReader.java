@@ -405,7 +405,46 @@ public class AntoraReader implements DocumentationReader {
         Element h1 = article.selectFirst("h1");
         String title = h1 != null ? h1.text() : doc.title();
         String text = StructuredText.of(article);
-        return Optional.of(new Page(ref, title, text, Sections.of(ref, title, article, text)));
+        return Optional.of(new Page(ref, title, text, Sections.of(ref, title, article, text, menus(doc, ref))));
+    }
+
+    /**
+     * Libellés des menus qui contiennent la page, du plus haut au plus proche (036, R2) : les entrées
+     * parentes de la page dans le menu de navigation, sinon le fil d'Ariane.
+     */
+    static List<String> menus(Document doc, String ref) {
+        Element current = doc.selectFirst("nav.nav-menu li.nav-item.is-current-page");
+        if (current == null && ref != null) {
+            String file = ref.replaceAll("[?#].*$", "");
+            file = file.substring(file.lastIndexOf('/') + 1);
+            for (Element link : doc.select("nav.nav-menu li.nav-item > a.nav-link[href]")) {
+                String href = link.attr("href").replaceAll("[?#].*$", "");
+                if (!file.isEmpty() && href.substring(href.lastIndexOf('/') + 1).equals(file)) {
+                    current = link.parent();
+                    break;
+                }
+            }
+        }
+        List<String> menus = new ArrayList<>();
+        if (current != null) {
+            for (Element parent : current.parents()) {
+                if (parent.is("li.nav-item")) {
+                    Element label = parent.selectFirst("> .nav-text, > a.nav-link, > button.nav-text");
+                    if (label != null && !label.text().isBlank()) {
+                        menus.add(0, label.text().strip());
+                    }
+                }
+            }
+            return List.copyOf(menus);
+        }
+        List<Element> crumbs = doc.select("nav.breadcrumbs li");
+        for (int i = 0; i < crumbs.size() - 1; i++) {
+            String label = crumbs.get(i).text().strip();
+            if (!label.isEmpty()) {
+                menus.add(label);
+            }
+        }
+        return List.copyOf(menus);
     }
 
     private static Result result(List<Page> pages, List<Unread> unread, boolean stopped, URI origin) {

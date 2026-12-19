@@ -377,6 +377,70 @@ class AntoraReaderTest {
         assertThat(notAdr.sections()).allSatisfy(sec -> assertThat(sec.kind()).isEqualTo(KnowledgeKind.DOC_SECTION));
     }
 
+    // ---------- 036 : ADR reconnu à sa forme et menu parent (T005) ----------
+
+    private static String antoraPage(String file, String title, String menu, String sections) {
+        return """
+                <html><body><div class="nav-container"><nav class="nav-menu"><ul class="nav-list">
+                <li class="nav-item is-active"><span class="nav-text">%s</span><ul class="nav-list">
+                <li class="nav-item"><a class="nav-link" href="autre.html">Autre page</a></li>
+                <li class="nav-item is-current-page"><a class="nav-link" href="%s">%s</a></li>
+                </ul></li></ul></nav></div>
+                <article class="doc"><h1 class="page">%s</h1>%s</article></body></html>"""
+                .formatted(menu, file, title, title, sections);
+    }
+
+    private static String sect(String id, String heading, String text) {
+        return "<div class=\"sect1\"><h2 id=\"" + id + "\">" + heading + "</h2><div class=\"sectionbody\">"
+                + "<div class=\"paragraph\"><p>" + text + "</p></div></div></div>";
+    }
+
+    @Test
+    void menusParentsLusDansLeHtml() {
+        String html = antoraPage("choix.html", "Choix", "Conception", "");
+        assertThat(AntoraReader.menus(org.jsoup.Jsoup.parse(html), "conception/choix.html")).containsExactly("Conception");
+        String breadcrumbs = """
+                <html><body><nav class="breadcrumbs"><ul><li><a href="index.html">Projet</a></li>
+                <li><a href="adr.html">Décisions</a></li><li>Choix</li></ul></nav>
+                <article class="doc"><h1>Choix</h1></article></body></html>""";
+        assertThat(AntoraReader.menus(org.jsoup.Jsoup.parse(breadcrumbs), "x/choix.html")).containsExactly("Projet", "Décisions");
+    }
+
+    @Test
+    void adrConstruitCommeTelHorsDuMenuDesAdr() {
+        String html = antoraPage("choix-persistance.html", "Choix du mode de persistance", "Conception",
+                sect("_contexte", "Contexte", "Les données tiennent sur un poste.")
+                        + sect("_decision", "Décision", "On garde SQLite.")
+                        + sect("_consequences", "Conséquences", "Pas de serveur à administrer.")
+                        + "<div class=\"paragraph\"><p>Statut : Accepté</p></div>");
+        Page p = AntoraReader.page("conception/choix-persistance.html", html, "http://doc/").orElseThrow();
+        assertThat(p.sections()).singleElement().satisfies(sec -> {
+            assertThat(sec.kind()).isEqualTo(KnowledgeKind.ADR);
+            assertThat(sec.adr()).isEqualTo(AdrStatus.Statement.of(AdrStatus.ACCEPTED, null));
+        });
+    }
+
+    @Test
+    void sousUnMenuDAdrUnSeulMarqueurSuffit() {
+        String sections = sect("_decision", "Décision", "Les tickets sont gardés en cache.")
+                + sect("_statut", "Statut", "Proposé");
+        Page underAdrMenu = AntoraReader.page("archi/cache.html",
+                antoraPage("cache.html", "Cache des tickets", "Architecture decision record", sections), "http://doc/")
+                .orElseThrow();
+        assertThat(underAdrMenu.sections()).singleElement().extracting(Section::kind).isEqualTo(KnowledgeKind.ADR);
+        Page elsewhere = AntoraReader.page("archi/cache.html",
+                antoraPage("cache.html", "Cache des tickets", "Conception", sections), "http://doc/").orElseThrow();
+        assertThat(elsewhere.sections()).allSatisfy(sec -> assertThat(sec.kind()).isEqualTo(KnowledgeKind.DOC_SECTION));
+    }
+
+    @Test
+    void pageOrdinaireQuiParleDeDecision() {
+        String html = antoraPage("comite.html", "Comité de pilotage", "Gouvernance",
+                sect("_role", "Rôle", "Le comité prend la décision finale.") + sect("_decisions", "Décisions", "Voir Jira."));
+        Page p = AntoraReader.page("gouvernance/comite.html", html, "http://doc/").orElseThrow();
+        assertThat(p.sections()).allSatisfy(sec -> assertThat(sec.kind()).isEqualTo(KnowledgeKind.DOC_SECTION));
+    }
+
     /**
      * Convention adr-tools / Log4brains : fichier numéroté dans un dossier {@code adr}, titre « N. … »,
      * statut dans une liste. Hors d'un dossier de décisions, un fichier numéroté n'est pas un ADR.
@@ -400,7 +464,9 @@ class AntoraReaderTest {
                 assertThat(sec.adr()).isEqualTo(AdrStatus.Statement.of(AdrStatus.ACCEPTED, null));
             });
         }
-        String plain = html.replace("2. Un seul module responsable du schéma", "2. Installation");
+        // sans la forme d'un ADR (036, FR-001) : pas de ligne de statut
+        String plain = html.replace("2. Un seul module responsable du schéma", "2. Installation")
+                .replace("Statut: accepté", "Auteur : équipe");
         assertThat(AntoraReader.page("projet/guide/0002-installation.html", plain, "http://doc/").orElseThrow()
                 .sections()).allSatisfy(sec -> assertThat(sec.kind()).isEqualTo(KnowledgeKind.DOC_SECTION));
         assertThat(AntoraReader.page("projet/adr/index.html", plain, "http://doc/").orElseThrow().sections())

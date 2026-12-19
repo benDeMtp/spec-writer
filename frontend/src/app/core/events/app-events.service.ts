@@ -12,7 +12,7 @@ export interface SourceUpdatedEvent {
   projectId: string;
   projectName: string;
   sourceKey: string;
-  sourceKind: 'JIRA' | 'DOCUMENTATION' | 'ARCHITECTURE' | null;
+  sourceKind: 'JIRA' | 'DOCUMENTATION' | 'SOURCES' | 'ARCHITECTURE' | null;
   sourceLabel: string;
   added: number;
   modified: number;
@@ -45,13 +45,14 @@ const RETRY_MS = 10_000;
 const KINDS: Record<string, string> = {
   JIRA: 'Jira',
   DOCUMENTATION: 'Documentation',
+  SOURCES: 'Sources du code',
   ARCHITECTURE: "Modèle d'architecture",
 };
 
 /** Titre et corps d'une notification : la source et ses décomptes, jamais de contenu (FR-014). */
 export function notificationText(e: SourceUpdatedEvent): { title: string; body: string } {
   const kind = e.sourceKind ? KINDS[e.sourceKind] : 'Source';
-  const label = e.sourceKind === 'JIRA' ? e.sourceLabel : `${kind} « ${e.sourceLabel} »`;
+  const label = e.sourceKind === 'JIRA' || e.sourceKind === 'SOURCES' ? e.sourceLabel : `${kind} « ${e.sourceLabel} »`;
   return {
     title: `${label} mise à jour`,
     body: `${e.projectName ? e.projectName + ' : ' : ''}${changeLabel(e)}`,
