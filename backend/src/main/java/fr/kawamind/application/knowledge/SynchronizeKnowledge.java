@@ -26,6 +26,9 @@ import fr.kawamind.domain.port.KnowledgeIndex.Key;
 import fr.kawamind.domain.port.KnowledgeSourceRepository;
 import fr.kawamind.domain.port.ProjectRepository;
 import fr.kawamind.domain.port.ProjectSprints;
+import fr.kawamind.domain.port.SourceAdrReader;
+import fr.kawamind.domain.port.SourceRootRepository;
+import fr.kawamind.domain.port.SourceTree;
 import fr.kawamind.domain.port.SprintReader;
 import fr.kawamind.domain.sprint.SprintSnapshot;
 import fr.kawamind.domain.port.TicketLabels;
@@ -66,6 +69,8 @@ public class SynchronizeKnowledge {
     static final String UNEXPECTED = "UNEXPECTED";
     /** Avertissement : fichiers d'un dossier de documents ignorés pour leur format (006). */
     static final String IGNORED_FORMAT = "IGNORED_FORMAT";
+    /** Avertissement : fichiers d'un dossier d'ADR des sources non lus (trop gros, binaires, 036). */
+    static final String SKIPPED_FILES = "SKIPPED_FILES";
     private static final String DOCUMENTS_PREFIX = "docs:";
     private static final Logger LOG = Logger.getLogger(SynchronizeKnowledge.class);
 
@@ -96,6 +101,10 @@ public class SynchronizeKnowledge {
     static final String SPRINTS_UNREADABLE = "SPRINTS_UNREADABLE";
     private final SprintReader sprintReader;
     private final ProjectSprints sprints;
+    /** 036 : ADR des racines de sources ; sans eux (null), l'étape n'existe pas. */
+    private SourceRootRepository roots;
+    private SourceAdrReader sourceAdrs;
+    private SourceTree.Limits sourceLimits;
 
     public SynchronizeKnowledge(ProjectRepository projects, KnowledgeSourceRepository sources,
             DocSourceRepository docSources, DocumentationReader reader, DocumentFolder folder,
@@ -179,6 +188,9 @@ public class SynchronizeKnowledge {
         EmbeddingPort.State model = prepareModel(progress);
         Instant mark = scope.jira() ? jira(project, source, mode, progress) : source.jiraMark();
         documentation(projectId, scope, mode, progress);
+        if (scope.sources()) {
+            sourceAdrs(projectId, progress);
+        }
         KnowledgeSource read;
         try {
             read = scope.architecture() ? architecture(source, mode, progress) : source;
@@ -229,6 +241,13 @@ public class SynchronizeKnowledge {
                     SourceChanges.between(before, after, f -> prefix != null
                             ? f.key().ref().startsWith(prefix)
                             : doc.id().equals(f.sourceId())));
+        }
+        if (progress.steps.contains(Step.SOURCES)) {
+            String failure = roots.list(projectId).stream()
+                    .map(r -> progress.failure(IndexationError.Kind.SOURCE, r.location())).filter(Objects::nonNull)
+                    .findFirst().orElse(null);
+            report(progress, IndexationScope.SOURCES, failure, SourceChanges.between(before, after,
+                    f -> f.key().ref().startsWith(SourceAdrReader.PREFIX)));
         }
         if (scope.architecture() && source.workspace() != null) {
             report(progress, IndexationScope.ARCHITECTURE, progress.failure(IndexationError.Kind.ARCHITECTURE, null),
@@ -313,6 +332,9 @@ public class SynchronizeKnowledge {
         docSources.list(projectId).forEach(d -> out.add(new IndexableSource(d.id().toString(),
                 IndexableSource.Kind.DOCUMENTATION, d.kind() == DocSource.Kind.CONFLUENCE && d.title() != null
                         ? "Confluence : " + d.title() : d.location())));
+        if (hasRoots(projectId)) {
+            out.add(new IndexableSource(IndexationScope.SOURCES, IndexableSource.Kind.SOURCES, "Sources du code (ADR)"));
+        }
         String workspace = sources.find(projectId).workspace();
         if (workspace != null) {
             out.add(new IndexableSource(IndexationScope.ARCHITECTURE, IndexableSource.Kind.ARCHITECTURE, workspace));
@@ -322,7 +344,11 @@ public class SynchronizeKnowledge {
 
     /** Sources choisies validées contre celles du projet. */
     public IndexationScope scope(UUID projectId, List<String> ids) {
-        return IndexationScope.of(ids, docSources.list(projectId));
+        return IndexationScope.of(ids, docSources.list(projectId), hasRoots(projectId));
+    }
+
+    private boolean hasRoots(UUID projectId) {
+        return sourceAdrs != null && !roots.list(projectId).isEmpty();
     }
 
     // ---------- Modèle ----------
@@ -369,6 +395,15 @@ public class SynchronizeKnowledge {
     }
 
     /** 033 (research R5) : appelé après chaque synchronisation Jira réussie d'un projet. */
+    /** 036 : lecture des ADR versionnés dans les racines de sources du projet. */
+    public SynchronizeKnowledge withSourceAdrs(SourceRootRepository roots, SourceAdrReader reader,
+            SourceTree.Limits limits) {
+        this.roots = roots;
+        this.sourceAdrs = reader;
+        this.sourceLimits = limits;
+        return this;
+    }
+
     public SynchronizeKnowledge withStatuses(java.util.function.Consumer<UUID> reconcile) {
         this.statuses = reconcile;
         return this;
@@ -585,8 +620,9 @@ public class SynchronizeKnowledge {
             // les éléments des dossiers de documents sont retirés par leur source (documents)
             index.hashes(projectId, KnowledgeKind.DOC_SECTION).keySet().stream().filter(SynchronizeKnowledge::fromFolder)
                     .forEach(keepSections::add);
-            index.hashes(projectId, KnowledgeKind.ADR).keySet().stream().filter(SynchronizeKnowledge::fromFolder)
-                    .forEach(keepAdrs::add);
+            // ceux des racines de sources (036) le sont par leur étape (sourceAdrs)
+            index.hashes(projectId, KnowledgeKind.ADR).keySet().stream()
+                    .filter(k -> fromFolder(k) || k.ref().startsWith(SourceAdrReader.PREFIX)).forEach(keepAdrs::add);
             index.retain(projectId, KnowledgeKind.DOC_SECTION, keepSections);
             index.retain(projectId, KnowledgeKind.ADR, keepAdrs);
         }
@@ -612,6 +648,70 @@ public class SynchronizeKnowledge {
             }
             unexpected(progress, IndexationError.Kind.SOURCE, roots.getFirst().location(), e);
             return false;
+        }
+    }
+
+    // ---------- ADR des racines de sources (036) ----------
+
+    /**
+     * ADR versionnés dans les racines de sources (research.md R5) : relus à chaque passage, réécrits
+     * s'ils changent ; une racine lue en entier retire ses ADR disparus, une racine illisible ou lue en
+     * partie garde les siens ; les ADR d'une racine retirée du projet sont supprimés.
+     */
+    private void sourceAdrs(UUID projectId, IndexationProgress progress) {
+        if (sourceAdrs == null) {
+            return;
+        }
+        List<fr.kawamind.domain.sources.SourceRoot> declared = roots.list(projectId);
+        Map<Key, String> existing = index.hashes(projectId, KnowledgeKind.ADR);
+        Set<String> known = declared.stream().map(r -> SourceAdrReader.prefix(r.id())).collect(Collectors.toSet());
+        existing.keySet().stream().filter(k -> k.ref().startsWith(SourceAdrReader.PREFIX))
+                .filter(k -> known.stream().noneMatch(k.ref()::startsWith)).forEach(k -> index.delete(projectId, k));
+        if (declared.isEmpty()) {
+            return;
+        }
+        progress.step(Step.SOURCES, declared.size());
+        int done = 0;
+        for (fr.kawamind.domain.sources.SourceRoot root : declared) {
+            checkCancelled(progress);
+            progress.advance(root.location(), done++, declared.size());
+            try {
+                sourceRoot(projectId, root, existing, progress);
+            } catch (RuntimeException | LinkageError e) {
+                if (cancelling(progress, e)) {
+                    throw e;
+                }
+                unexpected(progress, IndexationError.Kind.SOURCE, root.location(), e);
+            }
+        }
+    }
+
+    private void sourceRoot(UUID projectId, fr.kawamind.domain.sources.SourceRoot root, Map<Key, String> existing,
+            IndexationProgress progress) {
+        SourceAdrReader.Result read = sourceAdrs.read(root, sourceLimits, progress::cancelled);
+        checkCancelled(progress);
+        if (read.problem() != null) {
+            progress.error(new IndexationError(IndexationError.Kind.SOURCE, root.location(), read.problem().name(), null,
+                    null));
+            return;
+        }
+        if (!read.skipped().isEmpty()) {
+            progress.error(new IndexationError(IndexationError.Kind.WARNING, root.location(), SKIPPED_FILES, null,
+                    read.skipped().size() + " fichier(s) d'ADR ignoré(s) : trop gros, binaire ou illisible"));
+        }
+        Set<Key> keep = new HashSet<>();
+        for (DocumentationReader.Page page : read.pages()) {
+            for (Section section : page.sections()) {
+                KnowledgeItem item = item(projectId, section, page.updatedAt());
+                Key key = Key.of(item);
+                keep.add(key);
+                if (!item.contentHash().equals(existing.get(key))) {
+                    index.save(item, null, null);
+                }
+            }
+        }
+        if (read.complete()) {
+            index.retainUnder(projectId, SourceAdrReader.prefix(root.id()), keep);
         }
     }
 

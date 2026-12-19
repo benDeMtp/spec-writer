@@ -68,6 +68,11 @@ const LABELS: Record<AdrStatus, [string, string, string]> = {
                   @if (a.duplicate) {
                     <span class="flag">numéro en double</span>
                   }
+                  @if (a.location) {
+                    <span class="where">Sources du code : <code>{{ a.location }}</code></span>
+                  } @else if (a.alsoIn) {
+                    <span class="where">Aussi dans les sources : <code>{{ a.alsoIn }}</code></span>
+                  }
                 </td>
                 <td>
                   <span class="badge">{{ label(a.status) }}</span>
@@ -95,6 +100,7 @@ const LABELS: Record<AdrStatus, [string, string, string]> = {
     tr.retired td { color: #595959; background: #f4f4f4; }
     .badge { display: inline-block; padding: 0 6px; border: 1px solid currentColor; border-radius: 4px; }
     .flag { display: inline-block; margin-left: 8px; font-size: 0.9em; font-style: italic; }
+    .where { display: block; font-size: 0.9em; color: var(--mat-sys-on-surface-variant); }
   `,
 })
 export class AdrsPage {

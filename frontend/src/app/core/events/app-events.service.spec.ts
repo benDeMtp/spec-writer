@@ -124,6 +124,12 @@ describe('AppEventsService', () => {
     );
   });
 
+  it('036 : les ADR des sources du code nommés comme source', () => {
+    expect(notificationText({ ...EVENT, sourceKind: 'SOURCES', sourceLabel: 'Sources du code (ADR)' }).title).toBe(
+      'Sources du code (ADR) mise à jour',
+    );
+  });
+
   /** Le réglage relu avant d'afficher. */
   async function setting(enabled: boolean): Promise<void> {
     ctrl.expectOne('/api/settings/notifications').flush({ sourceUpdates: enabled });

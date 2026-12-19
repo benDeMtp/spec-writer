@@ -15,6 +15,9 @@ function adr(over: Partial<AdrSummary>): AdrSummary {
     duplicate: false,
     sentToAi: true,
     url: '/api/projects/p1/doc-files/adr/0001-decoupage.html',
+    origin: 'DOCUMENTATION',
+    location: null,
+    alsoIn: null,
     ...over,
   };
 }
@@ -117,5 +120,18 @@ describe('AdrsPage', () => {
     const back = Array.from(el.querySelectorAll('a[href="/projet/connaissance"]')).map((a) => a.textContent);
     expect(back).toEqual(['Connaissance du projet', 'Revenir à la connaissance du projet']);
     expect(el.textContent).toContain('Indexation en cours');
+  });
+
+  it('036 : emplacement d’un ADR des sources du code et de son jumeau, sans lien', async () => {
+    await open({
+      ...LIST,
+      adrs: [
+        adr({ title: '1. Découpage', alsoIn: 'facturation/docs/adr/0001-decoupage.md' }),
+        adr({ number: 3, title: '3. Choix du cache', url: null, origin: 'SOURCES', location: 'facturation/docs/adr/0003-choix-du-cache.md' }),
+      ],
+    });
+    expect(rows()[0].querySelector('.where')?.textContent?.trim()).toBe('Aussi dans les sources : facturation/docs/adr/0001-decoupage.md');
+    expect(rows()[1].querySelector('.where')?.textContent?.trim()).toBe('Sources du code : facturation/docs/adr/0003-choix-du-cache.md');
+    expect(rows()[1].querySelector('a')).toBeNull();
   });
 });

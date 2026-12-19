@@ -103,6 +103,10 @@ public class ProvenanceResolver {
             if (item.ref().startsWith(DOCUMENTS_PREFIX)) {
                 return SourceOrigin.DOCUMENTS;
             }
+            if (item.ref().startsWith(fr.kawamind.domain.port.SourceAdrReader.PREFIX)) {
+                // 036 (research R6) : ADR versionné avec le code, comme le modèle d'architecture
+                return SourceOrigin.ARCHITECTURE;
+            }
             DocSource source = item.sourceId() == null ? null : sources.get(item.sourceId());
             if (source == null) {
                 // page ou ADR d'un site lu avant le rattachement à sa source (V19)

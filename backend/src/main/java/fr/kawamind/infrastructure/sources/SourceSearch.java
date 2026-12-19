@@ -184,7 +184,7 @@ final class SourceSearch {
     }
 
     /** UTF-8, sinon ISO-8859-1 : un fichier ancien en Latin-1 reste lisible. */
-    private static String decode(byte[] bytes) {
+    static String decode(byte[] bytes) {
         try {
             return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                     .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();

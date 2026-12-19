@@ -26,12 +26,18 @@ final class Sections {
     private static final int MAX_TITLE = KnowledgeItem.MAX_TITLE;
     private static final Pattern VOCABULARY = Pattern.compile("glossaire|glossary|vocabulaire|vocabulary|lexique");
     private static final Pattern OVERVIEW = Pattern.compile("^architecture\\b|vue d'ensemble|overview");
-    private static final Pattern HEADING_LINE = Pattern.compile("^#{1,3} (.+)$");
+    /** Titres Markdown {@code #} à {@code ###} et AsciiDoc {@code =} à {@code ====} (036). */
+    private static final Pattern HEADING_LINE = Pattern.compile("^(?:#{1,3}|={1,4}) (.+)$");
 
     private Sections() {
     }
 
     static List<Section> of(String ref, String title, Element article, String text) {
+        return of(ref, title, article, text, List.of());
+    }
+
+    /** @param menus libellés des menus Antora qui contiennent la page (036, R2) */
+    static List<Section> of(String ref, String title, Element article, String text, List<String> menus) {
         Map<String, String> parts = new LinkedHashMap<>();
         Map<String, String> anchors = new LinkedHashMap<>();
         Element preamble = article.selectFirst("> #preamble, #preamble");
@@ -54,7 +60,7 @@ final class Sections {
             anchors.put(key, h2.id().isBlank() ? ref : ref + "#" + h2.id());
         }
         KnowledgeRole pageRole = role(title, true);
-        if (AdrParser.isAdr(ref, title)) {
+        if (AdrParser.isAdr(new AdrParser.Page(ref, title, parts.keySet(), text, menus))) {
             AdrStatus.Statement statement = AdrParser.statement(text, parts);
             String body = text.replaceFirst("^#\\s+[^\\n]*\\n+", "");
             return chunks(ref, title, body, KnowledgeKind.ADR, statement, null);
@@ -82,6 +88,38 @@ final class Sections {
      * titre d'une section reprend celui du document.
      */
     static List<Section> ofText(String ref, String title, String text) {
+        List<Map.Entry<String, String>> parts = parts(title, text);
+        if (AdrParser.isAdr(new AdrParser.Page(ref, title, parts.stream().map(Map.Entry::getKey).toList(), text,
+                List.of()))) {
+            return adr(ref, title, text, parts);
+        }
+        KnowledgeRole pageRole = role(title, true);
+        List<Section> sections = new ArrayList<>();
+        int n = 0;
+        for (Map.Entry<String, String> part : parts) {
+            if (part.getValue().isBlank()) {
+                continue;
+            }
+            KnowledgeRole role = pageRole != null ? pageRole : role(part.getKey(), false);
+            String sectionTitle = part.getKey().equals(title) ? title : title + " — " + part.getKey();
+            sections.addAll(chunks(ref + "#" + n++, sectionTitle, part.getValue(), KnowledgeKind.DOC_SECTION, null, role));
+        }
+        return sections;
+    }
+
+    /** Un texte connu pour être un ADR (036, R4 : fichier d'un dossier d'ADR), entier, avec son statut. */
+    static List<Section> adr(String ref, String title, String text) {
+        return adr(ref, title, text, parts(title, text));
+    }
+
+    private static List<Section> adr(String ref, String title, String text, List<Map.Entry<String, String>> parts) {
+        Map<String, String> byTitle = new LinkedHashMap<>();
+        parts.forEach(e -> byTitle.putIfAbsent(e.getKey(), e.getValue()));
+        return chunks(ref, title, text, KnowledgeKind.ADR, AdrParser.statement(text, byTitle), null);
+    }
+
+    /** Le texte coupé à ses titres : (titre, corps), le premier sous le titre du document. */
+    private static List<Map.Entry<String, String>> parts(String title, String text) {
         List<Map.Entry<String, String>> parts = new ArrayList<>();
         String current = title;
         StringBuilder body = new StringBuilder();
@@ -96,23 +134,7 @@ final class Sections {
             }
         }
         parts.add(Map.entry(current, body.toString().strip()));
-        if (AdrParser.isAdr(ref, title)) {
-            Map<String, String> byTitle = new LinkedHashMap<>();
-            parts.forEach(e -> byTitle.putIfAbsent(e.getKey(), e.getValue()));
-            return chunks(ref, title, text, KnowledgeKind.ADR, AdrParser.statement(text, byTitle), null);
-        }
-        KnowledgeRole pageRole = role(title, true);
-        List<Section> sections = new ArrayList<>();
-        int n = 0;
-        for (Map.Entry<String, String> part : parts) {
-            if (part.getValue().isBlank()) {
-                continue;
-            }
-            KnowledgeRole role = pageRole != null ? pageRole : role(part.getKey(), false);
-            String sectionTitle = part.getKey().equals(title) ? title : title + " — " + part.getKey();
-            sections.addAll(chunks(ref + "#" + n++, sectionTitle, part.getValue(), KnowledgeKind.DOC_SECTION, null, role));
-        }
-        return sections;
+        return parts;
     }
 
     private static KnowledgeRole role(String title, boolean page) {

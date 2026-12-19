@@ -5,13 +5,17 @@ import fr.kawamind.domain.error.DomainException;
 import fr.kawamind.domain.error.ErrorCode;
 import fr.kawamind.domain.knowledge.AdrNumber;
 import fr.kawamind.domain.knowledge.AdrStatus;
+import fr.kawamind.domain.knowledge.AdrTwins;
 import fr.kawamind.domain.knowledge.KnowledgeItem;
 import fr.kawamind.domain.knowledge.KnowledgeKind;
 import fr.kawamind.domain.port.DocSourceRepository;
 import fr.kawamind.domain.port.DocumentFiles;
 import fr.kawamind.domain.port.KnowledgeIndex;
 import fr.kawamind.domain.port.ProjectRepository;
+import fr.kawamind.domain.port.SourceAdrReader;
+import fr.kawamind.domain.port.SourceRootRepository;
 import fr.kawamind.domain.project.DocSource;
+import fr.kawamind.domain.sources.SourceRoot;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -41,6 +45,8 @@ public class ListAdrs {
     private final DocSourceRepository docSources;
     private final DocumentFiles files;
     private final Indexations indexations;
+    /** 036 : racines de sources, pour nommer l'emplacement d'un ADR du code ; sans elles, le chemin seul. */
+    private SourceRootRepository roots;
 
     public ListAdrs(ProjectRepository projects, KnowledgeIndex index, DocSourceRepository docSources,
             DocumentFiles files, Indexations indexations) {
@@ -49,6 +55,11 @@ public class ListAdrs {
         this.docSources = docSources;
         this.files = files;
         this.indexations = indexations;
+    }
+
+    public ListAdrs withRoots(SourceRootRepository sourceRoots) {
+        this.roots = sourceRoots;
+        return this;
     }
 
     public AdrList run(UUID projectId) {
@@ -60,12 +71,19 @@ public class ListAdrs {
                 .sorted(Comparator.comparingInt(KnowledgeItem::chunk))
                 .collect(Collectors.toMap(KnowledgeItem::ref, Function.identity(), (first, next) -> first,
                         LinkedHashMap::new));
+        // 036 (research R7) : le jumeau des sources d'un ADR de la documentation n'est qu'un autre emplacement
+        Map<String, String> twins = AdrTwins.of(adrs.values());
+        twins.keySet().forEach(adrs::remove);
         Map<KnowledgeItem, OptionalInt> numbers = new LinkedHashMap<>();
         adrs.values().forEach(a -> numbers.put(a, AdrNumber.of(a.ref(), a.title())));
         Map<Integer, Long> uses = numbers.values().stream().filter(OptionalInt::isPresent)
                 .collect(Collectors.groupingBy(OptionalInt::getAsInt, Collectors.counting()));
         List<DocSource> folders = docSources.list(projectId).stream().filter(s -> s.kind() == DocSource.Kind.FOLDER)
                 .toList();
+        Map<UUID, String> rootLabels = roots == null ? Map.of() : roots.list(projectId).stream()
+                .collect(Collectors.toMap(SourceRoot::id, SourceRoot::label));
+        Map<String, String> alsoIn = new LinkedHashMap<>();
+        twins.forEach((source, doc) -> alsoIn.put(doc, location(source, rootLabels)));
 
         List<AdrSummary> summaries = new ArrayList<>();
         Map<String, Integer> byStatus = new LinkedHashMap<>();
@@ -76,12 +94,37 @@ public class ListAdrs {
             summaries.add(new AdrSummary(number.isPresent() ? number.getAsInt() : null, adr.title(), status.name(),
                     adr.supersededBy(), successor.isPresent() && uses.containsKey(successor.getAsInt()),
                     number.isPresent() && uses.get(number.getAsInt()) > 1, !NOT_SENT.contains(status),
-                    url(projectId, adr.ref(), folders)));
+                    fromSources(adr.ref()) ? null : url(projectId, adr.ref(), folders),
+                    fromSources(adr.ref()) ? AdrSummary.SOURCES : AdrSummary.DOCUMENTATION,
+                    location(adr.ref(), rootLabels), alsoIn.get(adr.ref())));
         });
         summaries.sort(ORDER);
         boolean indexing = indexations.current(projectId)
                 .filter(s -> s.status() == Indexations.Status.RUNNING).isPresent();
         return new AdrList(List.copyOf(summaries), byStatus, indexing);
+    }
+
+    static boolean fromSources(String ref) {
+        return AdrTwins.fromSources(ref);
+    }
+
+    /** « racine/chemin » d'un ADR des sources (036, research R8) ; le chemin seul si la racine est inconnue. */
+    static String location(String ref, Map<UUID, String> rootLabels) {
+        if (!fromSources(ref)) {
+            return null;
+        }
+        String rest = ref.substring(SourceAdrReader.PREFIX.length());
+        int slash = rest.indexOf('/');
+        if (slash < 0) {
+            return rest;
+        }
+        String path = rest.substring(slash + 1);
+        try {
+            String label = rootLabels.get(UUID.fromString(rest.substring(0, slash)));
+            return label == null ? path : label + "/" + path;
+        } catch (IllegalArgumentException e) {
+            return path;
+        }
     }
 
     /** Adresse du site, ou fichier d'un dossier déclaré servi par l'outil (research.md R3) ; nul sinon. */

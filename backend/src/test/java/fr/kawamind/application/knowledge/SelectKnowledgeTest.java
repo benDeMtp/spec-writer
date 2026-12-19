@@ -285,6 +285,16 @@ class SelectKnowledgeTest {
                 .doesNotContain("adr/0017-zz.html");
     }
 
+    /** 036 (T022) : le jumeau des sources d'un ADR de la documentation n'est pas transmis en plus. */
+    @Test
+    void jumeauDesSourcesPasTransmisEnPlus() {
+        onlyAdrs();
+        adrChunk("adr/0017-bff.html", 0, "17. BFF", "Rr.", AdrStatus.ACCEPTED, null);
+        adrChunk("src:" + UUID.randomUUID() + "/docs/adr/0017-bff.md", 0, "BFF", "Rr.", AdrStatus.ACCEPTED, null);
+        assertThat(editAdrs("Voir l'ADR-17.", "")).extracting(ProjectKnowledge.Entry::ref)
+                .containsExactly("adr/0017-bff.html");
+    }
+
     /** US4-2 : deux ADR de même numéro, l'un cité : les deux passent. */
     @Test
     void deuxAdrDeMemeNumeroCitesTousLesDeux() {
