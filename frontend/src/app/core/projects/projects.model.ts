@@ -152,7 +152,7 @@ export interface KnowledgeStatus {
 export interface IndexableSource {
   /** `JIRA`, `ARCHITECTURE` ou l'identifiant de la source de documentation. */
   id: string;
-  kind: 'JIRA' | 'DOCUMENTATION' | 'ARCHITECTURE';
+  kind: 'JIRA' | 'DOCUMENTATION' | 'SOURCES' | 'ARCHITECTURE';
   label: string;
 }
 
@@ -171,6 +171,12 @@ export interface AdrSummary {
   sentToAi: boolean;
   /** Page de l'ADR : adresse du site, ou fichier servi par l'outil ; null si introuvable. */
   url: string | null;
+  /** 036 : documentation du projet, ou ADR versionné dans une racine de sources. */
+  origin: 'DOCUMENTATION' | 'SOURCES';
+  /** « racine/chemin » d'un ADR des sources ; null pour la documentation. */
+  location: string | null;
+  /** Emplacement du même ADR dans les sources du code, réuni à celui de la documentation. */
+  alsoIn: string | null;
 }
 
 /** ADR du projet, triés par numéro, et leur nombre par statut (004). */
@@ -182,7 +188,7 @@ export interface AdrList {
 
 export type IndexationMode = 'FULL' | 'INCREMENTAL';
 export type IndexationStatus = 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
-export type IndexationStep = 'MODEL' | 'JIRA' | 'DOCUMENTATION' | 'ARCHITECTURE' | 'EMBEDDING';
+export type IndexationStep = 'MODEL' | 'JIRA' | 'DOCUMENTATION' | 'SOURCES' | 'ARCHITECTURE' | 'EMBEDDING';
 
 /** Erreur d'une indexation, sans contenu de page ni de ticket (FR-013g). */
 export interface IndexationError {
@@ -285,7 +291,7 @@ export type SyncInterval = 'OFF' | 'M15' | 'M30' | 'H1' | 'H4' | 'D1';
 /** Délai et dernier bilan d'une source du projet (017, contracts/rest-api.md). */
 export interface SourceSyncState {
   sourceKey: string;
-  kind: 'JIRA' | 'DOCUMENTATION' | 'ARCHITECTURE';
+  kind: 'JIRA' | 'DOCUMENTATION' | 'SOURCES' | 'ARCHITECTURE';
   label: string;
   interval: SyncInterval;
   last: {

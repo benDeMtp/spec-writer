@@ -19,6 +19,7 @@ export const INTERVALS: { value: SyncInterval; minutes: number | null; label: st
 const KINDS: Record<SourceSyncState['kind'], string> = {
   JIRA: 'Jira',
   DOCUMENTATION: 'Documentation',
+  SOURCES: 'Sources du code',
   ARCHITECTURE: "Modèle d'architecture",
 };
 
