@@ -69,9 +69,16 @@ public class KnowledgeQueries {
                         || s.errors().stream().anyMatch(e -> !e.warning())).orElse(false);
         EmbeddingPort.State model = embedding.state();
         return new Status(index.count(projectId, KnowledgeKind.TICKET), index.count(projectId, KnowledgeKind.DOC_SECTION),
-                index.count(projectId, KnowledgeKind.ADR), index.count(projectId, KnowledgeKind.ARCH_ELEMENT),
+                adrs(projectId), index.count(projectId, KnowledgeKind.ARCH_ELEMENT),
                 source.syncedAt(), incomplete || model != EmbeddingPort.State.READY, model,
                 indexations.sources(projectId));
+    }
+
+    /** ADR du projet, un ADR présent dans la documentation et dans les sources compté une fois (036). */
+    private long adrs(UUID projectId) {
+        long count = index.count(projectId, KnowledgeKind.ADR);
+        return count == 0 ? 0 : count - fr.kawamind.domain.knowledge.AdrTwins.of(index.all(projectId, KnowledgeKind.ADR))
+                .size();
     }
 
     /** Recherche hybride, ou par les termes seuls si le modèle n'est pas prêt (FR-043). */

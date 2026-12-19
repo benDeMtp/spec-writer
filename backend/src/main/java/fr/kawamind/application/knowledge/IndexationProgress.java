@@ -6,7 +6,7 @@ package fr.kawamind.application.knowledge;
  */
 public interface IndexationProgress {
 
-    enum Step { MODEL, JIRA, DOCUMENTATION, ARCHITECTURE, EMBEDDING }
+    enum Step { MODEL, JIRA, DOCUMENTATION, SOURCES, ARCHITECTURE, EMBEDDING }
 
     IndexationProgress NONE = new IndexationProgress() {
         @Override

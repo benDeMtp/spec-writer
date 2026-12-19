@@ -69,6 +69,11 @@ class ProvenanceResolverTest {
         assertThat(r.of(section(PAGE + "#plafond", ROOT_A, UPDATED)).origin()).isEqualTo(SourceOrigin.CONFLUENCE);
         // page d'un site lue avant le rattachement à sa source
         assertThat(r.of(section("https://doc/ancien.html", null, null)).origin()).isEqualTo(SourceOrigin.ANTORA);
+        // 036 (research R6) : un ADR versionné dans une racine de sources a l'autorité du modèle
+        KnowledgeItem sourceAdr = KnowledgeItem.adr(P, "src:" + UUID.randomUUID() + "/docs/adr/0003-cache.md", 0,
+                "Choix du cache", "Un cache local.", fr.kawamind.domain.knowledge.AdrStatus.Statement.of(
+                        fr.kawamind.domain.knowledge.AdrStatus.ACCEPTED, null), UPDATED, INDEXED);
+        assertThat(r.of(sourceAdr).origin()).isEqualTo(SourceOrigin.ARCHITECTURE);
     }
 
     @Test

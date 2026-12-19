@@ -63,4 +63,21 @@ class IndexationScopeTest {
         assertThatThrownBy(() -> IndexationScope.of(java.util.Arrays.asList((String) null), List.of(site)))
                 .isInstanceOf(DomainException.class);
     }
+
+    // ---------- 036 : sources du code (research.md R5) ----------
+
+    @Test
+    void sourcesDuCodeChoisiesSeulementSiLeProjetADesRacines() {
+        assertThat(IndexationScope.ALL.sources()).isTrue();
+        IndexationScope scope = IndexationScope.of(List.of("SOURCES"), List.of(site), true);
+        assertThat(scope.sources()).isTrue();
+        assertThat(scope.jira()).isFalse();
+        assertThat(scope.includes(site)).isFalse();
+        assertThat(IndexationScope.of(List.of("JIRA"), List.of(site), true).sources()).isFalse();
+        assertThatThrownBy(() -> IndexationScope.of(List.of("SOURCES"), List.of(site), false))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.code()).isEqualTo(ErrorCode.VALIDATION_FAILED));
+        assertThatThrownBy(() -> IndexationScope.of(List.of("SOURCES"), List.of(site)))
+                .isInstanceOf(DomainException.class);
+    }
 }

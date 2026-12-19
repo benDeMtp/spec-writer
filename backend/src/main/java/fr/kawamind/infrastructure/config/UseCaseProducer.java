@@ -1164,10 +1164,12 @@ public class UseCaseProducer {
             TicketLinkRepository links, KnowledgeIndex index, EmbeddingPort embedding, ClockPort clock,
             ConfluenceIndexation confluence, TicketLabels labels, ForgetDeletedTickets forget,
             fr.kawamind.domain.port.SprintReader sprintReader, fr.kawamind.domain.port.ProjectSprints sprints,
-            ReconcileStoryStatuses statuses) {
+            ReconcileStoryStatuses statuses, SourceRootRepository roots,
+            fr.kawamind.domain.port.SourceAdrReader sourceAdrs) {
         return new SynchronizeKnowledge(projects, sources, docSources, reader, folder, fileStates, architecture, jira,
                 tracker, links, index, embedding, clock, confluence, labels, forget::run, sprintReader, sprints)
-                .withStatuses(statuses::fromIndex);
+                .withStatuses(statuses::fromIndex)
+                .withSourceAdrs(roots, sourceAdrs, SourceTree.Limits.DEFAULT);
     }
 
     @Produces
@@ -1238,8 +1240,8 @@ public class UseCaseProducer {
     @Produces
     @ApplicationScoped
     ListAdrs listAdrs(ProjectRepository projects, KnowledgeIndex index, DocSourceRepository docSources,
-            DocumentFiles files, Indexations indexations) {
-        return new ListAdrs(projects, index, docSources, files, indexations);
+            DocumentFiles files, Indexations indexations, SourceRootRepository roots) {
+        return new ListAdrs(projects, index, docSources, files, indexations).withRoots(roots);
     }
 
     @Produces
