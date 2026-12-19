@@ -28,4 +28,34 @@ describe('ProblemBannerComponent', () => {
     action.click();
     expect(navigate).toHaveBeenCalledWith('/configuration');
   });
+
+  it('#45 : une erreur apparue hors de vue est amenée à l’écran et reçoit le focus', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(ProblemBannerComponent);
+    fixture.detectChanges();
+    const banner = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.banner')!;
+    const scroll = vi.fn();
+    banner.scrollIntoView = scroll;
+    vi.spyOn(banner, 'getBoundingClientRect').mockReturnValue({ top: -600, bottom: -540 } as DOMRect);
+    TestBed.inject(ProblemStore).show({ code: 'X', userMessage: 'Chemin introuvable', action: 'EDIT_INPUT' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(scroll).toHaveBeenCalled();
+    expect(document.activeElement).toBe(banner);
+  });
+
+  it('#45 : une erreur déjà visible ne déplace ni la page ni le focus', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(ProblemBannerComponent);
+    fixture.detectChanges();
+    const banner = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.banner')!;
+    const scroll = vi.fn();
+    banner.scrollIntoView = scroll;
+    vi.spyOn(banner, 'getBoundingClientRect').mockReturnValue({ top: 10, bottom: 70 } as DOMRect);
+    TestBed.inject(ProblemStore).show({ code: 'X', userMessage: 'Chemin introuvable', action: 'EDIT_INPUT' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(scroll).not.toHaveBeenCalled();
+    expect(document.activeElement).not.toBe(banner);
+  });
 });

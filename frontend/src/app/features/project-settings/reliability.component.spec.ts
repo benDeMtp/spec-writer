@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { ProblemStore } from '../../core/http/problem.store';
 import { ReliabilityComponent } from './reliability.component';
 
 async function settle(fixture: ComponentFixture<unknown>): Promise<void> {
@@ -62,5 +63,17 @@ describe('ReliabilityComponent', () => {
     await settle(fixture);
     expect(el.querySelector('[role="status"]')?.textContent).toContain('Confluence : À confirmer');
     expect(el.textContent).toContain('pas encore validée');
+  });
+
+  it('#45 : un nouveau choix efface l’erreur précédente du bandeau', async () => {
+    const problems = TestBed.inject(ProblemStore);
+    problems.show({ code: 'X', userMessage: 'Réglage refusé', action: 'RETRY' });
+    (el.querySelector('[data-testid="reliability-JIRA"] .mat-mdc-select-trigger') as HTMLElement).click();
+    await settle(fixture);
+    Array.from(document.querySelectorAll<HTMLElement>('mat-option'))[0].click();
+    await settle(fixture);
+    expect(problems.current()).toBeNull();
+    ctrl.expectOne('/api/projects/p1/reliability').flush(LEVELS);
+    await settle(fixture);
   });
 });

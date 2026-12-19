@@ -7,6 +7,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { firstValueFrom } from 'rxjs';
+import { ProblemStore } from '../../core/http/problem.store';
 import { SourceRoot, SourceRootPreview } from '../../core/projects/projects.model';
 import { SourceRootsApi } from '../../core/projects/source-roots.api';
 import { count } from '../../shared/text';
@@ -196,6 +197,8 @@ export class SourceRootsComponent {
   private readonly api = inject(SourceRootsApi);
   private readonly dialog = inject(MatDialog);
   private readonly announcer = inject(LiveAnnouncer);
+  /** #45 : une nouvelle tentative remplace l'erreur précédente du bandeau. */
+  private readonly problems = inject(ProblemStore);
 
   readonly projectId = input.required<string>();
   readonly roots = input<SourceRoot[]>([]);
@@ -321,6 +324,7 @@ export class SourceRootsComponent {
 
   private async run(action: () => Promise<void>): Promise<void> {
     this.busy.set(true);
+    this.problems.dismiss();
     try {
       await action();
     } catch {

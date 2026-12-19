@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Router } from '@angular/router';
 import { ProblemStore } from '../../core/http/problem.store';
@@ -9,7 +9,7 @@ import { ProblemStore } from '../../core/http/problem.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule],
   template: `
-    <div class="banner" role="alert" aria-live="assertive" [hidden]="!problem()">
+    <div class="banner" role="alert" aria-live="assertive" tabindex="-1" [hidden]="!problem()">
       @if (problem(); as p) {
         <p class="message">{{ p.userMessage }}</p>
         <div class="actions">
@@ -33,6 +33,10 @@ import { ProblemStore } from '../../core/http/problem.store';
       border-radius: var(--sw-radius-field);
       background: var(--sw-sheet);
     }
+    .banner:focus-visible {
+      outline: 2px solid var(--sw-pencil);
+      outline-offset: 2px;
+    }
     .banner[hidden] {
       display: none;
     }
@@ -50,6 +54,31 @@ export class ProblemBannerComponent {
   protected readonly store = inject(ProblemStore);
   private readonly router = inject(Router);
   protected readonly problem = this.store.current;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
+  constructor() {
+    // #45 : le bandeau est en haut de la page ; une erreur née d'une action plus bas resterait
+    // hors de vue. Elle est amenée à l'écran, focus compris, sans bouger une page où elle se voit.
+    effect(() => {
+      if (this.problem()) {
+        afterNextRender(() => this.reveal(), { injector: this.injector });
+      }
+    });
+  }
+
+  private reveal(): void {
+    const banner = this.host.nativeElement.querySelector<HTMLElement>('.banner');
+    if (!banner || banner.hidden) {
+      return;
+    }
+    const rect = banner.getBoundingClientRect();
+    if (rect.top >= 0 && rect.bottom <= window.innerHeight) {
+      return;
+    }
+    banner.scrollIntoView({ block: 'start' });
+    banner.focus({ preventScroll: true });
+  }
 
   protected readonly actionLabel = computed(() => {
     switch (this.problem()?.action) {
