@@ -1,8 +1,11 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { isProblem } from '../../core/http/problem';
+import { ProblemStore } from '../../core/http/problem.store';
 import { KnowledgeApi } from '../../core/projects/knowledge.api';
 import { Project } from '../../core/projects/projects.model';
 import { ProjectsStore } from '../../core/projects/projects.store';
@@ -25,7 +28,17 @@ import { ProjectsStore } from '../../core/projects/projects.store';
       <form class="add" (ngSubmit)="saveWorkspace()" aria-label="Modèle d'architecture">
         <mat-form-field appearance="outline" class="grow">
           <mat-label>Chemin du fichier workspace.dsl</mat-label>
-          <input matInput name="workspace" maxlength="2000" autocomplete="off" spellcheck="false" [ngModel]="workspace()" (ngModelChange)="workspace.set($event)" />
+          <input
+            matInput
+            name="workspace"
+            maxlength="2000"
+            autocomplete="off"
+            spellcheck="false"
+            [attr.aria-invalid]="error() ? 'true' : null"
+            [attr.aria-describedby]="error() ? 'workspace-error' : null"
+            [ngModel]="workspace()"
+            (ngModelChange)="workspace.set($event)"
+          />
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Ownership du projet (facultatif)</mat-label>
@@ -51,6 +64,9 @@ import { ProjectsStore } from '../../core/projects/projects.store';
           </button>
         }
       </form>
+      @if (error(); as message) {
+        <p class="error" id="workspace-error">{{ message }}</p>
+      }
       <p class="hint" id="ownership-hint">
         Ownership, facultatif : les éléments dont la propriété ownership vaut cette valeur sont propres au projet. Sans
         valeur, les éléments du modèle étendu sont communs et les autres sont propres au projet.
@@ -71,6 +87,10 @@ import { ProjectsStore } from '../../core/projects/projects.store';
       align-items: baseline;
       gap: 0.5rem;
     }
+    .error {
+      margin: 0 0 0.75rem;
+      color: var(--mat-sys-error);
+    }
     .grow {
       flex: 1 1 18rem;
     }
@@ -86,6 +106,9 @@ export class ArchitectureModelComponent {
   protected readonly ownership = signal('');
   protected readonly busy = signal(false);
   protected readonly announce = signal('');
+  /** #45 : la cause d'un refus, montrée sous le champ du chemin. */
+  protected readonly error = signal<string | null>(null);
+  private readonly problems = inject(ProblemStore);
 
   constructor() {
     effect(() => {
@@ -125,11 +148,17 @@ export class ArchitectureModelComponent {
 
   private async run(action: () => Promise<void>): Promise<void> {
     this.busy.set(true);
+    // #45 : une nouvelle tentative remplace l'erreur précédente, ici et dans le bandeau
+    this.error.set(null);
+    this.problems.dismiss();
     try {
       await action();
-    } catch {
-      // Le bandeau affiche la cause (chemin invalide, projet introuvable).
+    } catch (e) {
+      // Le bandeau affiche aussi la cause (chemin invalide, projet introuvable).
       this.announce.set('');
+      if (e instanceof HttpErrorResponse && isProblem(e.error)) {
+        this.error.set(e.error.userMessage);
+      }
     } finally {
       this.busy.set(false);
     }

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { ProblemStore } from '../../core/http/problem.store';
 import { ORIGIN_LABELS, RELIABILITY_LABELS, Reliability, SourceOrigin } from '../../core/knowledge/provenance';
 import { ContextApi } from '../../core/projects/context.api';
 import { ReliabilityLevels } from '../../core/projects/projects.model';
@@ -66,6 +67,8 @@ const MEANINGS: Record<Reliability, string> = {
 })
 export class ReliabilityComponent {
   private readonly api = inject(ContextApi);
+  /** #45 : une nouvelle tentative remplace l'erreur précédente du bandeau. */
+  private readonly problems = inject(ProblemStore);
 
   readonly projectId = input.required<string>();
   /** Sortes de source déclarées du projet, dans l'ordre d'affichage. */
@@ -95,6 +98,7 @@ export class ReliabilityComponent {
   }
 
   protected async change(origin: SourceOrigin, level: Reliability): Promise<void> {
+    this.problems.dismiss();
     try {
       this.levels.set(await this.api.setReliability(this.projectId(), origin, level));
       this.announce.set(`${ORIGIN_LABELS[origin]} : ${RELIABILITY_LABELS[level]}. Pris en compte dès la prochaine recherche.`);
