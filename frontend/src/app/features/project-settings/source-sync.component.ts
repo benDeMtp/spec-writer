@@ -2,6 +2,7 @@ import { SwDatePipe } from '../../shared/ui/sw-date.pipe';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { ProblemStore } from '../../core/http/problem.store';
 import { KnowledgeApi } from '../../core/projects/knowledge.api';
 import { SourceSyncState, SyncInterval } from '../../core/projects/projects.model';
 import { changeLabel } from '../../core/projects/source-changes';
@@ -115,6 +116,8 @@ export { changeLabel };
 })
 export class SourceSyncComponent {
   private readonly api = inject(KnowledgeApi);
+  /** #45 : une nouvelle tentative remplace l'erreur précédente du bandeau. */
+  private readonly problems = inject(ProblemStore);
 
   readonly projectId = input.required<string>();
   /** Change quand les sources du projet changent : la liste est relue. */
@@ -143,6 +146,7 @@ export class SourceSyncComponent {
 
   protected async change(s: SourceSyncState, value: SyncInterval): Promise<void> {
     const interval = INTERVALS.find((i) => i.value === value)!;
+    this.problems.dismiss();
     try {
       const updated = await this.api.setSyncInterval(this.projectId(), s.sourceKey, interval.minutes);
       this.states.update((list) => list?.map((x) => (x.sourceKey === s.sourceKey ? updated : x)) ?? null);

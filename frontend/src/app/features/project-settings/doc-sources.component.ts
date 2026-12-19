@@ -5,6 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
+import { ProblemStore } from '../../core/http/problem.store';
 import { RELIABILITY_LABELS, Reliability } from '../../core/knowledge/provenance';
 import { ContextApi } from '../../core/projects/context.api';
 import { ConfluencePreview, DocSource, DocSourceKind, DocumentsPreview, Project } from '../../core/projects/projects.model';
@@ -239,6 +240,8 @@ import { count } from '../../shared/text';
 export class DocSourcesComponent {
   private readonly store = inject(ProjectsStore);
   private readonly api = inject(ContextApi);
+  /** #45 : une nouvelle tentative remplace l'erreur précédente du bandeau. */
+  private readonly problems = inject(ProblemStore);
 
   readonly project = input.required<Project>();
 
@@ -391,6 +394,7 @@ export class DocSourcesComponent {
 
   private async run(action: () => Promise<void>): Promise<void> {
     this.busy.set(true);
+    this.problems.dismiss();
     try {
       await action();
     } catch {
