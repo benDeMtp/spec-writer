@@ -160,8 +160,10 @@ class McpBridgeTest {
         assertThat(r.text(3)).isEqualTo("TASK_HELD : La tâche FACT-124 est déjà prise par codex.");
         assertThat(r.text(4)).contains("PENDING");
         assertThat(r.text(5)).startsWith("REPORT_TOO_LONG");
+        // la passerelle ne juge pas la forme d'une clé : spec-writer répond
         assertThat(r.text(6)).startsWith("NOT_FOUND");
-        assertThat(requests).hasSize(4);
+        assertThat(requests).hasSize(5);
+        assertThat(requests.get(4)).startsWith("POST /api/agent/features/" + FEATURE + "/tasks/pas%20une%20cl%C3%A9/start ");
         assertThat(requests.get(2)).isEqualTo("POST /api/agent/features/" + FEATURE
                 + "/tasks/FACT-125/complete Claude Code {\"report\":\"Tests verts\"}");
         String me = McpBridge.connection(ProcessHandle.current());
@@ -300,11 +302,11 @@ class McpBridgeTest {
         Run r = run(INITIALIZE,
                 call(2, "get_feature", "{\"featureId\":\"FACT-42\"}"),
                 call(3, "list_features", "{\"projectId\":\"" + PROJECT + "\",\"sprint\":true}"),
-                call(4, "set_feature_status", "{\"featureId\":\"fact 42\",\"status\":\"IN_PROGRESS\"}"),
+                call(4, "set_feature_status", "{\"featureId\":\" \",\"status\":\"IN_PROGRESS\"}"),
                 "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/list\"}");
 
         assertThat(r.text(2)).startsWith("NOT_FOUND");
-        assertThat(r.text(4)).startsWith("NOT_FOUND").contains("clé Jira");
+        assertThat(r.text(4)).startsWith("NOT_FOUND").contains("featureId");
         assertThat(requests).containsExactly(
                 "GET /api/agent/features/FACT-42 Claude Code ",
                 "GET /api/agent/projects/" + PROJECT + "/features?sprint=true Claude Code ");
@@ -322,6 +324,32 @@ class McpBridgeTest {
                 assertThat(text).as(name).contains("importé tel quel");
             }
         }
+    }
+
+    /**
+     * Une passerelle lancée avant une nouvelle forme d'identifiant ne la refuse pas : elle transmet
+     * l'identifiant, encodé comme un segment, et spec-writer en juge. Seuls un identifiant vide, trop
+     * long ou réduit à des points restent refusés sur place.
+     */
+    @Test
+    void identifiantsTransmisSansJugerLeurForme() {
+        writeEndpoint(accepted);
+        Run r = run(INITIALIZE,
+                call(2, "get_feature", "{\"featureId\":\"AUR_X-287\"}"),
+                call(3, "get_feature", "{\"featureId\":\"a/../b?c#d\"}"),
+                call(4, "list_features", "{\"projectId\":\"projet-par-nom\"}"),
+                call(5, "get_feature", "{\"featureId\":\"..\"}"),
+                call(6, "get_feature", "{\"featureId\":\"" + "x".repeat(201) + "\"}"),
+                call(7, "list_features", "{}"));
+
+        assertThat(r.text(2)).startsWith("NOT_FOUND");
+        assertThat(r.text(5)).startsWith("NOT_FOUND").contains("featureId");
+        assertThat(r.text(6)).startsWith("NOT_FOUND").contains("featureId");
+        assertThat(r.text(7)).startsWith("NOT_FOUND").contains("projectId");
+        assertThat(requests).containsExactly(
+                "GET /api/agent/features/AUR_X-287 Claude Code ",
+                "GET /api/agent/features/a%2F%2E%2E%2Fb%3Fc%23d Claude Code ",
+                "GET /api/agent/projects/projet-par-nom/features Claude Code ");
     }
 
     /** 035 (US3) : le refus d'un ticket modifié est suivi du diff ; les descriptions disent de relire. */
