@@ -137,7 +137,7 @@ const STATES: Record<SessionState, string> = {
           <ul class="sessions">
             @for (s of list; track s.id) {
               <li>
-                @if (s.readable && s.pending) {
+                @if (s.reviewable ?? (s.readable && !!s.pending)) {
                   <input
                     type="checkbox"
                     class="pick"

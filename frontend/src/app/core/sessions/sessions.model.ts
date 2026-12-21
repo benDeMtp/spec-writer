@@ -62,6 +62,8 @@ export interface SessionSummary {
   implementationStatus?: ImplementationStatus;
   /** Points à traiter de la dernière version (021) ; nul sans version lisible. */
   pending?: PendingPoints | null;
+  /** 037 : peut entrer dans une séance (points à traiter, ou texte du ticket d'une story pas encore rédigée). */
+  reviewable?: boolean;
   /** 026 : la story a au moins une version ; faux pour une story reprise telle quelle. */
   written?: boolean;
   /** 027 : où en est la story (data-model.md). */

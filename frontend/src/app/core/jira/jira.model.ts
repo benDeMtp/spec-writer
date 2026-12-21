@@ -62,6 +62,8 @@ export interface JiraConflict {
   jiraUpdated: string;
   jiraDiff?: string | null;
   referenceKnown?: boolean;
+  /** 037 : faux pour le texte d'un ticket (« Je les intègre moi-même » non proposé). */
+  allowIntegrate?: boolean;
 }
 
 /** Ticket lié modifié dans Jira depuis le dernier échange (035, contracts/rest-api.md). */

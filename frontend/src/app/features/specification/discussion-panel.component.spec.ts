@@ -447,4 +447,30 @@ describe('DiscussionPanelComponent', () => {
     ctrl.expectOne({ method: 'POST', url: '/api/conversations/c1/proposals/candidates' }).flush({ changes: [] });
     await settle(fixture);
   });
+
+  it('037 : sur une story pas encore rédigée, propose une retouche du texte du ticket', async () => {
+    fixture.componentRef.setInput('displayedVersion', 0);
+    fixture.componentRef.setInput('turn', 't7');
+    const proposed: unknown[] = [];
+    fixture.componentInstance.proposed.subscribe((p) => proposed.push(p));
+    const ticket: string[] = [];
+    fixture.componentInstance.ticketProposed.subscribe((id) => ticket.push(id));
+    fixture.detectChanges();
+    await answer('c1', 0, [message('m1', 1, 'USER')]);
+    expect(el.textContent).toContain('Proposer une retouche du texte');
+    expect(el.textContent).not.toContain('Proposer une nouvelle version');
+    expect(el.textContent).not.toContain('version 0');
+    listeners.at(-1)!({
+      type: 'done',
+      state: 'COMPLETE',
+      historyTruncated: false,
+      durationMs: 20,
+      proposalId: 'p7',
+      proposalKind: 'TICKET_TEXT',
+    });
+    await settle(fixture);
+    ctrl.expectNone('/api/sessions/s1/proposals/p7');
+    expect(proposed).toHaveLength(0);
+    expect(ticket).toEqual(['p7']);
+  });
 });

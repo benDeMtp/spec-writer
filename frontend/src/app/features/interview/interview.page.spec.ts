@@ -122,7 +122,7 @@ describe('InterviewPage (021, séance en lecture du document)', () => {
     await settle(fixture);
     ctrl.expectOne('/api/interviews/i1').flush(d);
     await settle(fixture);
-    if (d.state !== 'FINISHED') {
+    if (d.state !== 'FINISHED' && !d.specs[0].ticketText) {
       ctrl.expectOne('/api/sessions/s1/versions/1').flush(SPEC);
       ctrl.expectOne('/api/sessions/s1').flush({ id: 's1', language: 'fr' });
       await settle(fixture);
@@ -394,5 +394,42 @@ describe('InterviewPage (021, séance en lecture du document)', () => {
     await settle(fixture);
     expect(TestBed.inject(Router).url).toBe('/sessions/s1/versions/1');
     expect(announced).toContain('Rien n’a été noté : la relecture n’est pas gardée.');
+  });
+
+  describe('037 : texte du ticket d’une story pas encore rédigée', () => {
+    function ticket(): InterviewDetail {
+      const d = detail({
+        stops: [
+          { ...stop('P-01', null, 'PASSAGE', '## Contexte\nLes clients paient.'), label: 'Passage 1 — Contexte' },
+          { ...stop('P-02', null, 'PASSAGE', '## Règles\nCarte uniquement.'), label: 'Passage 2 — Règles' },
+        ],
+        counts: { handled: 0, notes: 1, pending: 0 },
+      });
+      d.specs[0] = { ...d.specs[0], version: 0, latestVersion: 0, ticketText: '## Contexte\n…' };
+      return d;
+    }
+
+    it('déroule les passages du texte, sans charger de version', async () => {
+      await open(ticket());
+      const passages = el.querySelectorAll('.paper [data-anchor]');
+      expect(Array.from(passages).map((p) => p.getAttribute('data-anchor'))).toEqual(['P-01', 'P-02']);
+      expect(el.querySelector('[data-anchor="P-02"]')?.getAttribute('aria-label')).toBe('Passage 2 — Règles');
+      expect(el.querySelector('.paper')?.textContent).toContain('Carte uniquement.');
+      ctrl.expectNone('/api/sessions/s1/versions/0');
+    });
+
+    it('la révision s’ouvre sur la fiche de la story', async () => {
+      const d = ticket();
+      d.stops[1].items = [{ ...REMARK, point: { ...REMARK.point, anchor: { element: 'P-02', step: null, alternative: false } } }];
+      await open(d);
+      vi.spyOn(TestBed.inject(ConsentGate), 'ensure').mockResolvedValue(true);
+      button('Prendre en compte les notes').click();
+      await settle(fixture);
+      ctrl.expectOne('/api/interviews/i1/finish').flush(detail({ state: 'FINISHED' }));
+      await settle(fixture);
+      ctrl.expectOne('/api/interviews/i1/specs/s1/revision').flush({ turnId: 't1', conversationId: 'c1' });
+      await settle(fixture);
+      expect(TestBed.inject(Router).url).toBe('/sessions/s1?discussion=1&tour=t1');
+    });
   });
 });

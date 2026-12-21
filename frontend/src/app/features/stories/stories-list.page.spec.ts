@@ -187,6 +187,23 @@ describe('StoriesListPage', () => {
       expect(el.querySelectorAll('.sessions li')[2].querySelector('.pending, .pick')).toBeNull();
     });
 
+    it('037 : une story liée pas encore rédigée se coche pour une séance sur le texte de son ticket', async () => {
+      const other = TestBed.createComponent(StoriesListPage);
+      const root = other.nativeElement as HTMLElement;
+      other.detectChanges();
+      list([
+        { id: 's9', name: 'Conflits', state: 'READY_TO_GENERATE', updatedAt: '2026-11-30T10:00:00Z', latestVersion: null,
+          jiraKey: 'AUR-7', readable: true, written: false, reviewable: true },
+        { ...LIST[1], reviewable: false },
+      ]);
+      await settle(other);
+      const items = root.querySelectorAll('.sessions li');
+      expect(items[0].querySelector('input.pick')?.getAttribute('aria-label')).toBe(
+        'Sélectionner « Conflits » pour une séance',
+      );
+      expect(items[1].querySelector('input.pick')).toBeNull();
+    });
+
     it('le filtre annonce le nombre affiché', async () => {
       await reopen();
       const filter = Array.from(el.querySelectorAll<HTMLLabelElement>('label')).find((l) =>

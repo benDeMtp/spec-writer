@@ -46,7 +46,9 @@ import { UnifiedDiffComponent } from '../../shared/ui/unified-diff.component';
       <button mat-button type="button" [mat-dialog-close]="undefined">Annuler</button>
       <span class="spacer"></span>
       <button mat-stroked-button type="button" [mat-dialog-close]="choice('TAKE_JIRA')">Reprendre la version Jira</button>
-      <button mat-stroked-button type="button" [mat-dialog-close]="choice('INTEGRATE')">Je les intègre moi-même</button>
+      @if (data.allowIntegrate !== false) {
+        <button mat-stroked-button type="button" [mat-dialog-close]="choice('INTEGRATE')">Je les intègre moi-même</button>
+      }
       <button mat-flat-button type="button" [mat-dialog-close]="choice('OVERWRITE')">Écraser avec ma version</button>
     </mat-dialog-actions>
   `,

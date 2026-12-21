@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  DestroyRef,
   Component,
   OnInit,
   afterNextRender,
@@ -9,8 +10,11 @@ import {
   Injector,
   input,
   signal,
+  untracked,
+  viewChild,
   viewChildren,
 } from '@angular/core';
+import { TicketTextComponent } from './ticket-text.component';
 import { StoryNatureComponent } from '../../shared/ui/story-nature.component';
 import { ImplementationStatusComponent } from '../../shared/ui/implementation-status.component';
 import { SwDatePipe } from '../../shared/ui/sw-date.pipe';
@@ -51,6 +55,7 @@ import { AgentPanelStore } from '../../core/agent/agent-panel.store';
   selector: 'sw-questionnaire-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TicketTextComponent,
     TicketChangeBannerComponent,
     StoryNatureComponent,
     StoryFeatureComponent,
@@ -146,9 +151,19 @@ import { AgentPanelStore } from '../../core/agent/agent-panel.store';
               <sw-elapsed [running]="busy()" />
             </p>
           }
-          <article class="document" aria-label="Texte du ticket">
-            <markdown [data]="s.ticketText ?? s.need" />
-          </article>
+          @if (s.linkedTicket) {
+            <!-- 037 : le texte du ticket se retouche sans rédiger de spécification -->
+            <sw-ticket-text
+              [sessionId]="s.id"
+              [locked]="locked()"
+              (changed)="ticketTextChanged($event.text)"
+              (reviewing)="ticketReviewing.set($event)"
+            />
+          } @else {
+            <article class="document" aria-label="Texte du ticket">
+              <markdown [data]="s.ticketText ?? s.need" />
+            </article>
+          }
         </section>
       } @else {
       <div class="sheet">
@@ -439,6 +454,14 @@ export class QuestionnairePage implements OnInit {
 
   /** Identifiant de session, lu dans l'URL. */
   readonly id = input.required<string>();
+  /** 037 : `?discussion=1` ouvre la conversation de la story ; `tour` : rédaction lancée par une séance, à suivre. */
+  readonly discussion = input<string | undefined>();
+  readonly tour = input<string | undefined>();
+  private readonly discussionOpened = effect(() => {
+    if (this.discussion()) {
+      untracked(() => this.agent.openStory(this.id()));
+    }
+  });
 
   protected readonly session = signal<SessionDetail | null>(null);
   /** Conversation dont vient la spécification (010, US2). */
@@ -470,6 +493,47 @@ export class QuestionnairePage implements OnInit {
   /** Tickets proches qui attendent un choix avant les questions (FR-034 de 002). */
   protected readonly awaiting = signal<RelatedIssues | null>(null);
   private readonly cards = viewChildren(QuestionCardComponent);
+  /** 037 : texte du ticket affiché, relu après une reprise depuis Jira. */
+  private readonly ticketText = viewChild(TicketTextComponent);
+  /** 037 : une retouche proposée par l'IA attend sa relecture sur la fiche. */
+  protected readonly ticketReviewing = signal(false);
+  /** 037 : la story pas encore rédigée accueille la discussion, qui en retouche le texte du ticket. */
+  private readonly hosting = effect(() => {
+    const s = this.session();
+    const host =
+      s && this.story() && s.linkedTicket && !this.locked()
+        ? {
+            sessionId: s.id,
+            projectId: s.projectId ?? null,
+            displayedVersion: 0,
+            internalLink: null,
+            turn: this.tour() ?? null,
+            reviewing: this.ticketReviewing(),
+          }
+        : null;
+    untracked(() => {
+      if (host) {
+        this.agent.host.set(host);
+      } else if (this.agent.host()?.sessionId === this.id()) {
+        this.agent.host.set(null);
+      }
+    });
+  });
+  /** 037 : la retouche proposée dans le panneau se relit sur la fiche. */
+  private readonly ticketProposals = effect(() => {
+    const p = this.agent.ticketProposal();
+    if (p && p.sessionId === untracked(() => this.id())) {
+      untracked(() => {
+        this.agent.ticketProposal.set(null);
+        void this.ticketText()?.review(p.id);
+      });
+    }
+  });
+  private readonly released = inject(DestroyRef).onDestroy(() => {
+    if (this.agent.host()?.sessionId === this.id()) {
+      this.agent.host.set(null);
+    }
+  });
   private readonly firstPendingId = computed(() => this.session()?.currentBatch[0]?.id ?? null);
 
   async ngOnInit(): Promise<void> {
@@ -510,6 +574,14 @@ export class QuestionnairePage implements OnInit {
       }
     }
     this.show(detail, true);
+  }
+
+  /** 037 : texte du ticket retouché ; la story reste non rédigée. */
+  protected ticketTextChanged(text: string): void {
+    const session = this.session();
+    if (session) {
+      this.session.set({ ...session, ticketText: text });
+    }
   }
 
   /** 032 : le statut enregistré met à jour la session, donc le verrou de la page. */
@@ -607,6 +679,7 @@ export class QuestionnairePage implements OnInit {
     this.busyMessage.set('Lecture du ticket dans Jira…');
     try {
       this.session.set(await this.api.refreshTicketText(this.id()));
+      void this.ticketText()?.reload().catch(() => undefined);
       this.ticketChange.set(await this.jira.ticketChange(this.id()).catch(() => null));
       this.statusMessage.set('Texte du ticket repris.');
     } catch {

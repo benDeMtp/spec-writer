@@ -98,6 +98,7 @@ import { AgentContextLineComponent } from './agent-context-line.component';
         [withoutContext]="context.withdrawn()"
         (opened)="onDiscussionOpened($event)"
         (proposed)="store.proposal.set($event)"
+        (ticketProposed)="store.ticketProposal.set({ sessionId: h.sessionId, id: $event })"
         (drafting)="store.drafting.set($event)"
       />
     } @else {

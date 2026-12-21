@@ -3,7 +3,14 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { InterviewsApi } from '../../core/interviews/interviews.api';
-import { InterviewDetail, InterviewReport, InterviewSpecView, SourceUpdate } from '../../core/interviews/interviews.model';
+import {
+  InterviewDetail,
+  InterviewReport,
+  InterviewSpecView,
+  SourceUpdate,
+  onTicketText,
+  revisionPage,
+} from '../../core/interviews/interviews.model';
 import { ConsentGate } from '../../shared/ui/consent-gate.service';
 import { reason } from '../conversation/conversation-thread.component';
 
@@ -53,17 +60,15 @@ import { reason } from '../conversation/conversation-thread.component';
                   mat-flat-button
                   type="button"
                   [disabled]="revising() !== null"
-                  [attr.aria-label]="'Proposer la nouvelle version de « ' + s.name + ' »'"
+                  [attr.aria-label]="(ticket(s) ? 'Réviser le texte du ticket de « ' : 'Proposer la nouvelle version de « ') + s.name + ' »'"
                   (click)="revise(s)"
                 >
-                  {{ revising() === s.sessionId ? 'Rédaction…' : 'Proposer la nouvelle version' }}
+                  {{ revising() === s.sessionId ? 'Rédaction…' : ticket(s) ? 'Réviser le texte du ticket' : 'Proposer la nouvelle version' }}
                 </button>
               } @else if (s.revisionUnavailableReason) {
                 <span class="reason">{{ s.revisionUnavailableReason }}</span>
               }
-              <a mat-button [routerLink]="['/sessions', s.sessionId, 'versions', s.appliedVersion ?? s.latestVersion]"
-                >Ouvrir la spécification</a
-              >
+              <a mat-button [routerLink]="page(s)">{{ ticket(s) ? 'Ouvrir la story' : 'Ouvrir la spécification' }}</a>
               @if (updatesOf(s.sessionId); as list) {
                 @if (list.length) {
                   <div class="updates">
@@ -196,6 +201,15 @@ export class InterviewRecapPage {
     return this.updates()[sessionId] ?? [];
   }
 
+  /** 037 : la séance a relu le texte du ticket d'une story pas encore rédigée. */
+  protected ticket(spec: InterviewSpecView): boolean {
+    return onTicketText(spec);
+  }
+
+  protected page(spec: InterviewSpecView): unknown[] {
+    return revisionPage(spec);
+  }
+
   /**
    * « Proposer la nouvelle version » (FR-013) : la rédaction démarre, puis la page de la
    * spécification s'ouvre, discussion ouverte et rédaction suivie, pour relire le diff et appliquer.
@@ -208,7 +222,7 @@ export class InterviewRecapPage {
     this.revising.set(spec.sessionId);
     try {
       const started = await this.api.proposeRevision(this.id(), spec.sessionId);
-      await this.router.navigate(['/sessions', spec.sessionId, 'versions', spec.latestVersion], {
+      await this.router.navigate(revisionPage(spec), {
         queryParams: { discussion: 1, tour: started.turnId },
       });
     } catch (e) {

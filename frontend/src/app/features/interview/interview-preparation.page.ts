@@ -229,6 +229,10 @@ export class InterviewPreparationPage {
       }
       const specs = await Promise.all(
         d.specs.map(async (s) => {
+          if (s.ticketText !== null && s.ticketText !== undefined) {
+            // 037 : le texte d'un ticket n'a pas de points à écarter
+            return { sessionId: s.sessionId, name: s.name, points: [], excluded: new Set<string>() };
+          }
           const version = await this.sessions.version(s.sessionId, s.latestVersion);
           return { sessionId: s.sessionId, name: s.name, points: points(version), excluded: new Set(s.excluded) };
         }),
