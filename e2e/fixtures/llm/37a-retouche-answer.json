@@ -1,0 +1,9 @@
+{
+  "operation": "converse-agent",
+  "userContains": [
+    "E2E-RETOUCHE"
+  ],
+  "afterTools": 0,
+  "text": "C'est noté : le texte du ticket peut ajouter le paiement par virement immédiat.",
+  "reasoning": "The user wants the ticket text to accept bank transfers."
+}

@@ -1,0 +1,11 @@
+{
+  "operation": "revise-ticket-text",
+  "userContains": [
+    "E2E-RETOUCHE"
+  ],
+  "response": {
+    "changed": false,
+    "text": "",
+    "summary": "La discussion ne demande aucune modification du texte."
+  }
+}

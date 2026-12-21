@@ -1,0 +1,12 @@
+{
+  "operation": "revise-ticket-text",
+  "userContains": [
+    "E2E-SEANCE",
+    "Passage 2 — Règles"
+  ],
+  "response": {
+    "changed": true,
+    "text": "## Besoin\n\nLes clients paient leur panier en ligne. E2E-RETOUCHE\n\n## Règles\n\nPaiement par carte ou par virement immédiat. E2E-SEANCE",
+    "summary": "Accepte le virement immédiat, comme décidé en séance."
+  }
+}
