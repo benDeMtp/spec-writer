@@ -74,4 +74,40 @@ class LinkedJiraTicketTest {
         assertThat(written.linkedVersionNumber()).isZero();
         assertThat(written.syncState()).isEqualTo(LinkedJiraTicket.SyncState.LOCAL_AHEAD);
     }
+
+    // ---------- 037 : retouche du texte d'un ticket repris tel quel ----------
+
+    static LinkedJiraTicket asIs() {
+        return LinkedJiraTicket.asIs(UUID.randomUUID(), "PROJ-12", "https://jira/browse/PROJ-12", "Story", T0,
+                ConflictDetector.hash("description"), "## Contexte\nTexte repris.", T0);
+    }
+
+    @Test
+    void retoucheDuTexteEnAvanceSurJira() {
+        LinkedJiraTicket t = asIs();
+        LinkedJiraTicket edited = t.textEdited("## Contexte\nTexte retouché.");
+        assertThat(edited.importedText()).isEqualTo("## Contexte\nTexte retouché.");
+        assertThat(edited.syncState()).isEqualTo(LinkedJiraTicket.SyncState.LOCAL_AHEAD);
+        assertThat(edited.linkedVersionNumber()).isZero();
+        assertThat(edited.lastKnownUpdated()).isEqualTo(t.lastKnownUpdated());
+        assertThat(edited.lastKnownDescriptionHash()).isEqualTo(t.lastKnownDescriptionHash());
+        assertThat(t.conflict().textEdited("x").syncState()).isEqualTo(LinkedJiraTicket.SyncState.CONFLICT);
+    }
+
+    @Test
+    void retoucheRefuseeVideTropLongueOuStoryRedigee() {
+        LinkedJiraTicket t = asIs();
+        assertThatThrownBy(() -> t.textEdited("  ")).isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> t.textEdited(null)).isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> t.textEdited("a".repeat(LinkedJiraTicket.MAX_IMPORTED_TEXT + 1)))
+                .isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> ticket().textEdited("x")).isInstanceOf(DomainException.class);
+    }
+
+    @Test
+    void envoiDuTexteRetoucheGardeLeTexte() {
+        LinkedJiraTicket sent = asIs().textEdited("retouché").pushed(0, T0.plusSeconds(5), "h2", T0.plusSeconds(6));
+        assertThat(sent.importedText()).isEqualTo("retouché");
+        assertThat(sent.syncState()).isEqualTo(LinkedJiraTicket.SyncState.IN_SYNC);
+    }
 }

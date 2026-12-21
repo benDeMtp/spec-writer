@@ -66,6 +66,8 @@ public class SessionResource {
     @Inject
     SessionRepository sessions;
     @Inject
+    fr.kawamind.application.jira.RefreshImportedText refreshImportedText;
+    @Inject
     SpecificationRepository versions;
     @Inject
     LinkedTicketRepository tickets;
@@ -100,8 +102,6 @@ public class SessionResource {
     EvolveSpecification evolveSpecification;
     @Inject
     fr.kawamind.application.interview.PrepareInterview prepareInterview;
-    @Inject
-    fr.kawamind.application.jira.RefreshImportedText refreshImportedText;
     @Inject
     fr.kawamind.application.session.StartQuestioning startQuestioning;
 
@@ -273,15 +273,6 @@ public class SessionResource {
         } catch (IllegalArgumentException e) {
             throw new DomainException(ErrorCode.VALIDATION_FAILED, "La nature est FUNCTIONAL ou TECHNICAL.");
         }
-    }
-
-    @POST
-    @Path("/{id}/ticket-text")
-    public SessionViews.SessionDetail refreshTicketText(@PathParam("id") String id) {
-        UUID sessionId = Ids.parse(id);
-        fr.kawamind.application.jira.RefreshImportedText.Refreshed r = refreshImportedText.run(sessionId);
-        return SessionViews.detail(new SessionSnapshot(r.session(), sessions.questionnaire(sessionId).orElseThrow(),
-                List.of()), 0, r.ticket(), implementation(sessionId));
     }
 
     /** 026 (US3) : premier lot de questions d'une story reprise telle quelle. */

@@ -43,7 +43,7 @@ public class InterviewViews {
                     .orElse(null);
             return new SpecView(s.spec().sessionId(), s.session().name(), s.spec().rank(), s.spec().version(),
                     s.latestVersion(), s.spec().excluded().stream().sorted().toList(), s.spec().appliedVersion(),
-                    unavailable == null, unavailable);
+                    unavailable == null, unavailable, s.ticketText());
         }).toList();
         List<StopView> stops = v.walkthrough().stops().stream().map(InterviewViews::stop).toList();
         CursorView cursor = i.cursor() == null ? null

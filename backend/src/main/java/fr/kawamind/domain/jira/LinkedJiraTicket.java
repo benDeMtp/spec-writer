@@ -64,6 +64,24 @@ public record LinkedJiraTicket(
                 descriptionHash, createdOrImportedAt, lastPushedAt, SyncState.IN_SYNC, text);
     }
 
+    /**
+     * Texte d'une story encore sans version retouché dans l'outil (037, research R1) : le texte
+     * remplace celui du ticket et attend d'être envoyé ; la référence Jira ne bouge pas. Un conflit
+     * en cours le reste.
+     */
+    public LinkedJiraTicket textEdited(String text) {
+        if (linkedVersionNumber > 0) {
+            throw new DomainException(ErrorCode.TICKET_TEXT_UNAVAILABLE,
+                    "La spécification de cette story est rédigée : c'est elle qui se modifie, plus le texte du ticket.");
+        }
+        if (text == null || text.isBlank()) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "Le texte du ticket ne peut pas être vide.");
+        }
+        SyncState next = syncState == SyncState.CONFLICT ? SyncState.CONFLICT : SyncState.LOCAL_AHEAD;
+        return new LinkedJiraTicket(sessionId, issueKey, issueUrl, issueType, linkedVersionNumber, lastKnownUpdated,
+                lastKnownDescriptionHash, createdOrImportedAt, lastPushedAt, next, text);
+    }
+
     public static boolean isKey(String value) {
         return value != null && KEY.matcher(value).matches();
     }

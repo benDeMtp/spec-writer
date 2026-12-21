@@ -78,4 +78,11 @@ public class ChatModelProducer {
     ConversationLlm conversationLlm(AgentAi agent, ConversationAi conversation, SpecificationAi specification) {
         return new LangChainConversationLlm(agent, conversation, specification, timeout, drafting);
     }
+
+    /** Texte d'un ticket retouché (037). */
+    @Produces
+    @ApplicationScoped
+    fr.kawamind.domain.port.TicketTextLlm ticketTextLlm(fr.kawamind.infrastructure.llm.ai.TicketTextAi ai) {
+        return new LangChainTicketTextLlm(ai, drafting);
+    }
 }

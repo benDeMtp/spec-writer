@@ -20,10 +20,20 @@ import java.util.Map;
 public final class InterviewReport {
 
     /** Une spécification de la séance : son nom, sa version relue, ses points, ses sources à mettre à jour. */
-    public record Section(String name, SpecificationContent content, List<InterviewPoint> points, List<SourceLine> sources) {
+    public record Section(String name, SpecificationContent content, List<InterviewPoint> points, List<SourceLine> sources,
+            List<TicketPassages.Passage> passages) {
+
+        public Section(String name, SpecificationContent content, List<InterviewPoint> points, List<SourceLine> sources) {
+            this(name, content, points, sources, List.of());
+        }
 
         public Section(String name, SpecificationContent content, List<InterviewPoint> points) {
             this(name, content, points, List.of());
+        }
+
+        /** 037 : texte d'un ticket relu par passages. */
+        public static Section ofTicket(String name, List<TicketPassages.Passage> passages, List<InterviewPoint> points) {
+            return new Section(name, null, points, List.of(), passages);
         }
     }
 
@@ -72,9 +82,9 @@ public final class InterviewReport {
                     continue;
                 }
                 if (p.outcome() == InterviewPoint.Outcome.DEFERRED) {
-                    toCheck.add(deferred(p, l, language));
+                    toCheck.add(deferred(p, section.passages(), l, language));
                 } else {
-                    decisions.add(decision(p, statements, l, language));
+                    decisions.add(decision(p, section.passages(), statements, l, language));
                 }
             }
             List<String> sources = section.sources().stream()
@@ -118,17 +128,19 @@ public final class InterviewReport {
     }
 
     /** « H-01 (UC-01, étape 2) — confirmé : … » ; « UC-01, étape 1 — à modifier : … ». */
-    private static String decision(InterviewPoint p, Map<String, String> statements, Labels l, Language language) {
+    private static String decision(InterviewPoint p, List<TicketPassages.Passage> passages,
+            Map<String, String> statements, Labels l, Language language) {
         String detail = !p.text().isEmpty() ? p.text() : statements.getOrDefault(p.originCode(), "");
-        String head = prefix(p, language);
+        String head = prefix(p, passages, language);
         String outcome = l.outcomes().get(p.outcome());
         String line = head.isEmpty() ? outcome : head + " — " + outcome;
         return detail.isEmpty() ? line : line + l.colon() + detail;
     }
 
     /** « UC-01, étape 1 — Qui valide ? (Paul D., avant le 27/11/2026) ». */
-    private static String deferred(InterviewPoint p, Labels l, Language language) {
-        String head = prefix(p, language);
+    private static String deferred(InterviewPoint p, List<TicketPassages.Passage> passages, Labels l,
+            Language language) {
+        String head = prefix(p, passages, language);
         String line = head.isEmpty() ? p.text() : head + " — " + p.text();
         List<String> who = new ArrayList<>();
         if (p.owner() != null) {
@@ -140,8 +152,11 @@ public final class InterviewReport {
         return who.isEmpty() ? line : line + " (" + String.join(", ", who) + ")";
     }
 
-    private static String prefix(InterviewPoint p, Language language) {
-        String anchor = InterviewPoint.cited(p.anchor() == null ? "" : p.anchor().label(language), p.quote(), language);
+    private static String prefix(InterviewPoint p, List<TicketPassages.Passage> passages, Language language) {
+        String label = p.anchor() == null ? ""
+                : TicketPassages.find(passages == null ? List.of() : passages, p.anchor().element())
+                        .map(passage -> passage.label(language)).orElseGet(() -> p.anchor().label(language));
+        String anchor = InterviewPoint.cited(label, p.quote(), language);
         if (p.originCode() == null) {
             return anchor;
         }

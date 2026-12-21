@@ -51,13 +51,29 @@ public class GetFeature {
             FeatureKnowledge.Knowledge knowledge, String jiraIssueKey, JiraTicket jiraTicket,
             List<AgentTasks.TaskInfo> tasks, Progress progress, TaskTracking tracking, String readProblem,
             boolean written, StoryNature nature, String sprint, String trackerStatus, ListFeatures.Source source,
-            boolean ticketChanged, String jiraDiff) {
+            boolean ticketChanged, String jiraDiff, boolean localChanges) {
+
+        public FeatureContent(String id, String title, ImplementationStatus status, int version, String markdown,
+                FeatureKnowledge.Knowledge knowledge, String jiraIssueKey, JiraTicket jiraTicket,
+                List<AgentTasks.TaskInfo> tasks, Progress progress, TaskTracking tracking, String readProblem,
+                boolean written, StoryNature nature, String sprint, String trackerStatus, ListFeatures.Source source,
+                boolean ticketChanged, String jiraDiff) {
+            this(id, title, status, version, markdown, knowledge, jiraIssueKey, jiraTicket, tasks, progress, tracking,
+                    readProblem, written, nature, sprint, trackerStatus, source, ticketChanged, jiraDiff, false);
+        }
 
         /** 035 (US3) : ce qui a changé dans le ticket depuis la lecture précédente de la connexion. */
         FeatureContent with(AgentTicketReads.Change change) {
             return new FeatureContent(id, title, status, version, markdown, knowledge, jiraIssueKey, jiraTicket, tasks,
                     progress, tracking, readProblem, written, nature, sprint, trackerStatus, source, change.changed(),
-                    change.jiraDiff());
+                    change.jiraDiff(), localChanges);
+        }
+
+        /** 037 (US5) : le texte du ticket a été retouché dans spec-writer et n'est pas encore envoyé dans Jira. */
+        FeatureContent withLocalChanges(boolean pending) {
+            return new FeatureContent(id, title, status, version, markdown, knowledge, jiraIssueKey, jiraTicket, tasks,
+                    progress, tracking, readProblem, written, nature, sprint, trackerStatus, source, ticketChanged,
+                    jiraDiff, pending);
         }
     }
 
@@ -218,7 +234,8 @@ public class GetFeature {
                     knowledge.of(session.projectId(), fr.kawamind.domain.knowledge.KnowledgeSelection.EMPTY), issueKey,
                     jiraTicket, followed.tasks(), new Progress(followed.done(), followed.total()), followed.tracking(),
                     followed.readProblem() ? "JIRA_UNREACHABLE" : null, false, session.nature(), sprint, trackerStatus,
-                    ListFeatures.Source.STORY, false, null).with(change);
+                    ListFeatures.Source.STORY, false, null).with(change)
+                    .withLocalChanges(linked.map(t -> t.syncState() != LinkedJiraTicket.SyncState.IN_SYNC).orElse(false));
         }
         return new FeatureContent(featureId.toString(), latest.content().title(), status, latest.number(),
                 latest.markdown(), knowledge.of(session.projectId(), latest.knowledge()), issueKey, jiraTicket,

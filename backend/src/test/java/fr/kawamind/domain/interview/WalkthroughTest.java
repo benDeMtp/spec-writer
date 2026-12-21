@@ -127,4 +127,25 @@ class WalkthroughTest {
         assertThat(w.stops().getLast().items()).extracting(i -> i.point().text()).containsExactly("Qui ?");
         assertThat(w.counts()).isEqualTo(new Walkthrough.Counts(0, 2, 2));
     }
+
+    /** T031 (037, R6) : le texte d'un ticket se parcourt passage par passage. */
+    @Test
+    void texteDuTicketParPassages() {
+        UUID session = UUID.randomUUID();
+        var passages = TicketPassages.of("## Contexte\nLes clients paient.\n## Règles\nCarte ou virement.");
+        InterviewPoint remark = point(session, new Anchor("P-02", null, false), InterviewPoint.Origin.REMARK, null,
+                InterviewPoint.Outcome.CHANGE, "Ajouter le virement différé");
+        InterviewPoint lost = point(session, new Anchor("P-07", null, false), InterviewPoint.Origin.QUESTION, null,
+                null, "Qui valide ?");
+        Walkthrough w = Walkthrough.of(List.of(Walkthrough.SpecInput.ofTicket(session, passages,
+                List.of(remark, lost))), fr.kawamind.domain.session.Language.FR);
+        assertThat(w.stops()).extracting(Walkthrough.Stop::kind).containsExactly(Walkthrough.Kind.PASSAGE,
+                Walkthrough.Kind.PASSAGE, Walkthrough.Kind.UNANCHORED);
+        assertThat(w.stops().get(0).label()).isEqualTo("Passage 1 — Contexte");
+        assertThat(w.stops().get(0).text()).isEqualTo("## Contexte\nLes clients paient.");
+        assertThat(w.stops().get(0).anchor()).isEqualTo(new Anchor("P-01", null, false));
+        assertThat(w.stops().get(1).items()).extracting(Walkthrough.Item::point).containsExactly(remark);
+        assertThat(w.stops().get(2).items()).extracting(Walkthrough.Item::point).containsExactly(lost);
+        assertThat(w.counts()).isEqualTo(new Walkthrough.Counts(0, 2, 0));
+    }
 }

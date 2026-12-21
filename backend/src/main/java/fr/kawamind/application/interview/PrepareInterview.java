@@ -3,6 +3,7 @@ package fr.kawamind.application.interview;
 import fr.kawamind.application.specification.OperationRegistry;
 import fr.kawamind.domain.error.DomainException;
 import fr.kawamind.domain.error.ErrorCode;
+import fr.kawamind.application.jira.TicketTextEditing;
 import fr.kawamind.domain.interview.Interview;
 import fr.kawamind.domain.interview.InterviewPoint;
 import fr.kawamind.domain.interview.InterviewSpec;
@@ -44,6 +45,8 @@ public class PrepareInterview {
     private final RunInterview run;
     private final ClockPort clock;
     private final IdGenerator ids;
+    /** Texte du ticket d'une story pas encore rédigée (037) ; nul : seule une version se relit. */
+    private TicketTextEditing ticketText;
 
     public PrepareInterview(InterviewRepository interviews, SessionRepository sessions, SpecificationRepository versions,
             OperationRegistry operations, RunInterview run, ClockPort clock, IdGenerator ids) {
@@ -54,6 +57,11 @@ public class PrepareInterview {
         this.run = run;
         this.clock = clock;
         this.ids = ids;
+    }
+
+    public PrepareInterview withTicketText(TicketTextEditing ticketText) {
+        this.ticketText = ticketText;
+        return this;
     }
 
     public synchronized RunInterview.View prepare(UUID projectId, List<Choice> choices, List<String> participants) {
@@ -92,7 +100,9 @@ public class PrepareInterview {
                 throw new DomainException(ErrorCode.OPERATION_IN_PROGRESS,
                         "Une rédaction est en cours sur « " + name + " » : attendez qu'elle finisse.");
             }
-            fixed.add(spec.withVersion(versions.lastNumber(spec.sessionId())));
+            int latest = versions.lastNumber(spec.sessionId());
+            Optional<String> text = latest < 1 ? run.currentTicketText(spec.sessionId()) : Optional.empty();
+            fixed.add(text.map(spec::withTicketText).orElseGet(() -> spec.withVersion(latest)));
         }
         if (fixed.isEmpty()) {
             throw new DomainException(ErrorCode.VALIDATION_FAILED, "Cette séance n'a plus de spécification.");
@@ -167,6 +177,15 @@ public class PrepareInterview {
             }
             sessions.find(c.sessionId()).orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND));
             int latest = versions.lastNumber(c.sessionId());
+            if (latest < 1 && ticketText != null && run.currentTicketText(c.sessionId()).isPresent()) {
+                // 037 : le texte du ticket se relit sans points à écarter
+                if (!c.excluded().isEmpty()) {
+                    throw new DomainException(ErrorCode.VALIDATION_FAILED,
+                            "Le texte d'un ticket n'a pas de points à écarter.");
+                }
+                out.add(new InterviewSpec(interviewId, c.sessionId(), out.size() + 1, null, Set.of(), null));
+                continue;
+            }
             SpecificationContent content = versions.find(c.sessionId(), latest).map(v -> v.content())
                     .orElseThrow(() -> new DomainException(ErrorCode.VALIDATION_FAILED,
                             "Une spécification sans version ne se relit pas en séance."));

@@ -111,4 +111,20 @@ class InterviewReportTest {
                 • UC-01, step 1 — to change: Validation du manager au-delà de 500 €
                 """);
     }
+
+    /** T031 (037) : le compte rendu d'un texte de ticket cite le passage par son libellé. */
+    @Test
+    void texteDuTicketCiteLePassage() {
+        UUID session = UUID.randomUUID();
+        var passages = TicketPassages.of("## Contexte\nLes clients paient.\n## Règles\nCarte ou virement.");
+        InterviewPoint remark = new InterviewPoint(UUID.randomUUID(), new UUID(0, 1), session,
+                new Anchor("P-02", null, false), InterviewPoint.Origin.REMARK, null, "Ajouter le virement différé",
+                InterviewPoint.Outcome.CHANGE, null, null, null, java.time.Instant.EPOCH, java.time.Instant.EPOCH,
+                "Carte ou virement");
+        InterviewReport.Report r = InterviewReport.render(java.time.LocalDate.of(2026, 12, 21), List.of(),
+                List.of(InterviewReport.Section.ofTicket("Paiement", passages, List.of(remark))),
+                fr.kawamind.domain.session.Language.FR);
+        assertThat(r.text()).contains("Passage 2 — Règles").contains("Carte ou virement")
+                .contains("à modifier : Ajouter le virement différé");
+    }
 }

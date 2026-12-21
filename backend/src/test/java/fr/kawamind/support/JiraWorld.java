@@ -50,6 +50,7 @@ public class JiraWorld {
     /** 035 : surveillance des tickets liés et lectures des agents. */
     public final InMemoryTicketWatches watches = new InMemoryTicketWatches();
     public final InMemoryAgentFeatureReads featureReads = new InMemoryAgentFeatureReads();
+    public final InMemoryTicketTextEdits textEdits = new InMemoryTicketTextEdits();
     public final InMemoryConsents consents = new InMemoryConsents();
     public final InMemorySettings settings = new InMemorySettings();
     public final InMemorySecrets secrets = new InMemorySecrets();

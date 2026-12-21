@@ -59,8 +59,8 @@ public class SqliteInterviewRepository implements InterviewRepository {
             for (InterviewSpec spec : specs) {
                 try (PreparedStatement insert = c.prepareStatement("""
                         insert into interview_spec (interview_id, session_id, rank, version, excluded, in_progress,
-                                                    applied_version)
-                        values (?, ?, ?, ?, ?, ?, ?)""")) {
+                                                    applied_version, ticket_text)
+                        values (?, ?, ?, ?, ?, ?, ?, ?)""")) {
                     insert.setString(1, interview.id().toString());
                     insert.setString(2, spec.sessionId().toString());
                     insert.setInt(3, spec.rank());
@@ -68,6 +68,7 @@ public class SqliteInterviewRepository implements InterviewRepository {
                     insert.setString(5, JSON.writeValueAsString(spec.excluded().stream().sorted().toList()));
                     insert.setInt(6, interview.state() == Interview.State.IN_PROGRESS ? 1 : 0);
                     integer(insert, 7, spec.appliedVersion());
+                    insert.setString(8, spec.ticketText());
                     insert.executeUpdate();
                 }
             }
@@ -123,10 +124,11 @@ public class SqliteInterviewRepository implements InterviewRepository {
     @Transactional
     public List<InterviewSpec> specs(UUID interviewId) {
         return query("""
-                select interview_id, session_id, rank, version, excluded, applied_version
+                select interview_id, session_id, rank, version, excluded, applied_version, ticket_text
                 from interview_spec where interview_id = ? order by rank""", List.of(interviewId.toString()),
                 rs -> new InterviewSpec(UUID.fromString(rs.getString(1)), UUID.fromString(rs.getString(2)), rs.getInt(3),
-                        integer(rs, 4), new LinkedHashSet<>(JSON.readValue(rs.getString(5), STRINGS)), integer(rs, 6)));
+                        integer(rs, 4), new LinkedHashSet<>(JSON.readValue(rs.getString(5), STRINGS)), integer(rs, 6),
+                        rs.getString(7)));
     }
 
     @Override
@@ -134,14 +136,15 @@ public class SqliteInterviewRepository implements InterviewRepository {
     public void saveSpec(InterviewSpec spec) {
         work(c -> {
             try (PreparedStatement s = c.prepareStatement("""
-                    update interview_spec set rank = ?, version = ?, excluded = ?, applied_version = ?
+                    update interview_spec set rank = ?, version = ?, excluded = ?, applied_version = ?, ticket_text = ?
                     where interview_id = ? and session_id = ?""")) {
                 s.setInt(1, spec.rank());
                 integer(s, 2, spec.version());
                 s.setString(3, JSON.writeValueAsString(spec.excluded().stream().sorted().toList()));
                 integer(s, 4, spec.appliedVersion());
-                s.setString(5, spec.interviewId().toString());
-                s.setString(6, spec.sessionId().toString());
+                s.setString(5, spec.ticketText());
+                s.setString(6, spec.interviewId().toString());
+                s.setString(7, spec.sessionId().toString());
                 s.executeUpdate();
             }
         });

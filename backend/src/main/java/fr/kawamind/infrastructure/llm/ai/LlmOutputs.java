@@ -82,6 +82,9 @@ public final class LlmOutputs {
     record SummaryDto(String summary) {
     }
 
+    record TicketTextDto(Boolean changed, String text, String summary) {
+    }
+
     record RevisionDto(Boolean changed, String reason, DraftSpecification specification,
             List<CorrectionDto> perimeter) {
     }
@@ -349,6 +352,20 @@ public final class LlmOutputs {
             throw new IllegalArgumentException("Résumé vide");
         }
         return new Summary(dto.summary().strip());
+    }
+
+    /** 037 : un changement sans texte, ou une absence de changement sans raison, est redemandé. */
+    public static fr.kawamind.domain.port.TicketTextLlm.Revision ticketText(String json) {
+        TicketTextDto dto = JSON.readValue(json, TicketTextDto.class);
+        if (dto == null || dto.changed() == null) {
+            throw new IllegalArgumentException("Texte de ticket sans décision");
+        }
+        String summary = dto.summary() == null ? "" : dto.summary().strip();
+        String text = dto.text() == null ? "" : dto.text().strip();
+        if (dto.changed() ? text.isEmpty() : summary.isEmpty()) {
+            throw new IllegalArgumentException(dto.changed() ? "Texte de ticket vide" : "Aucun changement sans raison");
+        }
+        return new fr.kawamind.domain.port.TicketTextLlm.Revision(dto.changed(), dto.changed() ? text : "", summary);
     }
 
     /** Un changement sans spécification, ou une absence de changement sans raison, est redemandé. */

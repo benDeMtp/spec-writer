@@ -96,6 +96,31 @@ class AgentFeaturesTest {
         assertThat(get.run("Claude Code", ready.id()).written()).isTrue();
     }
 
+    /** T040 (037, US5) : le texte retouché d'un ticket est servi à l'agent, avec ses changements pas encore envoyés. */
+    @Test
+    void texteRetoucheEtChangementsLocaux() {
+        JiraWorld jw = new JiraWorld().configureJira().grant(fr.kawamind.domain.consent.ConsentService.JIRA);
+        jw.tracker.issues.put("PAY-4", new fr.kawamind.domain.jira.JiraIssue("PAY-4", "Paiement en ligne",
+                "wiki:Les clients doivent pouvoir payer leur panier en ligne par carte bancaire.", JiraWorld.JIRA_T0));
+        Session story = new fr.kawamind.application.jira.ImportJiraIssue(jw.tracker, jw.jira, jw.markup, jw.llm,
+                jw.policy, jw.sessions, jw.projects, jw.versions, jw.tickets, jw.clock, jw.ids).asIs("PAY-4").session();
+        new ChangeStatus(jw.sessions, jw.clock).run(story.id(), ImplementationStatus.READY, false);
+        GetFeature reader = new GetFeature(jw.sessions, jw.versions, jw.tickets,
+                new FeatureKnowledge(jw.projects, index), new AgentJournal(access, jw.clock, jw.ids));
+        assertThat(reader.run("Claude Code", story.id()).localChanges()).isFalse();
+
+        String edited = "Les clients paient leur panier en ligne par carte bancaire ou par virement immédiat.";
+        new fr.kawamind.application.jira.TicketTextEditing(jw.sessions, jw.versions, jw.tickets, jw.textEdits,
+                jw.clock, jw.ids).apply(story.id(), edited, fr.kawamind.domain.jira.TicketTextEdit.Origin.MANUAL, null,
+                null);
+        GetFeature.FeatureContent content = reader.run("Claude Code", story.id());
+        assertThat(content.written()).isFalse();
+        assertThat(content.markdown()).isEqualTo(edited);
+        assertThat(content.localChanges()).isTrue();
+        // une feature rédigée n'a pas de texte de ticket en attente
+        assertThat(get.run("Claude Code", ready.id()).localChanges()).isFalse();
+    }
+
     /** 030 (R12) : la nature de la story est donnée à l'agent. */
     @Test
     void laNatureEstDonneeALAgent() {

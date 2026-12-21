@@ -235,6 +235,13 @@ final class LlmSchemas {
                     .build()))
             .build());
 
+    /** 037 : texte d'un ticket retouché, entier. */
+    static final ResponseFormat TICKET_TEXT = format("ticket_text", JsonObjectSchema.builder()
+            .addProperty("changed", JsonBooleanSchema.builder().build())
+            .addStringProperty("text")
+            .addStringProperty("summary")
+            .build());
+
     /** 010 : nouvelle mémoire d'une conversation. */
     static final ResponseFormat COMPACT_MEMORY = format("compact_memory", JsonObjectSchema.builder()
             .addStringProperty("summary")
