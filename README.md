@@ -445,6 +445,27 @@ questionnaire, avec des questions déduites du texte du ticket (**Terminer le qu
 les questions restantes en hypothèses), et **Discuter avec l'IA** ouvre le panneau de l'agent sur la
 conversation de la story, qui reçoit le texte du ticket.
 
+### Retoucher le texte d'un ticket sans rédiger de spécification
+
+Le texte d'une story pas encore rédigée se travaille tel quel, sans passer par le questionnaire :
+
+- **Modifier le texte** ouvre un éditeur Markdown (titres, listes, gras, liens et tableaux sont
+  repris dans Jira) ; **Enregistrer** garde la retouche ;
+- dans la discussion (**Discuter avec l'IA**), **Proposer une retouche du texte** relève les
+  changements avancés, puis **Rédiger la retouche** fait réécrire le texte par l'IA ; la
+  proposition s'affiche par diff sous **Proposition de l'IA**, avec **Appliquer au texte du ticket**
+  ou **Rejeter**. Rien n'est appliqué sans être relu ;
+- en séance de relecture (voir plus bas), le texte est présenté passage par passage.
+
+Chaque retouche entre dans l'**Historique des retouches** (date, origine, diff). Le texte retouché
+porte la mention « Texte retouché, pas encore envoyé dans Jira » jusqu'à **Envoyer vers Jira**, qui
+écrit la description du ticket. Si le ticket a changé dans Jira depuis le dernier échange, la boîte
+de conflit montre le diff Jira : **Écraser avec ma version**, ou **Reprendre la version Jira**, qui
+demande confirmation quand des retouches n'ont pas été envoyées. La story reste « Pas encore
+rédigée » : **Rédiger la spécification** part plus tard du texte retouché. Une story implémentée ne
+se retouche pas. Les agents de code lisent le texte retouché (`get_feature`, champ `localChanges`
+tant qu'il n'est pas envoyé).
+
 ### Ticket modifié dans Jira pendant le travail
 
 Un ticket lié sur lequel on travaille est relu toutes les 2 minutes, et à l'ouverture de la page de
@@ -489,6 +510,12 @@ filtre la liste. Cochez une ou plusieurs spécifications, puis **Préparer une s
 passage, les participants (ceux de la dernière séance sont proposés) et les points à écarter se
 règlent avant la séance, qui attend en tête de la page avec **Démarrer**, **Modifier** et
 **Supprimer**.
+
+**Le texte d'un ticket** (story liée pas encore rédigée) se relit aussi en séance : sa case apparaît
+dans la page **Stories**. Le texte est présenté passage par passage, d'après ses titres (sinon ses
+paragraphes), « Passage 2 — Règles » ; les remarques et questions se rattachent à un passage. Le
+compte rendu cite les passages, et **Réviser le texte du ticket** fait proposer par l'IA le texte
+retouché d'après les points tranchés, relu par diff sur la page de la story.
 
 **La relecture** s'affiche en plein écran, sans menu ni notification, en grand pour les participants
 qui lisent à distance : **A−** / **A+** règlent la taille du texte, pour cet écran seulement. La spécification s'y déroule

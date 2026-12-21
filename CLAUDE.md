@@ -1,7 +1,14 @@
 # spec-writer
 
 Outil local de rédaction de spécifications : front Angular 22, backend Quarkus 4 (Java 25), SQLite.
-La feature en cours est `specs/036-detection-adr/` (issue #46 : ADR reconnu à sa forme par
+La feature en cours est `specs/037-retouche-ticket/` (texte d'une story liée sans version retouché sans rédiger :
+`TicketTextEditing` (historique V46 `ticket_text_edit`, lien `LOCAL_AHEAD`), routes
+`/api/sessions/{id}/ticket-text` (GET, PUT, `push` par `PushTicketText`, `proposals/{pid}`) ; propositions
+de l'IA par l'opération `revise-ticket-text` (`ProposeTicketText`, port `TicketTextLlm`, magasin
+`TicketTextProposals`, `AcceptTicketText`), routées par `ProposeRevision` quand la version est 0, `done`
+porte `proposalKind` ; séance de relecture par passages (`TicketPassages`, arrêts `PASSAGE`, instantané
+`interview_spec.ticket_text`, `reviewable` des stories) ; `get_feature` rend `localChanges` ; composant
+`sw-ticket-text`), après `specs/036-detection-adr/` (issue #46 : ADR reconnu à sa forme par
 `AdrParser.Page` (rubrique Décision et deux marqueurs parmi Contexte, Conséquences, Statut ; un seul
 sous un menu d'ADR lu par `AntoraReader.menus`) ; index, readme, sommaire, modèle et `0000` jamais
 ADR ; ADR des racines de sources lus par le port `SourceAdrReader` (`LocalSourceAdrs`, parcours de

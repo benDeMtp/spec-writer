@@ -217,6 +217,15 @@ flowchart TD
   moi-même ».
 - Le changement est détecté par la surveillance (§ 3.4), sans attendre la synchronisation complète.
 
+### 4.2 bis Retoucher le texte sans rédiger (037)
+
+Le texte d'une story sans version (`LinkedJiraTicket.importedText`) se retouche à la main, par une
+proposition de l'IA relue par diff (discussion ou séance de relecture), ou en reprenant la version
+Jira. Chaque retouche est historisée (`ticket_text_edit`) et passe le lien en `LOCAL_AHEAD`.
+**Envoyer vers Jira** (`PushTicketText`) écrit la description, avec la détection de conflit et le
+diff Jira du § 3.4 ; la boîte n'offre que « Écraser avec ma version » et « Reprendre la version
+Jira ». La story reste sans version (`written = false`).
+
 ### 4.3 Les tâches deviennent des sous-tâches (015, 022, 023)
 
 Une story liée peut recevoir des tâches proposées par le modèle. Une fois validées, elles sont
@@ -354,7 +363,7 @@ flowchart TD
     H -- non --> X6["absente de la liste<br/>get_feature : NOT_IN_JIRA_SCOPE"]
     OK --> V{"Rédigée ?"}
     V -- oui --> V1["written = true<br/>get_feature : Markdown de la dernière version"]
-    V -- non --> V2["written = false, latestVersion = 0<br/>get_feature : texte du ticket importé"]
+    V -- non --> V2["written = false, latestVersion = 0<br/>get_feature : texte du ticket, retouché le cas échéant (localChanges)"]
 ```
 
 Depuis la 034, un **ticket que personne n'a repris** est servi lui aussi, sans import :
@@ -395,7 +404,7 @@ la dernière synchronisation n'y figure pas encore.
 |---|---|---|
 | `list_projects` | — | Projets (id, nom, clé Jira). |
 | `list_features` | `projectId`, `sprint` facultatif | Stories et tickets non repris : id, `source` (STORY ou TICKET), clé Jira, titre, statut, statut Jira, dernière version, `written`, sprint. Le sprint en cours d'abord ; `sprint=true` ne rend que lui. |
-| `get_feature` | `featureId` : id rendu par `list_features` **ou clé Jira** | Markdown ou texte du ticket (relu dans Jira pour un ticket non repris), connaissance, clé et type du ticket, ticket parent, sprint en cours, tâches et avancement. 035 : `ticketChanged` et `jiraDiff` depuis la lecture précédente de la connexion ; la lecture est enregistrée. |
+| `get_feature` | `featureId` : id rendu par `list_features` **ou clé Jira** | Markdown ou texte du ticket (relu dans Jira pour un ticket non repris ; texte retouché pour une story sans version, avec `localChanges` vrai tant qu'il n'est pas envoyé dans Jira, 037), connaissance, clé et type du ticket, ticket parent, sprint en cours, tâches et avancement. 035 : `ticketChanged` et `jiraDiff` depuis la lecture précédente de la connexion ; la lecture est enregistrée. |
 | `next_task` | `featureId` | Prochaine tâche dans le périmètre du label, ou `NO_TASKS`, `NONE_LEFT`, `ALL_HELD`. 035 : `ticketChanged`, `jiraDiff`. |
 | `start_task` / `complete_task` | `featureId`, `taskKey` (clé Jira de la sous-tâche) | Démarrage ou fin de la sous-tâche dans Jira, compte rendu en commentaire. 035 : refus `TICKET_CHANGED` (409, avec le diff) si le ticket a changé depuis la lecture de la connexion. |
 | `set_feature_status` | `featureId`, statut | Pour une feature sans tâches seulement (§ 5). |

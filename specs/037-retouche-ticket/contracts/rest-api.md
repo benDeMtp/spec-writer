@@ -25,14 +25,14 @@ Champs et routes ajoutés ; aucun champ retiré. Erreurs au format existant `{co
 ### `PUT /api/sessions/{id}/ticket-text`
 
 Corps `{ "text": "…", "baseHash": "9f2c…" }` → 200 avec la vue ci-dessus.
-400 `VALIDATION_FAILED` (vide ou > 100 000), 409 `STALE_PROPOSAL`, 409 `SPECIFICATION_LOCKED`.
+422 `VALIDATION_FAILED` (vide ou > 100 000), 409 `STALE_PROPOSAL`, 409 `SPECIFICATION_LOCKED`.
 
 ### `POST /api/sessions/{id}/ticket-text/push`
 
-Corps `{ "confirm": true, "resolution": null | "OVERWRITE" | "TAKE_JIRA" }`.
+Corps `{ "confirm": true, "conflictResolution": null | "OVERWRITE" | "TAKE_JIRA" }`.
 
-- Succès : `{ "pushed": true, "syncState": "IN_SYNC" }`.
-- Conflit : 409 `JIRA_CONFLICT` avec le corps existant de la 035 (`jiraMarkdown`, `localMarkdown`,
+- Succès : la vue `ticket-text` (`syncState: "IN_SYNC"`).
+- Conflit : 409 `JIRA_CONFLICT` avec le corps existant de la 035 (`jiraDescriptionMarkdown`, `localMarkdown`,
   `jiraUpdated`, `jiraDiff`, `referenceKnown`).
 - `TAKE_JIRA` : le texte devient le texte Jira (sans modèle), retouche `JIRA` dans l'historique.
 
