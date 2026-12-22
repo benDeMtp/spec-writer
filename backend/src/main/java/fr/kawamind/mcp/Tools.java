@@ -24,6 +24,8 @@ import tools.jackson.databind.node.ObjectNode;
  */
 final class Tools {
 
+    /** Longueur maximale d'un identifiant transmis à spec-writer. */
+    static final int MAX_ID = 200;
     private static final String FEATURE_ID = "Identifiant de la feature (list_features), ou clé Jira de son ticket.";
     /** 034 : écrire sur un ticket non repris l'importe tel quel. */
     private static final String IMPORT_NOTICE = "Un ticket que personne n'a repris (source TICKET) est importé tel quel "
@@ -274,11 +276,7 @@ final class Tools {
     }
 
     private static String key(JsonNode args) throws ToolError {
-        String value = args.path("taskKey").asString("");
-        if (!value.matches("[A-Z][A-Z0-9_]+-\\d+")) {
-            throw new ToolError("NOT_FOUND : « taskKey » doit être une clé de tâche rendue par next_task ou get_feature.");
-        }
-        return value;
+        return segment(args, "taskKey");
     }
 
     private static ObjectNode taskSchema(boolean report) {
@@ -293,22 +291,29 @@ final class Tools {
         return schema;
     }
 
-    /** 034 : identifiant d'une story ou clé Jira d'un ticket. */
+    /** 034 : identifiant d'une story ou clé Jira d'un ticket ; spec-writer en juge. */
     private static String featureId(JsonNode args) throws ToolError {
-        String value = args.path("featureId").asString("");
-        if (!value.matches("[0-9a-fA-F-]{36}") && !value.matches("[A-Z][A-Z0-9_]+-\\d+")) {
-            throw new ToolError("NOT_FOUND : « featureId » doit être un identifiant rendu par list_features ou une clé "
-                    + "Jira.");
-        }
-        return value;
+        return segment(args, "featureId");
     }
 
     private static String id(JsonNode args, String field) throws ToolError {
-        String value = args.path(field).asString("");
-        if (!value.matches("[0-9a-fA-F-]{36}")) {
-            throw new ToolError("NOT_FOUND : « " + field + " » doit être un identifiant rendu par un autre outil.");
+        return segment(args, field);
+    }
+
+    /**
+     * Identifiant transmis tel quel, encodé comme un segment de chemin : la passerelle n'en juge pas
+     * la forme (une passerelle ancienne ne refuse pas une forme nouvelle), spec-writer répond
+     * NOT_FOUND. Restent refusés sur place l'identifiant vide, trop long, ou réduit à des points,
+     * qui sortiraient de la route.
+     */
+    static String segment(JsonNode args, String field) throws ToolError {
+        String value = args.path(field).asString("").strip();
+        if (value.isEmpty() || value.length() > MAX_ID || value.chars().allMatch(c -> c == '.')) {
+            throw new ToolError("NOT_FOUND : « " + field + " » doit être un identifiant rendu par un autre outil"
+                    + ("featureId".equals(field) ? " ou une clé Jira." : "."));
         }
-        return value;
+        return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20").replace(".", "%2E")
+                .replace("*", "%2A");
     }
 
     private static String query(JsonNode args) throws ToolError {
