@@ -405,7 +405,7 @@ la dernière synchronisation n'y figure pas encore.
 | `list_projects` | — | Projets (id, nom, clé Jira). |
 | `list_features` | `projectId`, `sprint` facultatif | Stories et tickets non repris : id, `source` (STORY ou TICKET), clé Jira, titre, statut, statut Jira, dernière version, `written`, sprint. Le sprint en cours d'abord ; `sprint=true` ne rend que lui. |
 | `get_feature` | `featureId` : id rendu par `list_features` **ou clé Jira** | Markdown ou texte du ticket (relu dans Jira pour un ticket non repris ; texte retouché pour une story sans version, avec `localChanges` vrai tant qu'il n'est pas envoyé dans Jira, 037), connaissance, clé et type du ticket, ticket parent, sprint en cours, tâches et avancement. 035 : `ticketChanged` et `jiraDiff` depuis la lecture précédente de la connexion ; la lecture est enregistrée. |
-| `next_task` | `featureId` | Prochaine tâche dans le périmètre du label, ou `NO_TASKS`, `NONE_LEFT`, `ALL_HELD`. 035 : `ticketChanged`, `jiraDiff`. |
+| `next_task` | `featureId` | Prochaine tâche dans le périmètre du label, ou `NO_TASKS`, `NONE_LEFT`, `ALL_HELD`. 035 : `ticketChanged`, `jiraDiff`. 038 : le résultat attendu (`outcome`) d'une tâche créée reprend la description de sa sous-tâche, qui fait foi. |
 | `start_task` / `complete_task` | `featureId`, `taskKey` (clé Jira de la sous-tâche) | Démarrage ou fin de la sous-tâche dans Jira, compte rendu en commentaire. 035 : refus `TICKET_CHANGED` (409, avec le diff) si le ticket a changé depuis la lecture de la connexion. |
 | `set_feature_status` | `featureId`, statut | Pour une feature sans tâches seulement (§ 5). |
 | `search_knowledge` | `projectId`, requête | Recherche dans la connaissance du projet. |
