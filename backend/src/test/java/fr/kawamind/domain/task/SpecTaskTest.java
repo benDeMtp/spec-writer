@@ -105,4 +105,32 @@ class SpecTaskTest {
         assertThat(started.read(TaskStatus.IN_PROGRESS, "En cours", NOW).holder()).isNotNull();
         assertThat(started.read(TaskStatus.MISSING, null, NOW).holder()).isNull();
     }
+
+    /** 038 (FR-001 à FR-004) : une fois la tâche créée, Jira fait foi pour le résultat attendu. */
+    @Test
+    void uneTacheCreeeSuitLaDescriptionDeSaSousTache() {
+        SpecTask created = proposed("Titre", "Ancienne formulation").created("FACT-124");
+        SpecTask followed = created.followingJira("  Le propriétaire valide la demande.  ");
+        assertThat(followed.outcome()).isEqualTo("Le propriétaire valide la demande.");
+        assertThat(followed.title()).isEqualTo("Titre");
+        assertThat(followed.jiraKey()).isEqualTo("FACT-124");
+
+        assertThat(followed.followingJira("Le propriétaire valide la demande.")).isSameAs(followed);
+        assertThat(created.followingJira(null)).isSameAs(created);
+        assertThat(created.followingJira("  \n ")).isSameAs(created);
+
+        SpecTask notCreated = proposed("Titre", "Ancienne formulation");
+        assertThat(notCreated.followingJira("Autre texte")).isSameAs(notCreated);
+    }
+
+    /** 038 (FR-002) : une description plus longue que le résultat attendu est coupée et le dit. */
+    @Test
+    void uneDescriptionTropLongueEstCoupee() {
+        SpecTask created = proposed("Titre", "Résultat").created("FACT-124");
+        String outcome = created.followingJira("a".repeat(299) + " fin de phrase").outcome();
+        assertThat(outcome).hasSizeLessThanOrEqualTo(SpecTask.MAX_OUTCOME).endsWith("…").startsWith("aaa");
+        SpecTask cut = created.followingJira("b".repeat(400));
+        assertThat(cut.followingJira("b".repeat(400))).isSameAs(cut);
+        assertThat(created.followingJira("c".repeat(300)).outcome()).isEqualTo("c".repeat(300));
+    }
 }

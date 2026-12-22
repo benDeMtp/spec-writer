@@ -129,7 +129,8 @@ final class Tools {
                         + "tâches sont finies), ALL_HELD, ou NO_TASKS : la feature n'a pas de tâches, travaillez sur la story "
                         + "elle-même avec set_feature_status (consigne dans message), sans créer de sous-tâche. "
                         + "La tâche porte son titre, son résultat attendu (outcome) et la description de la sous-tâche dans "
-                        + "Jira (description, en Markdown), relue à chaque appel : elle précise ce qu'il faut faire. "
+                        + "Jira (description, en Markdown), relue à chaque appel : elle précise ce qu'il faut faire et fait foi ; "
+                        + "le résultat attendu en reprend le début (300 caractères, « … » si coupé) dès qu'elle n'est pas vide. "
                         + "Elle porte aussi son type (issueType) et son ticket parent (parentKey) ; pour une sous-tâche, "
                         + "branch dit sur quelle branche travailler. Une tâche dont la sous-tâche ne porte pas le label Jira du "
                         + "projet (inScope faux) n'est jamais proposée. " + IMPORT_NOTICE + " " + CHANGE_NOTICE

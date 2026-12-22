@@ -1,7 +1,10 @@
 # spec-writer
 
 Outil local de rédaction de spécifications : front Angular 22, backend Quarkus 4 (Java 25), SQLite.
-La feature en cours est `specs/037-retouche-ticket/` (texte d'une story liée sans version retouché sans rédiger :
+La feature en cours est `specs/038-resultat-attendu-suit-jira/` (résultat attendu d'une tâche créée
+repris de la description de sa sous-tâche à chaque relecture, `SpecTask.followingJira` appliqué par
+`TaskSync.reread`, coupé à 300 caractères avec « … », description vide sans effet), après
+`specs/037-retouche-ticket/` (texte d'une story liée sans version retouché sans rédiger :
 `TicketTextEditing` (historique V46 `ticket_text_edit`, lien `LOCAL_AHEAD`), routes
 `/api/sessions/{id}/ticket-text` (GET, PUT, `push` par `PushTicketText`, `proposals/{pid}`) ; propositions
 de l'IA par l'opération `revise-ticket-text` (`ProposeTicketText`, port `TicketTextLlm`, magasin
