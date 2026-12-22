@@ -83,11 +83,23 @@ public class TurnEvents {
          * {@code unchanged} et sa raison.
          */
         record Done(MessageState state, boolean historyTruncated, long durationMs, UUID proposalId, boolean unchanged,
-                String reason) implements Event {
+                String reason, ProposalKind proposalKind) implements Event {
 
             public Done(MessageState state, boolean historyTruncated, long durationMs) {
                 this(state, historyTruncated, durationMs, null, false, null);
             }
+
+            /** Proposition d'une nouvelle version de la spécification (011). */
+            public Done(MessageState state, boolean historyTruncated, long durationMs, UUID proposalId,
+                    boolean unchanged, String reason) {
+                this(state, historyTruncated, durationMs, proposalId, unchanged, reason,
+                        proposalId == null ? null : ProposalKind.SPECIFICATION);
+            }
+        }
+
+        /** Ce que la proposition d'un tour modifie : la spécification, ou le texte du ticket (037). */
+        enum ProposalKind {
+            SPECIFICATION, TICKET_TEXT
         }
 
         record Error(String code, String userMessage) implements Event {

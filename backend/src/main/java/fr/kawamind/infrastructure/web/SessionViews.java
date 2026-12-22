@@ -51,12 +51,13 @@ final class SessionViews {
     record SessionSummary(UUID id, String name, String state, Instant updatedAt, Integer latestVersion,
             String jiraKey, boolean readable, String implementationStatus, PendingPoints pending, boolean written,
             String stage, String nextAction, Instant lastActivityAt, String nature,
-            fr.kawamind.domain.sprint.SprintRef sprint) {
+            fr.kawamind.domain.sprint.SprintRef sprint, boolean reviewable) {
 
         /** 031 (R7) : la story liée à un ticket d'un sprint actif porte ce sprint. */
         SessionSummary withSprint(fr.kawamind.domain.sprint.SprintRef active) {
             return new SessionSummary(id, name, state, updatedAt, latestVersion, jiraKey, readable,
-                    implementationStatus, pending, written, stage, nextAction, lastActivityAt, nature, active);
+                    implementationStatus, pending, written, stage, nextAction, lastActivityAt, nature, active,
+                    reviewable);
         }
     }
 
@@ -158,7 +159,7 @@ final class SessionViews {
         return new SessionSummary(s.id(), s.name(), s.state().name(), s.updatedAt(),
                 latestVersion == 0 ? null : latestVersion, ticket == null ? null : ticket.issueKey(), true, status.name(),
                 null, latestVersion > 0, p.stage().name(), p.nextAction().name(), s.updatedAt(), s.nature().name(),
-                null);
+                null, false);
     }
 
     /**
@@ -173,7 +174,9 @@ final class SessionViews {
         return new SessionSummary(s.id(), s.name(), s.state() == null ? null : s.state().name(), s.updatedAt(),
                 e.latestVersion() == 0 ? null : e.latestVersion(), ticket == null ? null : ticket.issueKey(), s.readable(),
                 s.implementationStatus().name(), pending, e.latestVersion() > 0, p.stage().name(), p.nextAction().name(),
-                e.lastActivityAt(), s.nature().name(), null);
+                e.lastActivityAt(), s.nature().name(), null,
+                // 037 (R6) : une version avec des points à traiter, ou le texte du ticket d'une story pas encore rédigée
+                s.readable() && (pending != null || e.latestVersion() == 0 && ticket != null));
     }
 
     static LinkedTicketView ticket(LinkedJiraTicket t) {

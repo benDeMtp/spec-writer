@@ -107,6 +107,11 @@ public enum ErrorCode {
     /** 035 (R6) : un agent doit relire la feature avant de continuer. */
     TICKET_CHANGED(409, "Le ticket a changé dans Jira depuis votre lecture : relisez la feature (get_feature) avant de "
             + "continuer.", ErrorAction.NONE),
+    /** 037 : texte du ticket changé depuis la proposition ou l'ouverture de l'éditeur. */
+    STALE_PROPOSAL(409, "Le texte du ticket a changé entre-temps : rechargez-le, puis refaites la modification.",
+            ErrorAction.NONE),
+    /** 037 : story non liée à un ticket, ou dont la spécification est déjà rédigée. */
+    TICKET_TEXT_UNAVAILABLE(409, "Cette story n'a pas de texte de ticket à retoucher.", ErrorAction.NONE),
 
     // Tâches d'une spécification (015)
     NO_LINKED_TICKET(409, "Envoyez d'abord la spécification vers Jira : les tâches deviennent des sous-tâches de sa "

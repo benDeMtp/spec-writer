@@ -17,7 +17,16 @@ import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { InterviewsApi } from '../../core/interviews/interviews.api';
-import { InterviewDetail, Outcome, PointInput, Stop, StopItem } from '../../core/interviews/interviews.model';
+import {
+  InterviewDetail,
+  Outcome,
+  PointInput,
+  Stop,
+  StopItem,
+  onTicketText,
+  revisionPage,
+} from '../../core/interviews/interviews.model';
+import { InterviewTicketTextComponent } from './interview-ticket-text.component';
 import { Language, Specification } from '../../core/sessions/sessions.model';
 import { SessionsApi } from '../../core/sessions/sessions.api';
 import { ConfirmData, ConfirmDialogComponent } from '../../shared/ui/confirm-dialog.component';
@@ -58,7 +67,13 @@ function isNote(item: StopItem): boolean {
 @Component({
   selector: 'sw-interview-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, InterviewDocumentComponent, PointCardComponent, PointEditorComponent],
+  imports: [
+    MatButtonModule,
+    InterviewDocumentComponent,
+    InterviewTicketTextComponent,
+    PointCardComponent,
+    PointEditorComponent,
+  ],
   template: `
     @if (detail(); as d) {
       <div class="seance" [style.zoom]="zoom()">
@@ -110,7 +125,9 @@ function isNote(item: StopItem): boolean {
 
         <div class="columns">
           <div class="paper" #paper>
-            @if (spec(); as s) {
+            @if (ticketText()) {
+              <sw-interview-ticket-text [stops]="stops()" />
+            } @else if (spec(); as s) {
               <sw-interview-document [spec]="s" [stops]="stops()" [slot]="slot" [language]="language()" />
             } @else if (specFailed()) {
               <p role="alert">La spécification n’a pas pu être chargée. Rechargez la page.</p>
@@ -392,6 +409,11 @@ export class InterviewPage {
 
   protected readonly currentSpec = computed(() => this.detail()?.specs[this.specIndex()] ?? null);
   protected readonly specName = computed(() => this.currentSpec()?.name ?? '');
+  /** 037 : la spécification affichée est le texte du ticket d'une story pas encore rédigée. */
+  protected readonly ticketText = computed(() => {
+    const spec = this.currentSpec();
+    return !!spec && onTicketText(spec);
+  });
   protected readonly stops = computed<Stop[]>(() => {
     const sid = this.currentSpec()?.sessionId;
     return this.detail()?.stops.filter((s) => s.sessionId === sid) ?? [];
@@ -447,6 +469,14 @@ export class InterviewPage {
     this.picked.set(null);
     this.note.set(null);
     this.specFailed.set(false);
+    if (onTicketText(view)) {
+      // 037 : les passages du texte du ticket viennent de la séance, aucune version à charger
+      this.spec.set(null);
+      if (announce) {
+        this.announcer.announce(`Spécification ${index + 1} sur ${d.specs.length} : ${view.name}`, 'polite');
+      }
+      return;
+    }
     const n = view.version ?? view.latestVersion;
     const cacheKey = `${view.sessionId}#${n}`;
     let spec = this.specs.get(cacheKey) ?? null;
@@ -754,7 +784,7 @@ export class InterviewPage {
     try {
       await this.api.finish(d.id);
       const started = await this.api.proposeRevision(d.id, spec.sessionId);
-      await this.router.navigate(['/sessions', spec.sessionId, 'versions', spec.latestVersion], {
+      await this.router.navigate(revisionPage(spec), {
         queryParams: { discussion: 1, tour: started.turnId },
       });
     } catch (e) {
@@ -796,7 +826,7 @@ export class InterviewPage {
       }
       this.announcer.announce('Rien n’a été noté : la relecture n’est pas gardée.', 'polite');
       const spec = this.currentSpec() ?? d.specs[0];
-      await this.router.navigate(['/sessions', spec.sessionId, 'versions', spec.latestVersion]);
+      await this.router.navigate(revisionPage(spec));
     } catch {
       this.announcer.announce('La séance n’a pas pu être terminée. Réessayez.', 'assertive');
     }

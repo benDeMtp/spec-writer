@@ -1,0 +1,12 @@
+{
+  "operation": "revise-ticket-text",
+  "userContains": [
+    "E2E-RETOUCHE",
+    "paiement par virement"
+  ],
+  "response": {
+    "changed": true,
+    "text": "## Besoin\n\nLes clients paient leur panier en ligne par carte bancaire ou par virement immédiat. E2E-RETOUCHE",
+    "summary": "Ajoute le paiement par virement immédiat."
+  }
+}

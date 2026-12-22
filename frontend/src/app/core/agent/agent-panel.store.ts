@@ -97,6 +97,8 @@ export class AgentPanelStore {
   readonly question = signal<string | null>(null);
   /** Nouvelle version proposée par la conversation de la story, relue à côté du document (R8). */
   readonly proposal = signal<Proposal | null>(null);
+  /** 037 : retouche du texte du ticket proposée par la discussion, relue sur la fiche de la story. */
+  readonly ticketProposal = signal<{ sessionId: string; id: string } | null>(null);
   /** Écran de version qui accueille la discussion ; nul ailleurs, ou sur une story implémentée. */
   readonly host = signal<DiscussionHost | null>(null);
   /** L'agent rédige une nouvelle version : le panneau reste ouvert. */

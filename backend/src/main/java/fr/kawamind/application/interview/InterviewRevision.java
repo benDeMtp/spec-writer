@@ -27,6 +27,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import fr.kawamind.domain.interview.TicketPassages;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -78,7 +79,8 @@ public class InterviewRevision {
     public Optional<String> unavailable(Interview interview, UUID sessionId, List<InterviewPoint> points,
             Integer appliedVersion) {
         if (appliedVersion != null) {
-            return Optional.of("Version " + appliedVersion + " appliquée.");
+            return Optional.of(appliedVersion == 0 ? "Révision appliquée au texte du ticket."
+                    : "Version " + appliedVersion + " appliquée.");
         }
         if (interview.state() != Interview.State.FINISHED) {
             return Optional.of("La révision se propose une fois la séance terminée.");
@@ -114,7 +116,16 @@ public class InterviewRevision {
         List<InterviewPoint> decided = decided(points, sessionId);
         DiscussSpecification.View discussion = discussions.open(sessionId);
         UUID cid = discussion.conversationId();
-        if (!tagged(cid, interviewId)) {
+        if (!tagged(cid, interviewId) && spec.onTicketText()) {
+            // 037 : les décisions portent sur les passages du texte du ticket relu
+            Language language = sessions.find(sessionId).map(s -> s.language()).orElse(Language.FR);
+            String text = message(interview, decided, TicketPassages.of(spec.ticketText()), language);
+            ConversationMessage m = new ConversationMessage(ids.next(), cid, conversations.messages(cid).size() + 1,
+                    MessageRole.USER, text, MessageState.COMPLETE, false, clock.now(), null);
+            conversations.saveMessage(m);
+            interviews.tagMessage(m.id(), interviewId);
+            conversations.find(cid).ifPresent(c -> conversations.save(c.touched(clock.now())));
+        } else if (!tagged(cid, interviewId)) {
             Language language = sessions.find(sessionId).map(s -> s.language()).orElse(Language.FR);
             SpecificationVersion read = versions.find(sessionId,
                     spec.version() == null ? discussion.version() : spec.version()).orElse(null);
@@ -186,6 +197,51 @@ public class InterviewRevision {
         }
         String text = out.toString();
         return text.length() > ConversationMessage.MAX_AGENT ? text.substring(0, ConversationMessage.MAX_AGENT) : text;
+    }
+
+    /** 037 : message de séance sur le texte d'un ticket, les points cités par leur passage. */
+    static String message(Interview interview, List<InterviewPoint> points, List<TicketPassages.Passage> passages,
+            Language language) {
+        boolean en = language == Language.EN;
+        Instant at = interview.startedAt() == null ? interview.createdAt() : interview.startedAt();
+        var date = at.atZone(ZoneId.systemDefault()).toLocalDate();
+        StringBuilder out = new StringBuilder(en ? "Session of " + date : "Séance du " + FR.format(date));
+        if (!interview.participants().isEmpty()) {
+            out.append(en ? " with " : " avec ").append(String.join(", ", interview.participants()));
+        }
+        out.append(out.charAt(out.length() - 1) == '.' ? "" : ".")
+                .append(en ? " Changes to make to the ticket text:" : " Changements à apporter au texte du ticket :");
+        List<InterviewPoint> deferred = new ArrayList<>();
+        for (InterviewPoint p : points) {
+            if (p.outcome() == InterviewPoint.Outcome.DEFERRED) {
+                deferred.add(p);
+                continue;
+            }
+            out.append("\n- ").append(passageHead(p, passages, language)).append(" — ")
+                    .append(outcome(p.outcome(), en));
+            if (!p.text().isEmpty()) {
+                out.append(en ? ": " : " : ").append(p.text());
+            }
+        }
+        if (!deferred.isEmpty()) {
+            out.append(en ? "\nDeferred questions (keep the text unchanged on these points):"
+                    : "\nQuestions reportées (ne pas changer le texte sur ces points) :");
+            for (InterviewPoint p : deferred) {
+                out.append("\n- ").append(passageHead(p, passages, language)).append(" — ").append(p.text());
+                if (p.owner() != null) {
+                    out.append(" (").append(p.owner()).append(')');
+                }
+            }
+        }
+        String text = out.toString();
+        return text.length() > ConversationMessage.MAX_AGENT ? text.substring(0, ConversationMessage.MAX_AGENT) : text;
+    }
+
+    private static String passageHead(InterviewPoint p, List<TicketPassages.Passage> passages, Language language) {
+        String label = p.anchor() == null ? ""
+                : TicketPassages.find(passages, p.anchor().element()).map(x -> x.label(language)).orElse("");
+        String cited = InterviewPoint.cited(label, p.quote(), language);
+        return cited.isEmpty() ? (language == Language.EN ? "General" : "Général") : cited;
     }
 
     private static String head(InterviewPoint p, SpecificationContent latest, Language language) {

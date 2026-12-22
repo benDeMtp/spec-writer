@@ -66,8 +66,9 @@ public class InterviewResource {
     public record StopView(UUID sessionId, AnchorView anchor, String kind, String label, String text, List<ItemView> items) {
     }
 
+    /** {@code ticketText} (037) : texte du ticket relu (instantané, ou texte courant avant le démarrage) ; nul pour une version. */
     public record SpecView(UUID sessionId, String name, int rank, Integer version, int latestVersion, List<String> excluded,
-            Integer appliedVersion, boolean revisionAvailable, String revisionUnavailableReason) {
+            Integer appliedVersion, boolean revisionAvailable, String revisionUnavailableReason, String ticketText) {
     }
 
     public record CursorView(UUID sessionId, AnchorView anchor) {

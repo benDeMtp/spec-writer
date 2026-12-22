@@ -37,6 +37,13 @@ import fr.kawamind.application.jira.CreateJiraTicket;
 import fr.kawamind.application.jira.GetJiraIssue;
 import fr.kawamind.application.jira.ImportJiraIssue;
 import fr.kawamind.application.jira.RefreshImportedText;
+import fr.kawamind.application.jira.TicketTextEditing;
+import fr.kawamind.application.conversation.ProposeTicketText;
+import fr.kawamind.application.specification.AcceptTicketText;
+import fr.kawamind.application.specification.TicketTextProposals;
+import fr.kawamind.domain.port.TicketTextLlm;
+import fr.kawamind.application.jira.PushTicketText;
+import fr.kawamind.domain.port.TicketTextEdits;
 import fr.kawamind.application.feature.ChooseStoryFeature;
 import fr.kawamind.application.feature.StoryFeatureKnowledge;
 import fr.kawamind.application.feature.FeatureViews;
@@ -464,10 +471,30 @@ public class UseCaseProducer {
             ConversationRepository conversations, DiscussSpecification discussions, @Drafting SessionKnowledge knowledge,
             ConversationLlm llm, ModelCapacities capacities, ConsentPolicy consent, OperationRegistry operations,
             TurnEvents events, ProposalStore proposals, ClockPort clock, IdGenerator ids, PerimeterRepository perimeters,
-            InterviewRepository interviews) {
+            InterviewRepository interviews, ProposeTicketText ticketText) {
         return new ProposeRevision(sessions, versions, conversations, discussions, knowledge, llm, capacities, consent,
                 operations, events, proposals, clock, ids, task -> Thread.ofVirtual().name("proposition").start(task),
-                perimeters, interviews);
+                perimeters, interviews).withTicketText(ticketText);
+    }
+
+    /** Texte du ticket retouché par l'IA (037, US1). */
+    @Produces
+    @ApplicationScoped
+    TicketTextProposals ticketTextProposals(TextDiff diff, IdGenerator ids, ClockPort clock) {
+        return new TicketTextProposals(diff, ids, clock);
+    }
+
+    @Produces
+    @ApplicationScoped
+    ProposeTicketText proposeTicketText(TicketTextEditing editing, TicketTextLlm llm, TicketTextProposals proposals) {
+        return new ProposeTicketText(editing, llm, proposals);
+    }
+
+    @Produces
+    @ApplicationScoped
+    AcceptTicketText acceptTicketText(TicketTextEditing editing, TicketTextProposals proposals,
+            InterviewRepository interviews) {
+        return new AcceptTicketText(editing, proposals).withInterviews(interviews);
     }
 
     /** Discussions des spécifications (011). */
@@ -793,8 +820,8 @@ public class UseCaseProducer {
     @Produces
     @ApplicationScoped
     RunInterview runInterview(InterviewRepository interviews, SessionRepository sessions, SpecificationRepository versions,
-            OperationRegistry operations, ClockPort clock, IdGenerator ids) {
-        return new RunInterview(interviews, sessions, versions, operations, clock, ids);
+            OperationRegistry operations, ClockPort clock, IdGenerator ids, TicketTextEditing ticketText) {
+        return new RunInterview(interviews, sessions, versions, operations, clock, ids).withTicketText(ticketText);
     }
 
     /** « À reporter » vers les sources de vérité (021, US6). */
@@ -811,8 +838,9 @@ public class UseCaseProducer {
     @ApplicationScoped
     PrepareInterview prepareInterview(InterviewRepository interviews, SessionRepository sessions,
             SpecificationRepository versions, OperationRegistry operations, RunInterview run, ClockPort clock,
-            IdGenerator ids) {
-        return new PrepareInterview(interviews, sessions, versions, operations, run, clock, ids);
+            IdGenerator ids, TicketTextEditing ticketText) {
+        return new PrepareInterview(interviews, sessions, versions, operations, run, clock, ids)
+                .withTicketText(ticketText);
     }
 
     /** Révision d'une spécification d'après la séance (021, US3) : la rédaction de la 011. */
@@ -1049,6 +1077,22 @@ public class UseCaseProducer {
             KnowledgeIndex index, ClockPort clock, TicketReferences references) {
         return new RefreshImportedText(tracker, jira, markup, sessions, versions, tickets, index, clock)
                 .withReferences(references);
+    }
+
+    @Produces
+    @ApplicationScoped
+    TicketTextEditing ticketTextEditing(SessionRepository sessions, SpecificationRepository versions,
+            LinkedTicketRepository tickets, TicketTextEdits edits, ClockPort clock, IdGenerator ids) {
+        return new TicketTextEditing(sessions, versions, tickets, edits, clock, ids);
+    }
+
+    @Produces
+    @ApplicationScoped
+    PushTicketText pushTicketText(IssueTracker tracker, JiraAccess jira, WikiMarkup markup,
+            LinkedTicketRepository tickets, TicketTextEditing editing, ClockPort clock, TicketReferences references,
+            TextDiff diff) {
+        return new PushTicketText(tracker, jira, markup, tickets, editing, clock).withReferences(references)
+                .withDiff(diff);
     }
 
     @Produces

@@ -42,6 +42,10 @@ function story(over: Partial<SessionDetail> = {}): SessionDetail {
   } as SessionDetail;
 }
 
+function ticketText(text: string) {
+  return { text, hash: 'h0', syncState: 'IN_SYNC', editable: true, edits: [] };
+}
+
 async function settle(fixture: ComponentFixture<unknown>): Promise<void> {
   for (let i = 0; i < 3; i++) {
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -67,6 +71,11 @@ describe('QuestionnairePage : story non rédigée (026)', () => {
     fixture.detectChanges();
     ctrl.expectOne('/api/sessions/s1').flush(detail);
     await settle(fixture);
+    if (detail.linkedTicket && detail.written === false) {
+      // 037 : le texte du ticket est lu par son composant
+      ctrl.expectOne({ method: 'GET', url: '/api/sessions/s1/ticket-text' }).flush(ticketText(detail.ticketText ?? ''));
+      await settle(fixture);
+    }
   }
 
   beforeEach(() => {
@@ -140,6 +149,8 @@ describe('QuestionnairePage : story non rédigée (026)', () => {
       .expectOne({ method: 'POST', url: '/api/sessions/s1/ticket-text' })
       .flush(story({ ticketText: 'Nouveau texte', ticketChanged: false }));
     await settle(fixture);
+    ctrl.expectOne({ method: 'GET', url: '/api/sessions/s1/ticket-text' }).flush(ticketText('Nouveau texte'));
+    await settle(fixture);
     ctrl.expectOne({ method: 'GET', url: '/api/sessions/s1/ticket-change' }).flush({
       issueKey: 'AUR-7', pending: false, changedAt: null, referenceKnown: true, diff: null, jiraText: null,
       localAhead: false,
@@ -166,7 +177,7 @@ describe('QuestionnairePage : story non rédigée (026)', () => {
     ctrl.expectOne({ method: 'GET', url: '/api/sessions/s1' }).flush(story());
     await settle(fixture);
     expect(el.querySelector('#ticket-change-title')).toBeNull();
-    ctrl.expectNone('/api/sessions/s1/ticket-text');
+    ctrl.expectNone({ method: 'POST', url: '/api/sessions/s1/ticket-text' });
   });
 
   it('035 : rédiger sur un ticket modifié demande confirmation', async () => {
@@ -195,6 +206,35 @@ describe('QuestionnairePage : story non rédigée (026)', () => {
     expect(openStory).toHaveBeenCalledWith('s1');
     // la story affichée est le contexte de l'agent
     expect(TestBed.inject(AgentContext).ref()).toEqual({ kind: 'STORY', sessionId: 's1' });
+  });
+
+  it('037 : la story accueille la discussion, dont la retouche proposée se relit sur la fiche', async () => {
+    await open(story());
+    const agent = TestBed.inject(AgentPanelStore);
+    expect(agent.host()).toEqual(
+      expect.objectContaining({ sessionId: 's1', displayedVersion: 0, reviewing: false }),
+    );
+    agent.ticketProposal.set({ sessionId: 's1', id: 'p1' });
+    await settle(fixture);
+    expect(agent.ticketProposal()).toBeNull();
+    ctrl.expectOne('/api/sessions/s1/ticket-text/proposals/p1').flush({
+      id: 'p1',
+      text: 'Texte retouché',
+      unifiedDiff: '--- a\n+++ b',
+      summary: 'Ajout',
+      stale: false,
+      origin: 'DISCUSSION',
+    });
+    await settle(fixture);
+    expect(el.querySelector('[aria-label="Proposition de l’IA"]')).not.toBeNull();
+    expect(agent.host()?.reviewing).toBe(true);
+    fixture.destroy();
+    expect(agent.host()).toBeNull();
+  });
+
+  it('037 : une story implémentée n’accueille pas de retouche par la discussion', async () => {
+    await open(story({ implementation: { status: 'IMPLEMENTED', implementedAt: 'x', evolvedFromSessionId: null } }));
+    expect(TestBed.inject(AgentPanelStore).host()).toBeNull();
   });
 
   it('une story déjà rédigée garde la page du questionnaire', async () => {

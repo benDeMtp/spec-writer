@@ -3,7 +3,15 @@
 export type InterviewState = 'PREPARED' | 'IN_PROGRESS' | 'FINISHED';
 export type PointOrigin = 'ASSUMPTION' | 'SOURCE_DEVIATION' | 'OPEN_QUESTION' | 'REMARK' | 'QUESTION';
 export type Outcome = 'CONFIRMED' | 'CHANGE' | 'REMOVE' | 'DEFERRED';
-export type StopKind = 'SUMMARY' | 'USE_CASE' | 'STEP' | 'ALTERNATIVE' | 'SCENARIO' | 'REQUIREMENT' | 'UNANCHORED';
+export type StopKind =
+  | 'SUMMARY'
+  | 'USE_CASE'
+  | 'STEP'
+  | 'ALTERNATIVE'
+  | 'SCENARIO'
+  | 'REQUIREMENT'
+  | 'PASSAGE'
+  | 'UNANCHORED';
 
 export interface Anchor {
   element: string;
@@ -81,6 +89,20 @@ export interface InterviewSpecView {
   appliedVersion: number | null;
   revisionAvailable: boolean;
   revisionUnavailableReason: string | null;
+  /** 037 : texte du ticket relu (story pas encore rédigée) ; sa version est 0 une fois démarrée. */
+  ticketText?: string | null;
+}
+
+/** 037 : la séance relit le texte du ticket de cette story, pas une version. */
+export function onTicketText(spec: InterviewSpecView): boolean {
+  return spec.ticketText !== null && spec.ticketText !== undefined;
+}
+
+/** Page où relire la révision d'une séance : la version, ou la fiche d'une story pas encore rédigée. */
+export function revisionPage(spec: InterviewSpecView): unknown[] {
+  return onTicketText(spec)
+    ? ['/sessions', spec.sessionId]
+    : ['/sessions', spec.sessionId, 'versions', spec.appliedVersion || spec.latestVersion];
 }
 
 export interface InterviewDetail {

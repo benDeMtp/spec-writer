@@ -438,6 +438,22 @@ public final class UserMessages {
                 + perimeter(r.perimeter()) + "<correction>" + data(r.correction()) + "</correction>";
     }
 
+    /** 037 : texte du ticket, discussion et décisions de séance, tous en données. */
+    static String reviseTicketText(fr.kawamind.domain.port.TicketTextLlm.Request r) {
+        StringBuilder discussion = new StringBuilder("<discussion>\n");
+        if (r.memory() != null && !r.memory().isBlank()) {
+            discussion.append(block("memoire", r.memory())).append('\n');
+        }
+        for (ConversationLlm.DiscussionLine line : r.discussion()) {
+            discussion.append("<message auteur=\"").append(line.role() == MessageRole.USER ? "utilisateur" : "agent")
+                    .append("\">\n").append(data(line.text())).append("\n</message>\n");
+        }
+        String decisions = r.decisions() == null || r.decisions().isBlank() ? ""
+                : "\n" + block("decisions-seance", r.decisions());
+        return language(r.language()) + "\n" + block("titre", r.title()) + "\n" + block("texte-ticket", r.text())
+                + "\n" + discussion.append("</discussion>") + decisions;
+    }
+
     /** 013 : modules du périmètre analysé, avec leur qualification ; vide sans analyse. */
     private static String perimeter(PerimeterSnapshot p) {
         if (p == null || p.modules().isEmpty()) {

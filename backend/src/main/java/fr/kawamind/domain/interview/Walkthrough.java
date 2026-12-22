@@ -35,12 +35,27 @@ public record Walkthrough(List<Stop> stops) {
         ALTERNATIVE,
         SCENARIO,
         REQUIREMENT,
+        /** 037 : passage du texte d'un ticket. */
+        PASSAGE,
         UNANCHORED
     }
 
-    /** Une spécification de la séance : sa version relue, ses exclusions, ses points notés. */
+    /**
+     * Une spécification de la séance : sa version relue, ses exclusions, ses points notés ; ou le texte
+     * d'un ticket relu par passages (037, {@code content} nul).
+     */
     public record SpecInput(UUID sessionId, SpecificationContent content, Set<String> excluded,
-            List<InterviewPoint> points) {
+            List<InterviewPoint> points, List<TicketPassages.Passage> passages) {
+
+        public SpecInput(UUID sessionId, SpecificationContent content, Set<String> excluded,
+                List<InterviewPoint> points) {
+            this(sessionId, content, excluded, points, null);
+        }
+
+        public static SpecInput ofTicket(UUID sessionId, List<TicketPassages.Passage> passages,
+                List<InterviewPoint> points) {
+            return new SpecInput(sessionId, null, Set.of(), points, List.copyOf(passages));
+        }
     }
 
     /** Un arrêt : l'élément, son texte, et ses points. */
@@ -99,7 +114,35 @@ public record Walkthrough(List<Stop> stops) {
         return new Counts(handled, notes, pending);
     }
 
+    /** 037 : un arrêt par passage ; un point d'un passage inconnu reste non rattaché. */
+    private static List<Stop> passageStops(SpecInput spec, Language language) {
+        Map<String, List<Item>> byPassage = new HashMap<>();
+        List<Item> unanchored = new ArrayList<>();
+        for (InterviewPoint p : spec.points()) {
+            Item item = new Item(p.origin(), null, null, p);
+            String key = p.anchor() == null ? null : p.anchor().element();
+            if (key != null && TicketPassages.find(spec.passages(), key).isPresent()) {
+                byPassage.computeIfAbsent(key, k -> new ArrayList<>()).add(item);
+            } else {
+                unanchored.add(item);
+            }
+        }
+        List<Stop> stops = new ArrayList<>();
+        for (TicketPassages.Passage p : spec.passages()) {
+            stops.add(new Stop(spec.sessionId(), new Anchor(p.key(), null, false), Kind.PASSAGE, p.label(language),
+                    p.text(), List.copyOf(byPassage.getOrDefault(p.key(), List.of()))));
+        }
+        if (!unanchored.isEmpty()) {
+            stops.add(new Stop(spec.sessionId(), new Anchor(UNANCHORED, null, false), Kind.UNANCHORED,
+                    language == Language.EN ? "Not attached" : "Non rattachés", "", List.copyOf(unanchored)));
+        }
+        return stops;
+    }
+
     private static List<Stop> stops(SpecInput spec, Language language) {
+        if (spec.passages() != null) {
+            return passageStops(spec, language);
+        }
         SpecificationContent c = spec.content();
         // points de la spécification et points de séance, par clé d'élément
         Map<String, List<Item>> byElement = new HashMap<>();

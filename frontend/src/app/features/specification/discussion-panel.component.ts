@@ -71,11 +71,16 @@ import { AgentContextLineComponent } from '../agent/agent-context-line.component
       </header>
       @if (proposing()) {
         <p id="drafting-hint" class="hint">
-          L’agent rédige une nouvelle version : le panneau pourra se fermer quand elle sera prête.
+          {{ onTicket() ? 'L’agent retouche le texte du ticket' : 'L’agent rédige une nouvelle version' }} : le
+          panneau pourra se fermer quand elle sera prête.
         </p>
       }
       @if (view(); as d) {
-        @if (embedded()) {
+        @if (onTicket()) {
+          @if (!embedded()) {
+            <p class="context">Contexte : texte du ticket de {{ d.specificationName }}</p>
+          }
+        } @else if (embedded()) {
           @if (displayedVersion() !== d.version) {
             <p class="older" role="note">
               Vos questions portent sur la version {{ displayedVersion() }} affichée. Une nouvelle version
@@ -132,6 +137,7 @@ import { AgentContextLineComponent } from '../agent/agent-context-line.component
           @if (candidates(); as found) {
             <sw-change-picker
               [candidates]="found"
+              [action]="onTicket() ? 'Rédiger la retouche' : 'Rédiger la version'"
               (confirmed)="propose($event)"
               (cancelled)="cancelPick()"
             />
@@ -144,7 +150,7 @@ import { AgentContextLineComponent } from '../agent/agent-context-line.component
           @if (proposing()) {
             <details class="thinking live">
               <summary>
-                <span class="activity">L’agent rédige une nouvelle version</span>
+                <span class="activity">{{ activity() }}</span>
                 <sw-elapsed [since]="proposingSince()" />
               </summary>
               <div class="reasoning">
@@ -177,7 +183,7 @@ import { AgentContextLineComponent } from '../agent/agent-context-line.component
           [attr.aria-expanded]="candidates() !== null"
           (click)="pick()"
         >
-          Proposer une nouvelle version
+          {{ onTicket() ? 'Proposer une retouche du texte' : 'Proposer une nouvelle version' }}
         </button>
       </sw-conversation-thread>
     </section>
@@ -266,6 +272,8 @@ export class DiscussionPanelComponent implements OnInit, OnDestroy {
   readonly closed = output<void>();
   /** Nouvelle version proposée d'après la discussion, à relire à côté du document. */
   readonly proposed = output<Proposal>();
+  /** 037 : retouche du texte du ticket proposée (story pas encore rédigée), relue sur la fiche. */
+  readonly ticketProposed = output<string>();
   /** Rédaction en cours : la page ne ferme pas le panneau et prévient avant de quitter. */
   readonly drafting = output<boolean>();
   /** Rédaction lancée ailleurs, par la révision d'une séance (021) : le panneau la suit à l'ouverture. */
@@ -312,6 +320,15 @@ export class DiscussionPanelComponent implements OnInit, OnDestroy {
   /** Une proposition attend sa relecture : la page la signale par `reviewing`. */
   readonly reviewing = input(false);
 
+  /** 037 : story pas encore rédigée, la discussion retouche le texte de son ticket. */
+  protected onTicket(): boolean {
+    return this.displayedVersion() === 0;
+  }
+
+  protected activity(): string {
+    return this.onTicket() ? 'L’agent retouche le texte du ticket' : 'L’agent rédige une nouvelle version';
+  }
+
   protected running(): boolean {
     return this.messages().some((m) => m.state === 'RUNNING');
   }
@@ -330,7 +347,9 @@ export class DiscussionPanelComponent implements OnInit, OnDestroy {
   /** Pourquoi « Proposer une nouvelle version » est indisponible ; vide sinon. */
   protected proposeHint(): string {
     if (this.reviewing()) {
-      return 'Une proposition attend votre relecture à côté du document.';
+      return this.onTicket()
+        ? 'Une proposition attend votre relecture sur la fiche de la story.'
+        : 'Une proposition attend votre relecture à côté du document.';
     }
     if (this.running()) {
       return 'Disponible quand l’agent aura fini de répondre.';
@@ -426,7 +445,7 @@ export class DiscussionPanelComponent implements OnInit, OnDestroy {
     this.proposingSince.set(Date.now());
     this.proposing.set(true);
     this.drafting.emit(true);
-    this.thread().say('L’agent rédige une nouvelle version de la spécification.');
+    this.thread().say(`${this.activity()}.`);
     try {
       const { turnId, message } = await this.api.propose(view.conversationId, changes);
       if (message) {
@@ -471,7 +490,10 @@ export class DiscussionPanelComponent implements OnInit, OnDestroy {
         return;
       case 'done':
         this.endProposal();
-        if (event.proposalId) {
+        if (event.proposalId && event.proposalKind === 'TICKET_TEXT') {
+          this.ticketProposed.emit(event.proposalId);
+          this.thread().say('Retouche du texte du ticket proposée : relisez les différences.');
+        } else if (event.proposalId) {
           try {
             this.proposed.emit(await this.api.proposal(this.sessionId(), event.proposalId));
             this.thread().say('Nouvelle version proposée : relisez les différences.');
@@ -487,7 +509,9 @@ export class DiscussionPanelComponent implements OnInit, OnDestroy {
         this.endProposal();
         this.internal.set(event.code === 'INTERNAL_ERROR');
         this.useCaseRequired.set(event.code === 'USE_CASE_REQUIRED');
-        this.problem.set(`La nouvelle version n’a pas pu être rédigée. ${event.userMessage}`);
+        this.problem.set(
+          `${this.onTicket() ? 'La retouche du texte n’a pas pu être rédigée.' : 'La nouvelle version n’a pas pu être rédigée.'} ${event.userMessage}`,
+        );
         this.retryable.set(true);
         this.thread().say(this.problem());
         return;

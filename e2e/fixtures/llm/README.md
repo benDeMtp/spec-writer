@@ -123,3 +123,13 @@ que les données de démonstration des tests.
 
 L'opération `merge-conflict` et sa fixture `08-jira-merge.json` sont supprimées : le conflit à
 l'envoi montre le diff Jira, et l'utilisateur écrase, reprend la version Jira ou intègre lui-même.
+
+## Fixtures de la 037
+
+- `37a-retouche-answer.json` : réponse de l'agent dans la discussion d'un ticket marqué `E2E-RETOUCHE`.
+- `37b-list-changes-retouche.json` : changement relevé dans cette discussion (« paiement par virement »).
+- `89-revise-ticket-text-seance.json` : révision du texte après une séance dont la remarque porte
+  `E2E-SEANCE` sur « Passage 2 — Règles » ; avant `90`, que la discussion antérieure ferait sinon gagner.
+- `90-revise-ticket-text.json` : `revise-ticket-text` sur un ticket marqué `E2E-RETOUCHE`, quand la
+  discussion demande le « paiement par virement » : texte entier retouché (`us37-retouche-ticket.spec.ts`).
+- `91-revise-ticket-text-unchanged.json` : même ticket, toute autre discussion : rien à changer.

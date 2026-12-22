@@ -5,7 +5,9 @@ import fr.kawamind.domain.error.DomainException;
 import fr.kawamind.domain.error.ErrorCode;
 import fr.kawamind.domain.interview.Interview;
 import fr.kawamind.domain.interview.InterviewPoint;
+import fr.kawamind.application.jira.TicketTextEditing;
 import fr.kawamind.domain.interview.InterviewReport;
+import fr.kawamind.domain.interview.TicketPassages;
 import fr.kawamind.domain.interview.InterviewSpec;
 import fr.kawamind.domain.interview.Walkthrough;
 import fr.kawamind.domain.port.ClockPort;
@@ -48,8 +50,25 @@ public class RunInterview {
         }
     }
 
-    /** Une spécification de la séance : sa session, sa version relue, sa dernière version. */
-    public record Spec(InterviewSpec spec, Session session, SpecificationVersion read, int latestVersion) {
+    /**
+     * Une spécification de la séance : sa session, sa version relue, sa dernière version ; ou le texte
+     * du ticket relu (037, {@code read} nul, {@code ticketText} : instantané, ou texte courant avant
+     * le démarrage).
+     */
+    public record Spec(InterviewSpec spec, Session session, SpecificationVersion read, int latestVersion,
+            String ticketText) {
+
+        public Spec(InterviewSpec spec, Session session, SpecificationVersion read, int latestVersion) {
+            this(spec, session, read, latestVersion, null);
+        }
+
+        public boolean onTicketText() {
+            return read == null;
+        }
+
+        public List<TicketPassages.Passage> passages() {
+            return TicketPassages.of(ticketText);
+        }
     }
 
     /** La séance, ses spécifications, son parcours et ses points. */
@@ -62,6 +81,8 @@ public class RunInterview {
     private final OperationRegistry operations;
     private final ClockPort clock;
     private final IdGenerator ids;
+    /** Texte du ticket d'une story pas encore rédigée (037) ; nul : seule une version se relit. */
+    private TicketTextEditing ticketText;
 
     public RunInterview(InterviewRepository interviews, SessionRepository sessions, SpecificationRepository versions,
             OperationRegistry operations, ClockPort clock, IdGenerator ids) {
@@ -71,6 +92,26 @@ public class RunInterview {
         this.operations = operations;
         this.clock = clock;
         this.ids = ids;
+    }
+
+    public RunInterview withTicketText(TicketTextEditing ticketText) {
+        this.ticketText = ticketText;
+        return this;
+    }
+
+    /** Texte du ticket d'une story liée pas encore rédigée ; vide sinon. */
+    Optional<String> currentTicketText(UUID sessionId) {
+        if (ticketText == null || versions.lastNumber(sessionId) > 0) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(ticketText.current(sessionId).text());
+        } catch (DomainException e) {
+            if (e.code() == ErrorCode.TICKET_TEXT_UNAVAILABLE) {
+                return Optional.empty();
+            }
+            throw e;
+        }
     }
 
     /**
@@ -86,12 +127,14 @@ public class RunInterview {
             throw new DomainException(ErrorCode.INTERVIEW_BUSY);
         }
         int latest = versions.lastNumber(sessionId);
-        if (latest < 1) {
+        Optional<String> text = latest < 1 ? currentTicketText(sessionId) : Optional.empty();
+        if (latest < 1 && text.isEmpty()) {
             throw new DomainException(ErrorCode.NOT_FOUND, "Cette spécification n'a pas encore de version à relire.");
         }
         List<String> names = participants == null || participants.isEmpty() ? previousParticipants(sessionId) : participants;
         Interview interview = Interview.startNow(ids.next(), session.projectId(), names, clock.now());
-        interviews.save(interview, List.of(new InterviewSpec(interview.id(), sessionId, 1, latest, Set.of(), null)));
+        InterviewSpec spec = new InterviewSpec(interview.id(), sessionId, 1, latest, Set.of(), null);
+        interviews.save(interview, List.of(text.map(spec::withTicketText).orElse(spec)));
         return view(interview.id());
     }
 
@@ -108,6 +151,17 @@ public class RunInterview {
         Language language = null;
         for (InterviewSpec spec : interviews.specs(interviewId)) {
             Optional<Session> session = sessions.find(spec.sessionId());
+            List<InterviewPoint> own = points.stream().filter(p -> p.sessionId().equals(spec.sessionId())).toList();
+            Optional<String> ticket = spec.onTicketText() ? Optional.ofNullable(spec.ticketText())
+                    : spec.version() == null ? currentTicketText(spec.sessionId()) : Optional.empty();
+            if (session.isPresent() && ticket.isPresent()) {
+                // 037 : le texte du ticket, relu par passages
+                language = language == null ? session.get().language() : language;
+                Spec s = new Spec(spec, session.get(), null, 0, ticket.get());
+                specs.add(s);
+                inputs.add(Walkthrough.SpecInput.ofTicket(spec.sessionId(), s.passages(), own));
+                continue;
+            }
             int latest = versions.lastNumber(spec.sessionId());
             int number = spec.version() == null ? latest : spec.version();
             Optional<SpecificationVersion> read = versions.find(spec.sessionId(), number);
@@ -138,6 +192,10 @@ public class RunInterview {
         Interview interview = interview(interviewId);
         interview.requireInProgress();
         InterviewSpec spec = spec(interviewId, input.sessionId());
+        if (spec.onTicketText()) {
+            requirePassage(spec, input);
+            return save(interviewId, pointId, input);
+        }
         SpecificationContent content = read(spec).content();
         if (input.anchor() != null && !input.anchor().resolves(content)) {
             throw new DomainException(ErrorCode.VALIDATION_FAILED, "Cet élément n'existe pas dans la version relue.");
@@ -145,6 +203,22 @@ public class RunInterview {
         if (input.origin() != null && input.origin().fromSpecification() && !codes(content).contains(input.originCode())) {
             throw new DomainException(ErrorCode.VALIDATION_FAILED, "Ce point n'existe pas dans la version relue.");
         }
+        return save(interviewId, pointId, input);
+    }
+
+    /** 037 : sur le texte d'un ticket, remarques et questions rattachées à un passage de l'instantané. */
+    private static void requirePassage(InterviewSpec spec, PointInput input) {
+        if (input.origin() != null && input.origin().fromSpecification()) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED,
+                    "Le texte d'un ticket n'a ni hypothèses ni points ouverts : notez une remarque ou une question.");
+        }
+        if (input.anchor() != null && TicketPassages.find(TicketPassages.of(spec.ticketText()),
+                input.anchor().element()).isEmpty()) {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, "Ce passage n'existe pas dans le texte relu.");
+        }
+    }
+
+    private InterviewPoint save(UUID interviewId, UUID pointId, PointInput input) {
         Optional<InterviewPoint> existing = pointId != null
                 ? interviews.point(pointId).filter(p -> p.interviewId().equals(interviewId))
                 : sameOrigin(interviewId, input);
@@ -207,7 +281,9 @@ public class RunInterview {
                     // sources désignées en séance (US6) : à mettre à jour à la main
                     List<InterviewReport.SourceLine> sources = points.stream().filter(p -> p.source() != null)
                             .map(p -> new InterviewReport.SourceLine(p.source().ref(), p.text())).toList();
-                    return new InterviewReport.Section(s.session().name(), s.read().content(), points, sources);
+                    return s.onTicketText()
+                            ? new InterviewReport.Section(s.session().name(), null, points, sources, s.passages())
+                            : new InterviewReport.Section(s.session().name(), s.read().content(), points, sources);
                 })
                 .toList();
         Language language = v.specs().isEmpty() ? Language.FR : v.specs().getFirst().session().language();

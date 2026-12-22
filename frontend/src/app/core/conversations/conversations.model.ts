@@ -240,6 +240,8 @@ export type TurnEvent =
       durationMs: number;
       /** Proposition d'une nouvelle version (011) : sa référence, ou aucun changement et sa raison. */
       proposalId?: string | null;
+      /** 037 : la proposition porte sur la spécification, ou sur le texte du ticket. */
+      proposalKind?: 'SPECIFICATION' | 'TICKET_TEXT' | null;
       unchanged?: boolean;
       reason?: string | null;
     }

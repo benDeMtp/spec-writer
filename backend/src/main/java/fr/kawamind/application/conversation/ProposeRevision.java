@@ -113,6 +113,8 @@ public class ProposeRevision {
     private final PerimeterRepository perimeters;
     /** Séances (021) : titre d'un message de séance cité comme source ; nul sans séance. */
     private final InterviewRepository interviews;
+    /** Texte du ticket d'une story pas encore rédigée (037) ; nul : seule une version se révise. */
+    private ProposeTicketText ticketText;
 
     public ProposeRevision(SessionRepository sessions, SpecificationRepository versions,
             ConversationRepository conversations, DiscussSpecification discussions, SessionKnowledge knowledge,
@@ -153,6 +155,16 @@ public class ProposeRevision {
         this.ids = ids;
         this.executor = executor;
         this.history = new ConversationHistory(conversations, llm, clock);
+    }
+
+    /** Une story liée pas encore rédigée voit son texte de ticket retouché (037, US1). */
+    public ProposeRevision withTicketText(ProposeTicketText ticketText) {
+        this.ticketText = ticketText;
+        return this;
+    }
+
+    private boolean onTicketText(DiscussSpecification.Context context) {
+        return context.version() < 1;
     }
 
     public Started propose(UUID conversationId) {
@@ -215,8 +227,9 @@ public class ProposeRevision {
         consent.requireGranted(ConsentService.COPILOT);
         requireIdle(conversationId);
         Session session = sessions.find(context.sessionId()).orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND));
-        SpecificationVersion base = versions.find(session.id(), context.version())
-                .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND));
+        String current = onTicketText(context) ? ticketText.text(session.id())
+                : versions.find(session.id(), context.version())
+                        .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND)).markdown();
         List<ConversationMessage> messages = conversations.messages(conversationId);
         ConversationHistory.Prepared prepared = history.prepare(conversationId, messages, Integer.MAX_VALUE,
                 session.language(), capacities.budget(), phase -> { });
@@ -224,7 +237,7 @@ public class ProposeRevision {
                 .map(e -> new DiscussionLine(e.role(), e.text(), null)).toList();
         long begin = System.nanoTime();
         List<ConversationLlm.ChangeCandidate> found = llm.changes(new ConversationLlm.ChangesRequest(session.language(),
-                base.markdown(), prepared.memory(), lines));
+                current, prepared.memory(), lines));
         LOG.infof("Discussion : %d changements relevés en %d ms", found.size(), (System.nanoTime() - begin) / 1_000_000);
         return found;
     }
@@ -233,7 +246,7 @@ public class ProposeRevision {
         conversations.find(conversationId).orElseThrow(() -> new DomainException(ErrorCode.CONVERSATION_NOT_FOUND));
         DiscussSpecification.Context context = discussions.of(conversationId)
                 .orElseThrow(() -> new DomainException(ErrorCode.NOT_A_DISCUSSION));
-        if (context.version() < 1) {
+        if (context.version() < 1 && (ticketText == null || !ticketText.applies(context.sessionId()))) {
             throw new DomainException(ErrorCode.VALIDATION_FAILED,
                     "Rédigez d'abord la spécification : la story n'a pas encore de version.");
         }
@@ -282,6 +295,10 @@ public class ProposeRevision {
 
     private void run(DiscussSpecification.Context context, UUID turn, Instant begin, InterviewOutcome.Decisions outcome,
             UUID interviewId) {
+        if (onTicketText(context)) {
+            runTicketText(context, turn, begin, outcome, interviewId);
+            return;
+        }
         AtomicInteger reasoning = new AtomicInteger();
         try {
             List<ProposalStore.Proposal> proposed = new ArrayList<>(1);
@@ -300,6 +317,50 @@ public class ProposeRevision {
         } catch (RuntimeException e) {
             // pile complète : le journal en expurge les messages (JournalFormatter)
             LOG.errorf(e, "Discussion : erreur inattendue pendant la proposition (%s, %s)",
+                    e.getClass().getSimpleName(), origin(e));
+            events.publish(turn, new Event.Error(ErrorCode.INTERNAL_ERROR.name(),
+                    ErrorCode.INTERNAL_ERROR.defaultMessage()));
+        }
+    }
+
+    /** Texte du ticket retouché d'après la discussion (037, US1) ; aucune version n'est rédigée. */
+    private void runTicketText(DiscussSpecification.Context context, UUID turn, Instant begin,
+            InterviewOutcome.Decisions outcome, UUID interviewId) {
+        try {
+            UUID cid = context.conversationId();
+            Session session = sessions.find(context.sessionId())
+                    .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND));
+            List<ConversationMessage> messages = conversations.messages(cid);
+            ConversationHistory.Prepared prepared = history.prepare(cid, messages, Integer.MAX_VALUE,
+                    session.language(), capacities.budget(), phase -> {
+                        if (phase == ConversationHistory.Phase.STARTED) {
+                            events.publish(turn, new Event.Stage(Thinking.Stage.MEMORY));
+                        }
+                        events.publish(turn, new Event.Memory(phase));
+                    });
+            events.publish(turn, new Event.Stage(Thinking.Stage.REVISE));
+            List<DiscussionLine> lines = prepared.exchanges().stream()
+                    .map(e -> new DiscussionLine(e.role(), e.text(), null)).toList();
+            ProposeTicketText.Outcome result = ticketText.propose(session.id(), session.language(), prepared.memory(),
+                    lines, null,
+                    interviewId == null ? fr.kawamind.application.specification.TicketTextProposals.Origin.DISCUSSION
+                            : fr.kawamind.application.specification.TicketTextProposals.Origin.INTERVIEW,
+                    cid, interviewId);
+            long duration = duration(begin);
+            if (result instanceof ProposeTicketText.Proposed p) {
+                events.publish(turn, new Event.Done(MessageState.COMPLETE, false, duration, p.proposal().id(), false,
+                        null, Event.ProposalKind.TICKET_TEXT));
+                LOG.infof("Discussion : texte de ticket proposé en %d ms", duration);
+            } else {
+                events.publish(turn, new Event.Done(MessageState.COMPLETE, false, duration, null, true,
+                        ((ProposeTicketText.Unchanged) result).reason()));
+                LOG.infof("Discussion : aucun changement du texte du ticket (%d ms)", duration);
+            }
+        } catch (DomainException e) {
+            LOG.warnf("Discussion : proposition de texte en échec (%s)", e.code());
+            events.publish(turn, new Event.Error(e.code().name(), e.userMessage()));
+        } catch (RuntimeException e) {
+            LOG.errorf(e, "Discussion : erreur inattendue pendant la proposition de texte (%s, %s)",
                     e.getClass().getSimpleName(), origin(e));
             events.publish(turn, new Event.Error(ErrorCode.INTERNAL_ERROR.name(),
                     ErrorCode.INTERNAL_ERROR.defaultMessage()));

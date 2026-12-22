@@ -73,7 +73,7 @@ export const MAX_CHANGE = 1_000;
           [attr.aria-describedby]="retained().length ? null : 'picker-empty'"
           (click)="confirm()"
         >
-          Rédiger la version
+          {{ action() }}
         </button>
       </div>
       @if (!retained().length) {
@@ -168,6 +168,8 @@ export const MAX_CHANGE = 1_000;
 })
 export class ChangePickerComponent implements AfterViewInit {
   readonly candidates = input.required<ChangeCandidate[]>();
+  /** Libellé du bouton qui lance la rédaction (037 : « Rédiger la retouche » pour le texte d'un ticket). */
+  readonly action = input('Rédiger la version');
   /** Changements retenus, sans vide ni doublon, dans l'ordre affiché. */
   readonly confirmed = output<string[]>();
   readonly cancelled = output<void>();

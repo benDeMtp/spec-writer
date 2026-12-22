@@ -47,6 +47,13 @@ public class JiraLinkResource {
             return new ConflictProblem(p.type(), p.title(), p.status(), p.code(), p.userMessage(), p.action(),
                     c.jiraDescriptionMarkdown(), c.localMarkdown(), c.jiraUpdated(), c.jiraDiff(), c.referenceKnown());
         }
+
+        /** 037 : conflit à l'envoi du texte retouché d'un ticket. */
+        static ConflictProblem of(fr.kawamind.application.jira.PushTicketText.Conflict c) {
+            Problem p = Problem.of(ErrorCode.JIRA_CONFLICT);
+            return new ConflictProblem(p.type(), p.title(), p.status(), p.code(), p.userMessage(), p.action(),
+                    c.jiraDescriptionMarkdown(), c.localMarkdown(), c.jiraUpdated(), c.jiraDiff(), c.referenceKnown());
+        }
     }
 
     public record PreviewRequest(Integer versionNumber, String issueTypeId) {
@@ -128,7 +135,7 @@ public class JiraLinkResource {
         };
     }
 
-    private static ConflictResolution resolution(String value) {
+    static ConflictResolution resolution(String value) {
         if (value == null || value.isBlank()) {
             return null;
         }

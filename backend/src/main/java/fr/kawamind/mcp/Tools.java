@@ -91,7 +91,9 @@ final class Tools {
                         + "en cours qui contient le ticket de la feature, ou null. status est relu dans Jira à chaque appel ; "
                         + "trackerStatus donne le nom du statut du ticket Jira, ou null pour une feature non liée. featureId "
                         + "peut être la clé Jira du ticket : source TICKET désigne un ticket que personne n'a encore repris, "
-                        + "lu dans Jira sans être importé (written=false, aucune tâche). " + CHANGE_NOTICE + DATA_NOTICE,
+                        + "lu dans Jira sans être importé (written=false, aucune tâche). Pour une feature pas encore rédigée, "
+                        + "markdown est le texte du ticket tel que retouché dans spec-writer ; localChanges vrai : ce texte "
+                        + "n'est pas encore envoyé dans Jira, il fait foi. " + CHANGE_NOTICE + DATA_NOTICE,
                 schema("featureId", FEATURE_ID)));
         ObjectNode search = schema("projectId", "Identifiant du projet.");
         ((ObjectNode) search.get("properties")).putObject("query").put("type", "string").put("maxLength", 2000)
