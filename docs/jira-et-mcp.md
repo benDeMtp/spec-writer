@@ -460,7 +460,7 @@ sequenceDiagram
 | Symptôme | Causes probables |
 |---|---|
 | `list_features` renvoie une liste vide | Stories en Brouillon ou Implémentées ; mauvais `projectId` ; tickets sans le label du projet ou pas encore synchronisés ; passerelle qui joint une autre instance (§ 6.1). Avec `sprint=true` : aucun sprint actif lu (voir la rubrique « Sprint en cours » de l'accueil). |
-| `get_feature` refuse une clé Jira | Passerelle antérieure à la 034 : relancer l'agent. Sinon `NOT_FOUND` : ticket terminé, sous-tâche, d'un autre projet ou absent de l'index. |
+| `get_feature` refuse une clé Jira | Passerelle antérieure à la 034 : relancer l'agent (`/mcp` dans Claude Code). Depuis, la passerelle transmet tout identifiant à spec-writer sans en juger la forme ; seul spec-writer répond `NOT_FOUND`. Sinon `NOT_FOUND` : ticket terminé, sous-tâche, d'un autre projet ou absent de l'index. |
 | `IMPORT_UNSTRUCTURABLE` à la première écriture | Le ticket n'a presque pas de texte : compléter sa description dans Jira. |
 | `get_feature` : `NOT_FOUND` sur un id valide | Statut Brouillon ou Implémentée, ou story supprimée. |
 | `NOT_IN_JIRA_SCOPE` | Le ticket lié (ou la sous-tâche) ne porte pas le label du projet dans l'index local. Ajouter le label dans Jira, puis synchroniser. |
