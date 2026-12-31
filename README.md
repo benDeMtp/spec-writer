@@ -907,6 +907,11 @@ fondées sur les modules touchés quand la spécification en reprend, sinon sur 
 Renommez, fusionnez, retirez, réordonnez ou ajoutez, puis **Valider** crée une sous-tâche Jira par
 tâche, sous la story liée. Les sous-tâches déjà présentes sous la story sont reprises.
 
+Le résultat attendu d'une tâche devient la description de sa sous-tâche. Une fois la sous-tâche
+créée, Jira fait foi : à chaque relecture, le résultat attendu reprend la description de la
+sous-tâche (ses 300 premiers caractères, « … » si elle est plus longue). Corrigez donc une tâche
+créée dans Jira ; une description vidée laisse le dernier résultat attendu connu.
+
 L'avancement (« 3 tâches sur 5 terminées ») est relu dans Jira à l'ouverture de la
 spécification, et le statut suit les tâches : « en cours » dès qu'une tâche est commencée,
 « implémentée » quand toutes sont terminées. Repasser la spécification à « brouillon » ou « prête »

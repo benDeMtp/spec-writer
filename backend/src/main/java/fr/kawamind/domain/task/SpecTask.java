@@ -100,6 +100,24 @@ public record SpecTask(UUID id, UUID sessionId, int position, String title, Stri
                 jiraStatusName, holder, pendingTarget, pendingComment, report, lastReadAt, dependsOn);
     }
 
+    /**
+     * 038 : une fois la tâche créée, Jira fait foi. Le résultat attendu reprend la description relue de
+     * la sous-tâche, coupée à {@link #MAX_OUTCOME} avec « … » ; vide, ou tâche non créée : inchangé.
+     */
+    public SpecTask followingJira(String description) {
+        if (!isCreated() || description == null || description.isBlank()) {
+            return this;
+        }
+        String text = description.strip();
+        String followed = text.length() <= MAX_OUTCOME ? text
+                : text.substring(0, MAX_OUTCOME - 1).stripTrailing() + "…";
+        if (followed.equals(outcome)) {
+            return this;
+        }
+        return new SpecTask(id, sessionId, position, title, followed, basis, origin, creation, jiraKey, status,
+                jiraStatusName, holder, pendingTarget, pendingComment, report, lastReadAt, dependsOn);
+    }
+
     public SpecTask at(int newPosition) {
         return new SpecTask(id, sessionId, newPosition, title, outcome, basis, origin, creation, jiraKey, status,
                 jiraStatusName, holder, pendingTarget, pendingComment, report, lastReadAt, dependsOn);

@@ -42,6 +42,8 @@ test.describe.serial('US15 tâches et avancement', () => {
   /** 023 : nom de statut Jira imposé à une sous-tâche, et sous-tâches au workflow à la AURORA. */
   const named: Record<string, string> = {};
   const aurora = new Set<string>();
+  /** 038 : description d'une sous-tâche modifiée dans Jira après sa création. */
+  const described: Record<string, string> = {};
 
   async function stub(mapping: object): Promise<void> {
     expect((await jira.post('/__admin/mappings', { data: { priority: 5, ...mapping } })).status()).toBe(201);
@@ -69,7 +71,13 @@ test.describe.serial('US15 tâches et avancement', () => {
           total: Object.keys(state).length,
           issues: Object.entries(state).map(([key, c]) => ({
             key,
-            fields: { summary: key, status: status(key, c), issuetype: { name: 'Sous-tâche' }, updated: '2026-11-17T10:00:00.000+0000' },
+            fields: {
+              summary: key,
+              description: described[key],
+              status: status(key, c),
+              issuetype: { name: 'Sous-tâche' },
+              updated: '2026-11-17T10:00:00.000+0000',
+            },
           })),
         },
       },
@@ -488,6 +496,24 @@ test.describe.serial('US15 tâches et avancement', () => {
       await page.reload();
       await expect(panel.getByText('2 tâches sur 3 terminées')).toBeVisible();
       await expect(page.getByRole('combobox', { name: "Statut d'implémentation" })).toContainText('En cours');
+    });
+
+    test('038 : le résultat attendu d’une tâche créée suit sa description corrigée dans Jira', async () => {
+      const corrected = 'Le propriétaire de la place valide la réservation.';
+      described['PROJ-302'] = corrected;
+      await jiraState(state);
+      try {
+        const feature = await call(second, 'get_feature');
+        const task = feature.json.tasks.find((t: { key: string }) => t.key === 'PROJ-302');
+        expect(task.outcome).toBe(corrected);
+        expect(task.description).toBe(corrected);
+
+        await page.goto(versionPath);
+        await expect(page.getByRole('region', { name: 'Tâches' }).getByText(corrected)).toBeVisible();
+      } finally {
+        delete described['PROJ-302'];
+        await jiraState(state);
+      }
     });
 
     test('FR-020a : repasser en Prête suspend le suivi, « Reprendre le suivi » le rétablit', async () => {

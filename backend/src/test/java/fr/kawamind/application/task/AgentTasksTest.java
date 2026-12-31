@@ -283,6 +283,40 @@ class AgentTasksTest {
                 .containsExactly("## Accès\n\nJeton en lecture seule, via le coffre.", null, null);
     }
 
+    /** 038 (US1) : une fois la tâche créée, son résultat attendu suit la description de la sous-tâche. */
+    @Test
+    void leResultatAttenduSuitLaDescriptionJira() {
+        enrich("FACT-124", "Le propriétaire valide la demande.");
+        AgentTasks.NextAnswer next = agent.next("claude-code", ME, session.id());
+        assertThat(next.task().outcome()).isEqualTo("Le propriétaire valide la demande.");
+        assertThat(w.tasks.tasks(session.id()).get(0).outcome()).isEqualTo("Le propriétaire valide la demande.");
+
+        enrich("FACT-124", "Le propriétaire et le gestionnaire valident la demande.");
+        assertThat(agent.start("claude-code", ME, session.id(), "FACT-124").task().outcome())
+                .isEqualTo("Le propriétaire et le gestionnaire valident la demande.");
+        // sans description dans Jira, le résultat attendu reste celui de spec-writer
+        assertThat(agent.forFeature(session.id(), ME).tasks()).extracting(AgentTasks.TaskInfo::outcome)
+                .containsExactly("Le propriétaire et le gestionnaire valident la demande.", "R1", "R2");
+
+        // description vidée dans Jira, ou Jira injoignable : le dernier résultat attendu reste
+        enrich("FACT-124", null);
+        assertThat(agent.forFeature(session.id(), ME).tasks().get(0).outcome())
+                .isEqualTo("Le propriétaire et le gestionnaire valident la demande.");
+        enrich("FACT-124", "Encore autre chose.");
+        w.tracker.failure = Kind.UNREACHABLE;
+        assertThat(agent.forFeature(session.id(), ME).tasks().get(0).outcome())
+                .isEqualTo("Le propriétaire et le gestionnaire valident la demande.");
+    }
+
+    /** 038 (SC-002) : une description relue avant ce correctif corrige le résultat attendu périmé. */
+    @Test
+    void unResultatAttenduPerimeEstCorrigeALaLectureSuivante() {
+        enrich("FACT-125", "Le propriétaire valide.");
+        w.tasks.describe(tasks.get(1).id(), "Le propriétaire valide.");
+        assertThat(w.tasks.tasks(session.id()).get(1).outcome()).isEqualTo("R1");
+        assertThat(agent.forFeature(session.id(), ME).tasks().get(1).outcome()).isEqualTo("Le propriétaire valide.");
+    }
+
     /** 022 (US2) : chaque tâche porte le ticket lié à la feature comme parent, et son type relu dans Jira. */
     @Test
     void chaqueTacheDitSonTypeEtSonTicketParent() {

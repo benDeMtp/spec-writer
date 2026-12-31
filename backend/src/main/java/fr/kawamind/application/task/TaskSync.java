@@ -150,8 +150,10 @@ public class TaskSync {
             if (issue == null) {
                 read = task.read(TaskStatus.MISSING, null, desk.clock.now());
             } else {
+                // 038 : une fois la tâche créée, Jira fait foi pour le résultat attendu
                 // 023 (US2) : un statut fini du projet compte comme terminé, quelle que soit sa catégorie
-                read = task.read(workflow.statusOf(issue.status(), issue.statusCategory()).orElse(task.status()),
+                read = task.followingJira(description).read(
+                        workflow.statusOf(issue.status(), issue.statusCategory()).orElse(task.status()),
                         issue.status(),
                         desk.clock.now());
             }
